@@ -1,0 +1,11 @@
+# H2.3 golden: the chocolate frog (ChocolateFrog0 hops around its start in holdstill/stateJump): teleport next to it,
+# then onto the spot it hopped to (1585,-2069, holdstill 2257-2476) -> picked up (pickup_frog), destroyed.
+# map=Adv1Willow
+# exitafter=2600
+# tracefrom=2100
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead
+f2200 teleport 1535 -1990 -325 49152
+f2300 teleport 1585 -2069 -325 49152

@@ -1,0 +1,42 @@
+# H2.7 exploration (not a golden): Diffindo aims in Ch3Diffindo after the intro (chain as ch3_arrival). Each attempt:
+# teleport, camera turn (mousehold DX 0: about 10 yaw units per pixel per tick), LeftMouse held while the camera sweeps
+# across the target (yaw for upright ropes, pitch for level ones), release. Targets: DiffindoWeb3 from ChallengeStar6's
+# side (3500), DiffindoRope16 from ChallengeStar4 (3800), DiffindoRope14 from SavePoint0 (4200), DiffindoRope18/20
+# from ChallengeStar10 (4600).
+# map=Grounds_hub
+# exitafter=5000
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,HDiffindo,SpellCursor,spellDiffindo
+# watchset=h2c
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3400 exec GiveSpell Diffindo
+f3500 teleport -100 -2241 -20 0
+f3502 mousehold 20 0
+f3507 mousehold 0 0
+f3530 press LeftMouse
+f3531 mousehold 0 1
+f3611 mousehold 0 0
+f3620 release LeftMouse
+f3800 teleport 2175.6 -510.2 -218.3 0
+f3802 mousehold -20 0
+f3901 mousehold 0 0
+f3920 press LeftMouse
+f3921 mousehold -2 0
+f4071 mousehold 0 0
+f4080 release LeftMouse
+f4200 teleport 1022 -167 -260 0
+f4202 mousehold 20 0
+f4230 mousehold 0 0
+f4260 press LeftMouse
+f4261 mousehold 0 3
+f4411 mousehold 0 0
+f4420 release LeftMouse
+f4600 teleport 2175.5 -1150.7 -86.7 0
+f4602 mousehold 20 0
+f4677 mousehold 0 0
+f4700 press LeftMouse
+f4701 mousehold 2 0
+f4851 mousehold 0 0
+f4860 release LeftMouse

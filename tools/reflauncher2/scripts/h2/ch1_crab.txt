@@ -1,0 +1,29 @@
+# H2.5 golden: Ch1Rictusempra fire-crab combat with Rictusempra (+ Flipendo on the flipped crab). Chain as
+# ch1_arrival; the spells come from the original's debug console (HPConsole.GiveSpell -> AddToSpellBookByString),
+# because this chain skips the lesson that teaches Rictusempra. Up 2500-2660 -> CutScene17 02080Ch1FireCrabIntro
+# (touch, r192) 2574-4284; Up 4270-4390 to the pit edge; LeftMouse 4420 + aim down -> lock on firecrabSmall25
+# (spellRictusempra) -> release 4470 -> hit, DoFlip; LeftMouse 4640 + turn right -> lock (spellFlipendo) -> release
+# 4800 -> hit on the flipped crab.
+# map=Grandstaircase_hub
+# exitafter=5400
+# tracefrom=2400
+# eventsfrom=1
+# traceclasses=harry,firecrab,Projectile
+# traceexclude=SnailTrail
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel7 Trigger
+f2420 exec GiveSpell Rictusempra
+f2420 exec GiveSpell Flipendo
+f2500 press Up
+f2660 release Up
+f4270 press Up
+f4390 release Up
+f4420 press LeftMouse
+f4430 mousehold 0 -1.5
+f4445 mousehold 0 0
+f4470 release LeftMouse
+f4640 press LeftMouse
+f4645 mousehold 2 0
+f4705 mousehold 0 0
+f4800 release LeftMouse

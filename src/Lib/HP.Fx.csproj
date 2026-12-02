@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-free effects library: the spell-gesture comparison (UGesture natives) and the AParticleFX particle
+       simulation ported from Engine.dll. No dependencies. Sources in HP.Fx/ (also a Unity package). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>HP.Fx</RootNamespace>
+    <AssemblyName>HP.Fx</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="HP.Fx/**/*.cs" />
+  </ItemGroup>
+</Project>

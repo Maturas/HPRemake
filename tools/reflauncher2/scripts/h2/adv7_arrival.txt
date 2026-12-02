@@ -1,0 +1,14 @@
+# H2.8 golden: Adv7SlythComRoom arrival (Polyjuice). Entryhall_hub loaded directly, SetGState GSTATE120 (the original's
+# console), TriggerChangeLevel8 (ChangeLevelAdv7SCR) through its state-local Trigger at 40 -> Adv7SlythComRoom: CutScene4
+# (bLevelLoadStarts, GState120) triggers HarryToGoyleTrigger1 (KW v79 Trigger.GlobalTriggerHandler, bSendEventOnEvent ->
+# its TriggerEvent override -> stateMagic: particles, bIsGoyle, after ParticlesWaitingTime the Goyle mesh, DrawScale
+# 1.15), SwingUp, Harry as Goyle runs in. No input.
+# map=Entryhall_hub
+# exitafter=1500
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,Trigger
+# traceexclude=SnailTrail
+# watchset=h2h
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger

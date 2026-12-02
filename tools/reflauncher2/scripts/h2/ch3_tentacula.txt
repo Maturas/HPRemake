@@ -1,0 +1,15 @@
+# H2.8 golden: Ch3Diffindo's Tentacula1 (bulb at (-2431,510,-234.5), NumLimbs 2 on Attach_00/Attach_04, LimbDamageToHarry
+# 20, AttachRaduis 512, TooClose 125, LimbTimeIdle 0/0). Chain as ch3_arrival. Teleport 3500 100 uu east of the bulb facing
+# west: within AttachRaduis the limbs attach to the bulb's bones (their spell boxes on Bone_Tent04, head boxes on Head);
+# within TooClose the bulb turns its closest limb to Harry, which attacks (Attack anim) and its head box hurts him on touch
+# (20 x 1.2). Teleport 3720 back to the arrival spot (beyond AttachRaduis): the limbs come off.
+# map=Grounds_hub
+# exitafter=3900
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,Tentacula,TentaculaLimb,TentaculaSpell,GenericColObj
+# watchset=h2e
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3500 teleport -2331 510 -200 32768
+f3720 teleport -160 1922 -371 0

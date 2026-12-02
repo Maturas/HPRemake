@@ -1,0 +1,54 @@
+# H2.7 golden: the Diffindo lesson (Professor Sprout, Grounds_hub GState080: CutScene0 08040HerbDiffIntro, a CT_Box r250
+# bumped -> SpellLessonTrigger0, LessonShape 2, IP_DiffindoLesson, fWandSpeed 35), one passed run. Chain: Entryhall_hub
+# direct, SetGState GSTATE080 at 20, TriggerChangeLevel2 (GroundsHub) through its state-local Trigger at 40 -> Grounds_hub;
+# teleport into CutScene0's box at 200 -> the class scene -> GameIntro -> three rounds (9/12/18 arrows, each tapped one
+# tick after the wand passes it; times from the sim's lesson port, H27DiagTests.ExploreLesson) -> CutScene2
+# 08060HerbDiffEnd (ChangeGameState gstate090).
+# map=Entryhall_hub
+# exitafter=8100
+# tracefrom=1900
+# eventsfrom=1
+# traceclasses=harry,SpellLessonWand
+# watchset=h2
+f20 exec SetGState GSTATE080
+f40 callstate TriggerChangeLevel2 Trigger
+f200 teleport -2452.7 339.4 100 16384
+f3741 tap Up
+f3783 tap Down
+f3818 tap Up
+f3975 tap Up
+f4006 tap Down
+f4040 tap Up
+f4174 tap Up
+f4210 tap Down
+f4243 tap Up
+f4970 tap Up
+f5012 tap Down
+f5047 tap Up
+f5081 tap Up
+f5204 tap Up
+f5235 tap Down
+f5269 tap Up
+f5302 tap Up
+f5403 tap Up
+f5439 tap Down
+f5472 tap Up
+f5506 tap Up
+f6180 tap Up
+f6222 tap Down
+f6257 tap Up
+f6291 tap Up
+f6331 tap Right
+f6364 tap Right
+f6414 tap Up
+f6445 tap Down
+f6479 tap Up
+f6512 tap Up
+f6545 tap Right
+f6571 tap Right
+f6613 tap Up
+f6649 tap Down
+f6682 tap Up
+f6716 tap Up
+f6748 tap Right
+f6783 tap Right

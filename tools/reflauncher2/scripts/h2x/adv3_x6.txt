@@ -1,0 +1,9 @@
+# exploration (sim only): Adv3 gate room, Flipendo on the Row1 button from the east ledge
+f100 teleport -1150 -1028 -1105 32768
+f102 mousehold 20 0
+f269 mousehold 10 0
+f270 mousehold 0 0
+f300 press LeftMouse
+f301 mousehold 0 -1
+f500 mousehold 0 0
+f510 release LeftMouse

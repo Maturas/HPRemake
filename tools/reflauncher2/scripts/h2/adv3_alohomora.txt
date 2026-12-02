@@ -1,0 +1,33 @@
+# H2.8 golden: Adv3DungeonQuest Alohomora. Chain as adv3_arrival (Entryhall_hub, SetGState GSTATE060, TriggerChangeLevel9 ->
+# Adv3DungeonQuest at 40). Teleport 100 west of Padlock0 facing east; LeftMouse 160-230 with a pitch sweep down (lock on the
+# padlock) -> Alohomora: the padlock goes, FirstCorridorDoor (Mover4/5) opens. Teleport 400 south of the SecretFace1 alcove,
+# the camera turned north (mousehold 402-483); LeftMouse 500-580 sweeping down: Alohomora on spellTrigger0 (SecretFace1:
+# Mover45 drops, Mover44); teleport 800 onto SecretAreaMarker2 and back 820; LeftMouse 860-930 sweeping down: Alohomora on
+# ChestIron1 (turnover, Open, 2 beans 0.3-0.6 s apart).
+# map=Entryhall_hub
+# exitafter=1500
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,spellTrigger,spellAlohomora,SpellCursor
+# traceexclude=SnailTrail
+# watchset=h2f
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger
+f100 teleport -2700 -4255 30 0
+f160 press LeftMouse
+f161 mousehold 0 -2
+f200 mousehold 0 0
+f230 release LeftMouse
+f400 teleport -400 -2180 -470 0
+f402 mousehold 20 0
+f483 mousehold 0 0
+f500 press LeftMouse
+f501 mousehold 0 -2
+f570 mousehold 0 0
+f580 release LeftMouse
+f800 teleport -400 -2010 -460 16384
+f820 teleport -400 -2180 -470 16384
+f860 press LeftMouse
+f861 mousehold 0 -2
+f920 mousehold 0 0
+f930 release LeftMouse

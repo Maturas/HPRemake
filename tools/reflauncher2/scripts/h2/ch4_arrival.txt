@@ -1,0 +1,13 @@
+# H2.7 golden: Ch4Spongify arrival (the Spongify challenge), no input after the chain. Grandstaircase_hub
+# loaded directly, the original's console SetGState GSTATE140 (13060SpongeEnd leaves the Spongify lesson in gstate140 and
+# triggers ChangeLevelCh4Spongify), then TriggerChangeLevel4 (ChangeLevelCh4Spongify) through its state-local Trigger ->
+# Ch4Spongify 40. CutScene0 Ch4SpongifyIntro (bLevelLoadStarts) begins the challenge.
+# map=Grandstaircase_hub
+# exitafter=3600
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,ChallengeScoreManager,HPawn,Mover
+# traceexclude=SnailTrail
+# watchset=h2c
+f20 exec SetGState GSTATE140
+f40 callstate TriggerChangeLevel4 Trigger

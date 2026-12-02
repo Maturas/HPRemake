@@ -1,0 +1,28 @@
+# H2.8 golden: Adv3DungeonQuest gate room (GateFlipRoom). Chain as adv3_arrival (Entryhall_hub, SetGState GSTATE060,
+# TriggerChangeLevel9 -> Adv3DungeonQuest at 40). Harry put on the east ledge facing the Row1 button (spellTrigger5,
+# Flipendo, on the button platform's east face below the walkway), the camera turned west (mousehold 102-270); LeftMouse
+# 300-430 sweeping the view down until the cursor locks on the trigger: Flipendo -> Row1Gates: the four row gates
+# (TriggerToggle), the button (TriggerOpenTimed), CutScene9 (the gates' camera cut). At 1000 the same on the Row2
+# button (spellTrigger4): CutScene8, Row2 gates.
+# map=Entryhall_hub
+# exitafter=2000
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,spellTrigger,spellFlipendo,SpellCursor,CutScene
+# traceexclude=SnailTrail
+# watchset=h2f
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger
+f100 teleport -1150 -1028 -1105 32768
+f102 mousehold 20 0
+f269 mousehold 10 0
+f270 mousehold 0 0
+f300 press LeftMouse
+f301 mousehold 0 -1
+f420 mousehold 0 0
+f430 release LeftMouse
+f1000 teleport -1150 -1284 -1105 32768
+f1100 press LeftMouse
+f1101 mousehold 0 -1
+f1220 mousehold 0 0
+f1230 release LeftMouse

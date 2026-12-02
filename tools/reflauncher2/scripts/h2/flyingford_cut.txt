@@ -1,0 +1,8 @@
+# H2.2 golden: FlyingFordCutScene loaded directly (placed harry in GState000), no input: the Ford cut scene
+# (CutScene0) -> TriggerChangeLevel -> Adv1Willow; ends shortly after the Adv1Willow load.
+# map=FlyingFordCutScene
+# exitafter=1980
+# tracefrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead

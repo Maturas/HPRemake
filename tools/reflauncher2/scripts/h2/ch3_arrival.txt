@@ -1,0 +1,13 @@
+# H2.7 golden: Ch3Diffindo arrival (Sprout's Diffindo challenge), no input after the chain. Grounds_hub loaded directly,
+# the original's console SetGState GSTATE090 (08060HerbDiffEnd leaves the Diffindo lesson in GSTATE090 and fires
+# ChangeLevelDifChal), then TriggerChangeLevel6 (ChangeLevelDifChal, excluded only in GState120) through its state-local
+# Trigger -> Ch3Diffindo 40. CutScene2 Ch3DiffindoIntro (bLevelLoadStarts) begins the challenge.
+# map=Grounds_hub
+# exitafter=3600
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,ChallengeScoreManager,Ectoplasma,HPawn
+# traceexclude=SnailTrail
+# watchset=h2c
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger

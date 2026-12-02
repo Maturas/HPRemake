@@ -1,0 +1,34 @@
+{
+    "name": "HPRemake.Tests.EditMode",
+    "rootNamespace": "HPRemake.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unreal.Formats",
+        "HPRemake.Content",
+        "HPRemake.Tour",
+        "HPRemake.Simulation",
+        "HPRemake.Game",
+        "HPRemake.Psx",
+        "Psx.Vm",
+        "Unity.InputSystem",
+        "HPRemake.SimHP1",
+        "HP.Sim",
+        "HP.Fx"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

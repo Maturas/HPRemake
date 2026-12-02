@@ -1,0 +1,23 @@
+# H2.4 golden: card-lock door (CardLockTrigger0) to Ch6WizardCard in Grandstaircase_hub. Chain as lesson_rictusempra
+# but with SetGState (Entryhall_hub direct, GSTATE020, TriggerChangeLevel1 -> Grandstaircase_hub 40). Original debug
+# console GiveAllCardsToHarry 200 (50 bronze, 40 silver, 11 gold; silver 10/20/30/40 -> StatusItemLock1..4). Teleport
+# into the trigger radius 400 -> SendLockMessages: CardLock1..4 movers open one by one (fLockNWaitTime 2 s). Camera turn
+# 960-1050, Up 1080-1300, turn right 1310-1360, Up 1380 -> CutScene83 1418 -> TriggerChangeLevel3 -> Ch6WizardCard 1660.
+# map=Entryhall_hub
+# exitafter=2000
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,Mover,CardLockTrigger
+# watchset=h2b
+f20 exec SetGState GSTATE020
+f40 callstate TriggerChangeLevel1 Trigger
+f200 exec GiveAllCardsToHarry
+f400 teleport -1950 -5440 950 32768
+f960 mousehold -20 0
+f1050 mousehold 0 0
+f1080 press Up
+f1300 release Up
+f1310 mousehold 20 0
+f1360 mousehold 0 0
+f1380 press Up
+f1700 release Up

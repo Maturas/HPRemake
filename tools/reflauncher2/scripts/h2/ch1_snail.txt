@@ -1,0 +1,28 @@
+# H2.5 golden: a Ch1Rictusempra orange snail (agent hp2, H2.5). Chain as ch1_crab (Grandstaircase_hub direct,
+# SetGState GSTATE030, TriggerChangeLevel7 -> Ch1Rictusempra at 40, control 2415), spells from the debug console.
+# Teleport 2430 north of orangesnail1 (it patrols north at ~(663,133)); the camera (which owns Harry's facing) turned
+# south with the mouse 2432-2508; the snail sees Harry -> RamHarry (MoveTo Harry at fGroundspeedRam). LeftMouse 2520 + aim down -> Rictusempra -> Stunned (spin, fStunDuration 15 s);
+# LeftMouse 2700 + aim -> Flipendo on the stunned snail -> Pushed -> lands -> RecoverFromPush (rest of the stun) ->
+# patrol -> it rams Harry again -> Bump (body damage) -> BumpedHarryPart1/2 (retreat RandRange 100-200) -> patrol.
+# map=Grandstaircase_hub
+# exitafter=4400
+# tracefrom=2400
+# eventsfrom=1
+# traceclasses=harry,orangesnail,Projectile
+# traceexclude=SnailTrail
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel7 Trigger
+f2420 exec GiveSpell Rictusempra
+f2420 exec GiveSpell Flipendo
+f2430 teleport 663 380 -467 49152
+f2432 mousehold 20 0
+f2509 mousehold 0 0
+f2520 press LeftMouse
+f2525 mousehold 0 -1.5
+f2540 mousehold 0 0
+f2560 release LeftMouse
+f2700 press LeftMouse
+f2705 mousehold 0 -1.5
+f2720 mousehold 0 0
+f2740 release LeftMouse

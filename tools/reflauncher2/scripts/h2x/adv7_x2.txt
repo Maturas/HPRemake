@@ -1,0 +1,4 @@
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f600 teleport -1838 -7491 -260 32768
+

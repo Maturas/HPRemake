@@ -1,0 +1,10 @@
+# H2.2 golden: PrivetDr from load with Enter (bSkipCutScene -> HPConsole.StartFastForward) held: every cut scene is
+# fast-forwarded through PrivetDr, the GSTATE010 re-travel, FlyingFordCutScene, up to the Adv1Willow arrival.
+# map=PrivetDr
+# exitafter=620
+# tracefrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+f120 press Enter
+f560 release Enter
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead

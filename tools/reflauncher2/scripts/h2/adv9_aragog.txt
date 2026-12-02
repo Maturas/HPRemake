@@ -1,0 +1,38 @@
+# H2.10 golden (hp2boss): the Adv9Aragog boss fight. Adv9Aragog loaded directly (placed harry). The lair scene
+# (CutScene1, 15060Adv9bLair, level-load start) captures Aragog (CutIdle) and is fast-forwarded with Enter held 20-500;
+# its release starts PhaseOne. At 520 Harry takes no damage (set harry bFraserMode True: a death reloads the last save).
+# From 600 the eight web anchors are cut one every 90 frames (callstate AragogWebAnchorN HandleSpellDiffindo, as a
+# Diffindo hit: None spell, zero location): Aragog.AnchorHitBySpell — ouch lines, WebAnchorHit, attendant spiders crawl
+# up from the pit (AragogAttendentSpawner), the spider markers get more small spiders; the last anchor (1230) makes him
+# fall (stateFalling -> AragogIsFalling -> CutScene2 15065Adv9bHarryWins, fast-forwarded 1240-1700: the web drops into
+# the pit, trigger BossTrigger starts the boss encounter) and phase two starts (stateHarryHunting: Aragog alternates a
+# web spit and a charge-and-bite; Harry stands still). At 2200 a Rictusempra hit (callstate Aragog0
+# HandleSpellRictusempra) while he rears up after the bite (vulnerable: 15 damage, stateHitByRictusempra, home). At 2500
+# "set Aragog Health 1" and at 2510 a second hit beat him (Aragog.BeatBoss cannot be used: it zeroes Health before its
+# hit, so LastHealth is 0 and stateBeatAragog is never entered — as in the original) -> stateBeatAragog ->
+# HarryBeatsAragog -> CutScene0 15070RonRescue, fast-forwarded 2920-3500 -> GState160, TriggerChangeLevel ->
+# Grandstaircase_hub.
+# map=Adv9Aragog
+# exitafter=3700
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,Aragog,SpiderAttendent,AragogWebAnchor,AragogStickyWeb,AragogSpellAttack,CutScene,ElevatorMover,BossEncounterTrigger
+# watchset=h2k
+f20 press Enter
+f500 release Enter
+f520 exec set harry bFraserMode True
+f600 callstate AragogWebAnchor0 HandleSpellDiffindo
+f690 callstate AragogWebAnchor1 HandleSpellDiffindo
+f780 callstate AragogWebAnchor2 HandleSpellDiffindo
+f870 callstate AragogWebAnchor3 HandleSpellDiffindo
+f960 callstate AragogWebAnchor4 HandleSpellDiffindo
+f1050 callstate AragogWebAnchor5 HandleSpellDiffindo
+f1140 callstate AragogWebAnchor6 HandleSpellDiffindo
+f1230 callstate AragogWebAnchor7 HandleSpellDiffindo
+f1240 press Enter
+f1700 release Enter
+f2200 callstate Aragog0 HandleSpellRictusempra
+f2500 exec set Aragog Health 1
+f2510 callstate Aragog0 HandleSpellRictusempra
+f2920 press Enter
+f3500 release Enter

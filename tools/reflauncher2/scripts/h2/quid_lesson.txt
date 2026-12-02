@@ -1,0 +1,34 @@
+# H2.12 golden (hp2quid): Oliver Wood's Quidditch lesson (Quidditch_Intro loaded directly, broom Harry placed). The
+# level-load scene 00307QuidditchTut1 (CutScene0, not skipped) ends with QuidTut1DirectorTalk: Director StartSnitchLesson
+# (QuidditchLessonDirector.GameSnitchLesson: Harry tracks the Snitch, the progress grows as the track distance shrinks).
+# RightMouse (Jump | Button bBroomAction) pressed every 30 frames 4900-5200 reaches for the Snitch: once the progress is
+# over 98 with the Snitch in reach the catch (BroomHarry.Catching, SnitchLessonEvents.Caught, the delayed End) -> the
+# mock-game scenes and GameMockGame (no input: the Gryffindor Seeker catches) -> the closing scene -> Transition.
+# map=Quidditch_Intro
+# exitafter=13000
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=BroomHarry,QuidditchPlayer,QuidditchPawn,Director,CutScene
+# watchset=h2l
+f4900 press RightMouse
+f4902 release RightMouse
+f4930 press RightMouse
+f4932 release RightMouse
+f4960 press RightMouse
+f4962 release RightMouse
+f4990 press RightMouse
+f4992 release RightMouse
+f5020 press RightMouse
+f5022 release RightMouse
+f5050 press RightMouse
+f5052 release RightMouse
+f5080 press RightMouse
+f5082 release RightMouse
+f5110 press RightMouse
+f5112 release RightMouse
+f5140 press RightMouse
+f5142 release RightMouse
+f5170 press RightMouse
+f5172 release RightMouse
+f5200 press RightMouse
+f5202 release RightMouse

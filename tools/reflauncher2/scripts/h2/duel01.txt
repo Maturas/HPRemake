@@ -1,0 +1,42 @@
+# H2.9 golden (hp2duel): the first duel club duel. Duel01 loaded directly (the level-load scene 120000Duel01LevelLoad:
+# bows, then "Trigger DuelTrigger" -> harry.TurnOnDuelingMode + Duellist0.stateStartDuel). Harry (Rictusempra, key 1)
+# charges with LeftMouse and casts on release, again and again; the opponent (Intellect 0, Gryffindor) follows him
+# sideways, charges, casts and shields. Keys 2 (Mimblewimble) and 3 (Expelliarmus) once each.
+# map=Duel01
+# exitafter=3600
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,Duellist,baseSpell,cHarryAnimChannel,cAnimChannel
+# watchset=h2j
+f700 press LeftMouse
+f760 release LeftMouse
+f900 press LeftMouse
+f990 release LeftMouse
+f1100 press LeftMouse
+f1160 release LeftMouse
+f1300 press 2
+f1310 release 2
+f1320 press LeftMouse
+f1400 release LeftMouse
+f1500 press 3
+f1510 release 3
+f1520 press LeftMouse
+f1560 release LeftMouse
+f1600 press 1
+f1610 release 1
+f1700 press LeftMouse
+f1790 release LeftMouse
+f1900 press LeftMouse
+f1990 release LeftMouse
+f2100 press LeftMouse
+f2190 release LeftMouse
+f2300 press LeftMouse
+f2390 release LeftMouse
+f2500 press LeftMouse
+f2590 release LeftMouse
+f2700 press LeftMouse
+f2790 release LeftMouse
+f2900 press LeftMouse
+f2990 release LeftMouse
+f3100 press LeftMouse
+f3190 release LeftMouse

@@ -1,0 +1,21 @@
+{
+    "name": "HPRemake.SimHP3",
+    "rootNamespace": "HPRemake.Simulation",
+    "references": [
+        "HPRemake.Simulation",
+        "HPRemake.SimHP1",
+        "HP.Sim",
+        "HP.Game.HP3",
+        "Unreal.Formats",
+        "HP.Fx"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

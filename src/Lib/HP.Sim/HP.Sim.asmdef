@@ -1,0 +1,16 @@
+{
+    "name": "HP.Sim",
+    "rootNamespace": "HP.Sim",
+    "references": [
+        "Unreal.Formats"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

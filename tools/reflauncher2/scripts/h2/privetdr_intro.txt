@@ -1,0 +1,7 @@
+# H2.2 golden: PrivetDr from map load, no input: PrivetIntro (CutScene3) -> PrivetIntroPart2 (CutScene1) -> SetGameState
+# GSTATE010 + ServerTravel PrivetDr (level change ~8938) -> first ticks of PrivetIntroPart3 (CutScene4).
+# map=PrivetDr
+# exitafter=9000
+# tracefrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2

@@ -1,0 +1,14 @@
+# H2.7 golden: Ch3Diffindo's first Cornish pixies (CornishPixie0/1, group Pixies01, flying their spline near
+# (2850,-690)). Chain as ch3_arrival. Teleport 3500 to (2700,-845) between PatrolPoint28 and 9 (within their SightRadius
+# 400 once they leave the spline): after StayOnSplineDefault (3 s) they fly at Harry, bite (fDamageAmount) and fly home,
+# then again. Rictusempra given 3400; LeftMouse 4000-4060 (no camera sweep: whatever the cursor finds).
+# map=Grounds_hub
+# exitafter=4400
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,CornishPixie,Horklumps,PoisonCloud
+# watchset=h2d
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3400 exec GiveSpell Rictusempra
+f3500 teleport 2700 -845 -160 0

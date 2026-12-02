@@ -1,0 +1,15 @@
+# H2.8 golden: Adv3DungeonQuest's end. Chain as adv3_arrival (Entryhall_hub, SetGState GSTATE060, TriggerChangeLevel9 ->
+# Adv3DungeonQuest at 40). Teleport 100 onto Bicorn0 (bPickupOnTouch): PickupProp (fly to the HUD) -> its EndState sends
+# FinalStorageRoomExit: CutScene3 (Adv3DungeonQuestEnd: EndMusic, camera, Harry ChangeGameState GState070, Harry RunTo
+# HarryLeaveEOL) and the exit doors Mover68/69. Harry's run reaches TriggerChangeLevel0 (Entryhall_hub). The run stops
+# before that travel (entering Entryhall_hub a second time in one launcher run crashes, README "Known limitation").
+# map=Entryhall_hub
+# exitafter=320
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,TriggerChangeLevel
+# traceexclude=SnailTrail
+# watchset=h2f
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger
+f100 teleport -6573 -3275 -1180 0

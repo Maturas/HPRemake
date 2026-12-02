@@ -1,0 +1,17 @@
+# H2.8 golden: Adv4Greenhouse, the large spider. Grounds_hub loaded directly, SetGState GSTATE090 (the original's console),
+# TriggerChangeLevel2 (Adv4Greenhouse, once only) through its state-local Trigger at 40 -> Adv4Greenhouse: the arrival
+# scene (CutScene3, bLevelLoadStarts: Harry walks in, EntryBars). Teleport 1000 onto Trigger3 (event Spider1: SpiderLarge0
+# wakes; SpiderCS: Harry walks to SpiderPoint, the narrator, Spider1 webattack). The large spider attacks Harry (bites,
+# fDamageAmount 15). Teleport 2000 onto BoomSlang0 (bPickupOnTouch): PickupProp -> DoneCS (SuccessMusic, Harry celebrate,
+# ChangeGameState GState095, Trigger Exit) -> TriggerChangeLevel0 -> Entryhall_hub.
+# map=Grounds_hub
+# exitafter=3000
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,TriggerChangeLevel
+# traceexclude=SnailTrail
+# watchset=h2g
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel2 Trigger
+f1000 teleport -383 -198 -60 0
+f2000 teleport 512 496 -60 0

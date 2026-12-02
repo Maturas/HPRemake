@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.unreal-formats",
+  "version": "0.1.0",
+  "displayName": "Unreal Formats (HP Remake)",
+  "description": "Engine-free readers for the original Unreal Engine 1/2 package formats used by HP1-HP3.",
+  "unity": "6000.3"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.game.hp2",
+  "version": "0.1.0",
+  "displayName": "HP.Game.HP2",
+  "description": "Ported HP2 gameplay classes on HP.Sim.",
+  "unity": "6000.3"
+}

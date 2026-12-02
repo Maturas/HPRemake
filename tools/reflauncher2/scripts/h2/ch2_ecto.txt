@@ -1,0 +1,24 @@
+# H2.6 golden: Skurge against Ch2Skurge's ectoplasm. Chain as ch2_arrival; Skurge from the original's debug console
+# (HPConsole.GiveSpell -> AddToSpellBookByString) because this chain skips the lesson. Up 2200-2300 -> CutScene12 (touch,
+# Flitwick on the ectoplasm) 2258-2998. Teleport in front of the doorway ectoplasm 3000 (0,700, facing south): LeftMouse
+# 3010 locks EctoplasmaBIG8 (FirstEcto, Event EctoBlock0), release 3080 -> spellSkurge 3085 -> hit 3105: stateHiding,
+# EctoBlock0 opens Mover65 and hides EctoplasmaBIG9, both hidden 3157 (fShrinkTime). Teleport north of the floor
+# ectoplasm Ectoplasma4 3300 (80,-1060, facing south), Up 3360-3600: touch 3386 (iEctoRefCount 1, GroundSpeed 50, ecto
+# anim set), the damage timer (0.5 s) hurts 12 per tick 3401-3491 (100 -> 52), out of it 3520.
+# map=Grandstaircase_hub
+# exitafter=3700
+# tracefrom=2900
+# eventsfrom=1
+# traceclasses=harry,Ectoplasma,Mover,Projectile
+# watchset=h2c
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel2 Trigger
+f2200 exec GiveSpell Skurge
+f2200 press Up
+f2300 release Up
+f3000 teleport 0 700 812.5 49152
+f3010 press LeftMouse
+f3080 release LeftMouse
+f3300 teleport 80 -1060 440 49152
+f3360 press Up
+f3600 release Up

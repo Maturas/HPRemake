@@ -1,0 +1,24 @@
+# H2.6 golden: Ch2Skurge challenge with all 10 challenge stars, the final star, the tally and the exit to Entryhall_hub
+# (mastered on the first run). Chain as ch2_arrival. ChallengeScoreManager starts at 2000 (map nStartScore, nMaxScore
+# 3755) at BeginChallenge 2170 and loses 1 per second outside cut scenes; each ChallengeStar +200; teleports onto the
+# stars every 60 ticks 2300-2840, onto FinalStar1 3000 -> EndChallenge, Event EndCutScene -> CutScene3 Ch2SkurgeEnd ->
+# TallyChallenge -> Gryffindor points -> TriggerChangeLevel5 LevelExit -> Entryhall_hub.
+# map=Grandstaircase_hub
+# exitafter=4800
+# tracefrom=2200
+# eventsfrom=1
+# traceclasses=harry,ChallengeStar,FinalStar,ChallengeScoreManager
+# watchset=h2c
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel2 Trigger
+f2300 teleport 320.0 -1616.3 424.6 49152
+f2360 teleport -1472.0 -2048.6 224.6 49152
+f2420 teleport -1152.2 -2048.2 233.9 49152
+f2480 teleport -318.8 -639.4 96.6 49152
+f2540 teleport 1152.0 1215.4 -223.4 49152
+f2600 teleport 512.1 2208.0 -701.4 49152
+f2660 teleport 96.8 2719.4 -927.4 49152
+f2720 teleport 322.3 -639.7 -479.4 49152
+f2780 teleport -702.8 896.5 -543.4 49152
+f2840 teleport -700.9 1056.0 -223.4 49152
+f3000 teleport 0.4 -42.6 -740 49152

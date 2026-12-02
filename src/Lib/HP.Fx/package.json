@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.fx",
+  "version": "0.1.0",
+  "displayName": "HP.Fx",
+  "description": "Engine-free spell-gesture comparison and UE1 ParticleFX simulation ported from the original Engine.dll.",
+  "unity": "6000.3"
+}

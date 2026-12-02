@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.psx-vm",
+  "version": "0.1.0",
+  "displayName": "PSX Strat VM (HP Remake)",
+  "description": "Engine-free strat bytecode interpreter skeleton for the PS1 Harry Potter games (25 Hz).",
+  "unity": "6000.3"
+}

@@ -1,0 +1,15 @@
+# H2.5 golden: Ch1Rictusempra arrival (DADA challenge 1), no input after the chain. Reached screened like in play
+# (persistent-cache caveat: maps are entered once per run, spec hp2-hubs-traces.md section 1): Grandstaircase_hub
+# loaded directly (placed harry None, unscreened), the original's debug console command SetGState GSTATE030
+# (HPConsole.SetGState -> harry.SetGameState; GSTATE030 = the state 02080DADARictaEnd leaves after the lesson), then
+# TriggerChangeLevel7 (ChangeLevelCh1Rictusempra) fired through its state-local Trigger -> Ch1Rictusempra 40.
+# CutScene1 Ch1RictuIntro (bLevelLoadStarts, FirstTimeThread): EntryBars, Lockhart lines, BeginChallenge.
+# map=Grandstaircase_hub
+# exitafter=2600
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# traceexclude=SnailTrail
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel7 Trigger

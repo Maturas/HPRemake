@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P1.0: engine-free readers for the PS1 Harry Potter games (HP1 PS1 + HP2 PS1, shared engine): disc image,
+       POTTER.DIR/DAT, level WADs (textures, sounds, level data, text), strat bytecode disassembly.
+       Sources in Psx.Formats\, which is also a Unity package (asmdef with noEngineReferences). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Psx.Formats</RootNamespace>
+    <AssemblyName>Psx.Formats</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Psx.Formats/**/*.cs" />
+  </ItemGroup>
+</Project>

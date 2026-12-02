@@ -1,0 +1,34 @@
+# H2.4 golden: gnome toss in Grounds_hub (GSTATE030). Entryhall_hub direct, SetGState GSTATE030, TriggerChangeLevel2 ->
+# Grounds_hub 40 (HagridFrontEntrance, control 707). GNOME0 lives behind DiffindoVines3; original debug console
+# GiveSpell Diffindo/Flipendo 700 (this chain skips Ch3Diffindo). Teleport into the courtyard south of the vines 900
+# (-704,1150; no walkable route from the castle front was found), LeftMouse 950 locks the vines (Diffindo), release
+# 1060 -> vines destroyed 1095; the gnome comes out and eats Horklumps. Camera turn 1650-1726, LeftMouse 1905 + aim
+# down -> lock GNOME0 1957 (Flipendo) -> hit 2012 (stateHitByFlip -> stateGettingUp, pick-up allowed); walked approach
+# Up 2030-2170 -> Bump -> PickupActor 2166; LeftMouse 2220 -> throw 2234 (stateBeingThrown) -> lands 2279.
+# map=Entryhall_hub
+# exitafter=2900
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,GNOME,Projectile,DiffindoVines,Jellybean
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel2 Trigger
+f700 exec GiveSpell Diffindo
+f700 exec GiveSpell Flipendo
+f750 mousehold -20 0
+f818 mousehold 0 0
+f900 teleport -704 1150 45 16384
+f950 press LeftMouse
+f955 mousehold 3 -0.5
+f1040 mousehold 0 0
+f1060 release LeftMouse
+f1650 mousehold 20 0
+f1726 mousehold 0 0
+f1905 press LeftMouse
+f1910 mousehold 0 -4
+f1964 mousehold 0 0
+f1965 release LeftMouse
+f2030 press Up
+f2170 release Up
+f2220 press LeftMouse
+f2230 release LeftMouse

@@ -1,0 +1,10 @@
+# H2.3 golden: the bronze wizard card WCStarkey1: teleport into CutScene14 (touch r300: narrator explains bronze cards,
+# walks Harry onto the card -> picked up, StatusItemBronzeCards 1), cut scene to its end, control back.
+# map=Adv1Willow
+# exitafter=3700
+# tracefrom=2100
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead
+f2200 teleport 944 -2767 -200 49152

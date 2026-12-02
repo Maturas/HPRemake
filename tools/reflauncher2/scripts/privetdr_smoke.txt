@@ -1,0 +1,24 @@
+# R0-hp2 smoke trace: PrivetDr from map load (arrival), the intro cut-scene, skipped, then walking.
+# map=PrivetDr
+# exitafter=1200
+# tracefrom=1
+# traceclasses=Pawn,Mover
+# HP2's Privet Drive is cut-scene only: PrivetIntro (CutScene3) -> PrivetIntroPart2 (CutScene1) -> ServerTravel to
+# PrivetDr itself in GSTATE010 -> PrivetIntroPart3 (CutScene4) -> FlyingFordCutScene -> Adv1Willow, where the player
+# first walks. Without input that takes 207 s (tick 12396 on FlyingFordCutScene, Adv1Willow at 12414). Holding Enter
+# (DefUser.ini: Enter = button bSkipCutScene -> harry.PlayerInput -> HPConsole.StartFastForward) fast-forwards every
+# cut-scene, so Adv1Willow's player control starts at tick 557.
+# 1. Up held during the intro: ignored (harry in stateCutIdle).
+f60 press Up
+f100 release Up
+# 2. skip every cut-scene up to Adv1Willow's player control
+f120 press Enter
+f560 release Enter
+# 3. a few seconds of walking in the Burrow garden: forward, turn left while running, stop, jump, forward again
+f640 press Up
+f760 press Left
+f790 release Left
+f880 release Up
+f900 tap Ctrl
+f960 press Up
+f1080 release Up

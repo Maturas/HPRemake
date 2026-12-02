@@ -1,0 +1,21 @@
+# H2.4 golden: vendor (Fred Weasley sells the Nimbus 2001 for 700 beans) in Grounds_hub, GSTATE040 (the Weasley
+# vendors are excluded in GState020/030). Entryhall_hub direct, SetGState GSTATE040, TriggerChangeLevel2 -> Grounds_hub
+# 40. Original debug console AddBeans 800 at 600. Teleport south of FredWeasley1 700, Up 720-760 -> Bump ->
+# VendorManager.DoEngageVendor (Harry inquiry, Fred line, narrator instructions) -> VendorTransaction 1448 (vendor bar).
+# Launcher 'mouseto 428 52' (WM_MOUSEMOVE to the Yes button, client 640x480) and LeftMouse 1500 (bVendorReply) ->
+# MakePurchase: 700 beans subtracted 7 per tick, VendorGive, VendorNimbusBroom spawned, disengage 2137.
+# map=Entryhall_hub
+# exitafter=2200
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,Characters,VendorManager,VendorNimbusBroom
+# watchset=h2b
+f20 exec SetGState GSTATE040
+f40 callstate TriggerChangeLevel2 Trigger
+f600 exec AddBeans 800
+f700 teleport 802 140 60 16384
+f720 press Up
+f760 release Up
+f1480 mouseto 428 52
+f1500 press LeftMouse
+f1510 release LeftMouse

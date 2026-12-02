@@ -1,0 +1,23 @@
+# H2.9 golden: potion mixing at a hub cauldron. Entryhall_hub direct, SetGState GSTATE050 (cauldrons available from
+# GSTATE040; no Grandstaircase_hub level-start scene in 050), TriggerChangeLevel1 -> Grandstaircase_hub 40. Original
+# debug console AddFMucus 2 / AddWBark 2 at 200 (HPConsole -> managerStatus). Teleport 100 north of CauldronMixing4
+# facing south (the arrival camera faces south) 300, Up 400-460: Bump -> CauldronMixing.Mixing (two pairs of ingredients fly in, Harry stirs, two
+# Wiggenweld bottles fly to the HUD) -> harry statePotionMixingBegin/Stir/Idle -> PlayerWalking. AddHealth -40 at 1100,
+# Q (bDrinkWiggenwell) 1150-1160 -> cHarryAnimChannel.stateDrinkWiggenwell (+100 health, one potion less).
+# map=Entryhall_hub
+# exitafter=1500
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,CauldronMixing,HProp,cHarryAnimChannel
+# traceexclude=SnailTrail
+# watchset=h2i
+f20 exec SetGState GSTATE050
+f40 callstate TriggerChangeLevel1 Trigger
+f200 exec AddFMucus 2
+f200 exec AddWBark 2
+f300 teleport 76.6 -2418 1338.5 49152
+f400 press Up
+f460 release Up
+f1100 exec AddHealth -40
+f1150 press Q
+f1160 release Q

@@ -1,0 +1,8 @@
+# Lev_Tut1, -fixeddt=1/60: the intro cutscene (Dumbledore) hands control to the player at frame ~3461
+# (game time 57.68 s; trace shows Physics PHYS_Rotating -> PHYS_Walking). Recording window: frames 3481-3780 (5 s).
+#  3481-3570 stand still (1.5 s), 3571 press Up (run forward, MoveForward = Axis aBaseY Speed=+300),
+#  3691 tap Ctrl (Jump), 3751 release Up, 3751-3780 stand.
+# time  action   arg      (time: seconds of game time, or f<frame>; events fire before that frame's tick)
+f3571   press    Up
+f3691   tap      Ctrl
+f3751   release  Up

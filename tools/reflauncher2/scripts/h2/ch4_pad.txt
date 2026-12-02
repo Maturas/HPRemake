@@ -1,0 +1,21 @@
+# H2.7 golden: Spongify on Ch4Spongify's first pad and a bounce. Chain as ch4_arrival (Grandstaircase_hub direct,
+# SetGState GSTATE140, ChangeLevelCh4Spongify at 40; BeginChallenge 2277). Spongify given 2400 (debug console). Teleport
+# 2450 onto the slope west of the pit (-1450,0; the camera faces east, 65136), LeftMouse 2470-2630 with the camera
+# pitched down (mousehold 0 -3) until the spell cursor's line meets SpongifyPad0 -> cast -> the pad rises and turns
+# towards SpongifyTarget0 (stateGoingToEnabled -> stateEnabled); teleport 2800 above the pad: Harry lands on it and is
+# thrown towards the target (fTimeToHitTarget 2 s); the pad lowers after fTimeEnabled (30 s).
+# map=Grandstaircase_hub
+# exitafter=4700
+# tracefrom=2200
+# eventsfrom=1
+# traceclasses=harry,SpongifyPad,SpellCursor,spellSpongify,SpongifySheet
+# watchset=h2c
+f20 exec SetGState GSTATE140
+f40 callstate TriggerChangeLevel4 Trigger
+f2400 exec GiveSpell Spongify
+f2450 teleport -1450 0 -200 65136
+f2470 press LeftMouse
+f2471 mousehold 0 -3
+f2621 mousehold 0 0
+f2630 release LeftMouse
+f2800 teleport -1024 0 -250 65136

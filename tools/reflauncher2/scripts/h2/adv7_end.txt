@@ -1,0 +1,19 @@
+# H2.8 golden (hp2adv2): Adv7SlythComRoom ending. Entry and back-to-Harry scene as adv7_caught (Entryhall_hub, SetGState
+# GSTATE120, TriggerChangeLevel8 -> Adv7SlythComRoom as Goyle; at 300 Harry beside CutScene10, callstate Trigger/Touch:
+# 12060GoyleBackToHarry, which turns the EndingCutScene's bump start on). At 1600 Harry is put south of CutScene11
+# (EndingCutScene, the corridor out of the dungeons) facing north and walks into it (Up held from 1610): CutScene11
+# triggers ChangeLevelToTransition (TriggerChangeLevel0) -> Transition. No other input.
+# map=Entryhall_hub
+# exitafter=2300
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,Trigger
+# traceexclude=SnailTrail
+# watchset=h2j
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f300 teleport -1327 -10060 -291 16384
+f302 callstate CutScene10 Trigger
+f303 callstate CutScene10 Touch
+f1600 teleport -1327 -6760 -225 16384
+f1610 press Up

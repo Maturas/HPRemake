@@ -1,0 +1,18 @@
+{
+    "name": "HP.Game.HP2",
+    "rootNamespace": "HP.Game.HP2",
+    "references": [
+        "Unreal.Formats",
+        "HP.Sim",
+        "HP.Fx"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

@@ -1,0 +1,32 @@
+# H2.9 golden (hp2gold): Snape's potion lesson (Entryhall_hub, GSTATE040). Chain as hub_transition_b: Grandstaircase_hub,
+# SetGState GSTATE040, TriggerChangeLevel15 -> Transition (03100TransitionB) -> Entryhall_hub 1394: CutScene2
+# 04020GoToPotions (Hermione: LeadActor harry HermToPotionsStart HermToPotionsEnd), control 1898; Harry teleported ahead
+# 1950, Hermione reaches HermToPotionsEnd 3613. Teleport into CutScene11 3650: 04040PotionIntro 3650-6110 (Harry left at
+# CutMark84 facing the chest). Alohomora on the chest (GenericSpawner0): LeftMouse 6200-6320, pitch down 6201-6280
+# (lock 6284, hit 6347); the ingredients bounce out (random spots), ChestDone2 enables CauldronMixing0; the bark lands on
+# Harry, teleport onto the mucus 6950. Back at CutMark84 7000, camera turned towards the cauldron (mousehold 7001-7065)
+# and a walk (Up 7150-7260; walking into the PotionLessonBlockers box does not start it, a teleport would) -> bump 7236:
+# Mixing + CutScene17 04050PotionTeach (Wiggenweld 7383), then MysteriousVoice -> 04070FollowVoice 10355 ->
+# ChangeGamestate GSTATE045 12509. Ends before ChangeLevelGStaircase (a second Grandstaircase_hub entry crashes the
+# launcher, README).
+# map=Grandstaircase_hub
+# exitafter=12560
+# tracefrom=1300
+# eventsfrom=1
+# traceclasses=harry,Hermione,CutScene,CauldronMixing,GenericSpawner,HProp
+# traceexclude=SnailTrail
+# watchset=h2j
+f20 exec SetGState GSTATE040
+f40 callstate TriggerChangeLevel15 Trigger
+f1950 teleport -3208.9 -992.1 -453.9 32768
+f3650 teleport -4018.2 -901.8 -467.5 16384
+f6200 press LeftMouse
+f6201 mousehold 0 -4
+f6280 mousehold 0 0
+f6320 release LeftMouse
+f6950 teleport -4590.1 27.4 -467.5 15545
+f7000 teleport -4475.7 10.9 -467.5 15545
+f7001 mousehold 20 0
+f7065 mousehold 0 0
+f7150 press Up
+f7260 release Up

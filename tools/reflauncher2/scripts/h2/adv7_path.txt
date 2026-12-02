@@ -1,0 +1,18 @@
+# H2.8 golden (hp2adv2): a play path through Adv7SlythComRoom by its own triggers (no callstate). Entry as adv7_arrival
+# (Entryhall_hub, SetGState GSTATE120, TriggerChangeLevel8 -> Adv7SlythComRoom, Harry as Goyle). The rooms between are
+# skipped with teleports; every scene starts by Harry touching it: 300 into CutScene0 (12060DracoNotHeir, bump start:
+# Draco's scene, which turns BackToHarryCut's bump start on), 6100 into CutScene10 (12060GoyleBackToHarry: Goyle ->
+# Harry, the EndingCutScene's bump start on), 7500 into CutScene11 (EndingCutScene) -> ChangeLevelToTransition ->
+# Transition. No other input. Trace limited to harry and the cut scenes (the events carry the watch set).
+# map=Entryhall_hub
+# exitafter=7900
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,CutScene,TriggerChangeLevel,HarryToGoyleTrigger
+# traceexclude=SnailTrail
+# watchset=h2j
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f300 teleport -193 -10265 -395 49152
+f6100 teleport -1327 -10122 -280 16384
+f7500 teleport -1327 -6637 -280 16384

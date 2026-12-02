@@ -1,0 +1,16 @@
+# H2.3 golden: jelly beans on the ledge (z -336) after the arrival: teleports onto SpottedJellyBean0, BlueJellyBean1,
+# GreenJellyBean1 (PopupTrigger24 line on the way), GreenPurpleCheckerBean1, RedBlackStripeBean0,
+# GreenPurpleCheckerBean0; StatusItemJellybeans.nCount 1..6.
+# map=Adv1Willow
+# exitafter=2900
+# tracefrom=2100
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead
+f2200 teleport 1008 -1600 -330 0
+f2260 teleport 1007 -1473 -330 0
+f2320 teleport 1120 -1200 -330 0
+f2380 teleport 1198 -1120 -330 0
+f2440 teleport 1120 -1872 -330 0
+f2500 teleport 1200 -1952 -330 0

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-free content library. The sources live in Unreal.Formats\, which is also a Unity package
+       (package.json + asmdef with noEngineReferences), so the same files compile in .NET and in Unity. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Unreal.Formats</RootNamespace>
+    <AssemblyName>Unreal.Formats</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Unreal.Formats\**\*.cs" />
+    <!-- -p:ExcludeContent=true builds without the Unity importer helpers (parallel agents). -->
+    <Compile Remove="Unreal.Formats/Content/**/*.cs" Condition="'$(ExcludeContent)' == 'true'" />
+  </ItemGroup>
+</Project>

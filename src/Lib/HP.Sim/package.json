@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.sim",
+  "version": "0.1.0",
+  "displayName": "HP.Sim",
+  "description": "Engine-free deterministic simulation core (actor model, collision, UE1 physics, snapshots).",
+  "unity": "6000.3"
+}

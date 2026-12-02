@@ -1,0 +1,13 @@
+f100 teleport -400 -2180 -470 0
+f102 mousehold 20 0
+f183 mousehold 0 0
+f200 press LeftMouse
+f201 mousehold 0 -2
+f270 mousehold 0 0
+f280 release LeftMouse
+f600 teleport -400 -2010 -460 16384
+f620 teleport -400 -2180 -470 16384
+f660 press LeftMouse
+f661 mousehold 0 -2
+f700 mousehold 0 0
+f710 release LeftMouse

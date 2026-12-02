@@ -1,0 +1,12 @@
+# H2.5 golden: Ch1Rictusempra won without stars (first-time win, not mastered): chain as ch1_arrival, teleport onto
+# FinalStar0 at 2500 -> EndChallenge -> CutScene3 Ch1RictuEnd -> tally of the remaining score -> Gryffindor points from
+# GetHousePointsFromScore -> exit to Entryhall_hub.
+# map=Grandstaircase_hub
+# exitafter=4300
+# tracefrom=2400
+# eventsfrom=1
+# traceclasses=harry,ChallengeStar,FinalStar,ChallengeScoreManager
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel7 Trigger
+f2500 teleport 3511.1 -33.3 1720 32768

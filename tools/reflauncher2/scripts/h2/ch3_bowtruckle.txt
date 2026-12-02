@@ -1,0 +1,16 @@
+# H2.7 golden: Ch3Diffindo's Bowtruckles 0/1 (homes (-2234,-264) and (-2129,-586), z 275). Chain as ch3_arrival. Teleport
+# 3500 to (-1900,-264) and stand: within SightRadius (512) but beyond startExcited (256) of Bowtruckle0 -> taunts
+# (TauntProbability 0.5) and twig throws (Attack anim, the twig thrown 0.5 s in to reach Harry in ThrowTime 1.5 s with a
+# spread; a hit costs Damage.ByTwig 2). Up 4300-4330: Harry walks towards them (startAttack 128 -> it runs at him; a bump
+# hurts him and it reacts).
+# map=Grounds_hub
+# exitafter=4800
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,Bowtruckle,BowTruckleTwig
+# watchset=h2d
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3500 teleport -1900 -264 300 32768
+f4300 press Up
+f4330 release Up

@@ -1,0 +1,11 @@
+# H2.12 golden (hp2quid): a Quidditch match (Quidditch loaded directly: harry.curQuidMatchNum 0, Gryffindor against
+# Hufflepuff). The intro scenes (00308QuidditchIntro, not skipped) launch the players and send Director StartGame
+# (QuidditchDirector.GamePlay: Harry tracks the Snitch, the Bludgers seek him, the scripted score race, cheers and
+# commentary). No input: the Hufflepuff Seeker's health grows near the Snitch until it catches it (Director triggered ->
+# GameLost, the result into quidGameResults[0]), 00308QuidditchLOSS_Seeker, LoadGrounds -> Grounds_hub.
+# map=Quidditch
+# exitafter=5200
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=BroomHarry,QuidditchPlayer,QuidditchPawn,Director,CutScene
+# watchset=h2l

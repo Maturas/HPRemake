@@ -1,0 +1,11 @@
+# H2.2 golden: PrivetDr loaded directly in GSTATE010 (engine command line GAMESTATE=GSTATE010, which
+# ULevel::ScreenActorsByGameState reads) = the state the intro's ServerTravel arrives in: PrivetIntroPart3 (CutScene4)
+# -> SetGameState GSTATE000 -> TriggerChangeLevel -> FlyingFordCutScene (level change ~1578). NOTE: GAMESTATE= stays on
+# the command line, so FlyingFordCutScene is screened in GSTATE010 too and its CutScene0 does not start (the chain's
+# own FlyingFordCutScene arrival is in GSTATE000: see flyingford_cut / privetdr_intro).
+# map=PrivetDr
+# engineargs=GAMESTATE=GSTATE010
+# exitafter=1640
+# tracefrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2

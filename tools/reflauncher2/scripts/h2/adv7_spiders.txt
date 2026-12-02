@@ -1,0 +1,17 @@
+# H2.8 golden (hp2adv2): Adv7SlythComRoom spider spawners. Entry as adv7_arrival (Entryhall_hub, SetGState GSTATE120,
+# TriggerChangeLevel8 -> Adv7SlythComRoom, Harry as Goyle). At 600 (after Trigger6's ReTriggerDelay of 5 s of level
+# time) Harry is put on Trigger6 in the hall south of the common room: SSHallSpiders1 -> SpiderSpawner9/10
+# (SpawnSomeSpiders: two small spiders each, nextSpiderDelay apart). At 1000 SpiderDis1 (Dispatcher30, the event of the
+# Flipendo spellTrigger26) is triggered with callstate: WitchCackle, then SpiderSpawn1 -> SpiderSpawner14 (three
+# spiders) and SpawnThingy29 (one SpiderSmall thrown out, bThrowItem). No other input.
+# map=Entryhall_hub
+# exitafter=1500
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,Trigger,Dispatcher
+# traceexclude=SnailTrail
+# watchset=h2j
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f600 teleport -1838 -7491 -260 32768
+f1000 callstate Dispatcher30 Trigger

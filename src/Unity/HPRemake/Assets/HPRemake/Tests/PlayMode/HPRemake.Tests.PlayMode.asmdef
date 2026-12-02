@@ -1,0 +1,42 @@
+{
+    "name": "HPRemake.Tests.PlayMode",
+    "rootNamespace": "HPRemake.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "Unreal.Formats",
+        "HPRemake.Content",
+        "HPRemake.Input",
+        "HPRemake.Browser",
+        "HPRemake.Tour",
+        "Unity.InputSystem",
+        "HPRemake.Simulation",
+        "HPRemake.Game",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "HPRemake.SimHP1",
+        "HP.Sim",
+        "HP.Game.HP1",
+        "HPRemake.SimHP2",
+        "HP.Game.HP2",
+        "HPRemake.SimHP3",
+        "HP.Game.HP3",
+        "HPRemake.Psx",
+        "Psx.Vm"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

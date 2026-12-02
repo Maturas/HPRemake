@@ -1,0 +1,20 @@
+# H2.8 golden: Adv7SlythComRoom sneaking, caught and reset. Entry as adv7_arrival (Entryhall_hub, SetGState GSTATE120,
+# TriggerChangeLevel8 -> Adv7SlythComRoom, Harry as Goyle). Harry is put beside CutScene10 (BackToHarryCut) at 300; the
+# Draco scene's "Trigger BackToHarryCut" is replaced by callstate Trigger (bTriggerTogglesBumpStart) and the touch by
+# callstate Touch: 12060GoyleBackToHarry (Goyle -> Harry via HarryToGoyleTrigger2, SaveGame, EndingCutScene toggled).
+# At 1600 Harry is put in the Slytherin common room in front of the students at PatrolPoint47/52: the watch Tick (once a
+# second) sees him -> SaySomethingFirstTime -> followHarry -> bump -> CaughtHarry -> CallSnape (12060SnapeCaughtYou:
+# Harry taken to Snape, ResetLevel -> every student's RestartPatrol). No other input.
+# map=Entryhall_hub
+# exitafter=3400
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,CutScene,Trigger
+# traceexclude=SnailTrail
+# watchset=h2i
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f300 teleport -1327 -10060 -291 16384
+f302 callstate CutScene10 Trigger
+f303 callstate CutScene10 Touch
+f1600 teleport -1521 -11263 -410 54536

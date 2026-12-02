@@ -1,0 +1,10 @@
+# H2.4 golden: day transition B (GSTATE040): chain as hub_transition_a with SetGState GSTATE040 -> Transition CutScene0
+# 03100TransitionB -> Entryhall_hub (GSTATE040: 04020GoToPotions with Hermione, control ~1898). No input after 40.
+# map=Grandstaircase_hub
+# exitafter=2000
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=Pawn
+# watchset=h2b
+f20 exec SetGState GSTATE040
+f40 callstate TriggerChangeLevel15 Trigger

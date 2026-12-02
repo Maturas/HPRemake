@@ -1,0 +1,29 @@
+# H2.7 golden: Ch3Diffindo challenge with all 14 challenge stars, the final star, the tally and the exit to Grounds_hub.
+# Chain as ch3_arrival (Grounds_hub direct, SetGState GSTATE090, ChangeLevelDifChal at 40). BeginChallenge 3395 (1500,
+# -1 per second outside cut scenes); teleports onto the stars (ChallengeStar0..13 in map order) every 60 ticks
+# 3500-4280, onto FinalStar0 4400 -> EndChallenge, Event EndCutScene -> CutScene3 Ch3DiffindoEnd -> TallyChallenge ->
+# Gryffindor points -> TriggerChangeLevel0 LevelExit -> Grounds_hub (5833; ends at 5820: re-entering Grounds_hub in the
+# same run crashes the launcher in LoadPersistentActors, README known limitation, and loses the event log's tail).
+# map=Grounds_hub
+# exitafter=5820
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,ChallengeStar,FinalStar,ChallengeScoreManager
+# watchset=h2c
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3500 teleport -1022.5 -1088.3 -347.7 49152
+f3560 teleport -1.0 -672.2 -62.3 49152
+f3620 teleport -3777.3 127.7 54.7 49152
+f3680 teleport -3104.2 -2687.3 161.7 49152
+f3740 teleport 2175.6 -510.2 -218.3 49152
+f3800 teleport 1022.9 -1727.2 -94.3 49152
+f3860 teleport 0.5 -2241.3 -94.3 49152
+f3920 teleport -1024.9 -1984.4 193.7 49152
+f3980 teleport -3103.8 -360.2 290.2 49152
+f4040 teleport -1598.4 1089.4 293.7 49152
+f4100 teleport 2175.5 -1150.7 -86.7 49152
+f4160 teleport -1024.7 -1981.8 -86.7 49152
+f4220 teleport -1824.3 -1406.3 201.3 49152
+f4280 teleport 1011.6 5.8 -334.3 49152
+f4400 teleport -0.3 1487.1 -10 49152

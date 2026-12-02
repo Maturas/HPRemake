@@ -1,0 +1,21 @@
+{
+    "name": "HPRemake.Browser",
+    "rootNamespace": "HPRemake.Browser",
+    "references": [
+        "Unreal.Formats",
+        "HPRemake.Content",
+        "HPRemake.Input",
+        "HPRemake.Tour",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

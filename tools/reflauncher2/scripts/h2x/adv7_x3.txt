@@ -1,0 +1,6 @@
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f300 teleport -193 -10050 -400 49152
+f310 press Up
+f400 release Up
+

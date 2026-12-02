@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-free deterministic simulation core (actor model, collision, UE1 physics, snapshots). Sources in HP.Sim/ (also a Unity package). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>HP.Sim</RootNamespace>
+    <AssemblyName>HP.Sim</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="HP.Sim/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="Unreal.Formats.csproj" />
+  </ItemGroup>
+</Project>

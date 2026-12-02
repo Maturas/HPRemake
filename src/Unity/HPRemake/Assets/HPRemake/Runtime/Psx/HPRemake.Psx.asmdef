@@ -1,0 +1,18 @@
+{
+    "name": "HPRemake.Psx",
+    "rootNamespace": "HPRemake.Psx",
+    "references": [
+        "Psx.Formats",
+        "Psx.Vm",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,18 @@
+# H2.3 golden: Flipendo with the wand charge (aim held ~4 s): teleport 240 uu north of spellTrigger4 (FlipendoLuggage),
+# mouse turns the camera to face -Y (the camera, not the teleport yaw, sets Harry's facing), LeftMouse (AltFire) held:
+# aiming + charge particles, mouse pitch down until the spell cursor locks on spellTrigger4, release -> cast, hit ->
+# Mover41 (the luggage) slides. Outside duels StartChargingSpell(false): bSpellCharges stays False, fSpellCharge 0.
+# map=Adv1Willow
+# exitafter=2800
+# tracefrom=2100
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead
+f2200 teleport -977 760 -455 49152
+f2210 mousehold -20 0
+f2360 mousehold 0 0
+f2420 press LeftMouse
+f2440 mousehold 0 -1.5
+f2640 mousehold 0 0
+f2660 release LeftMouse

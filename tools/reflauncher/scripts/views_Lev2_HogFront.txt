@@ -1,0 +1,3 @@
+# frame name X Y Z Pitch Yaw Roll   (reflauncher -views=; captures go to work\ref\hp1\shots\<name>.png)
+600 lighting/Lev2_HogFront_v1 -636 -230 170 -1500 16192 0
+602 lighting/Lev2_HogFront_v2 -636 -230 170 -1500 -16576 0

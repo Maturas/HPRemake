@@ -1,0 +1,72 @@
+# H2.3 golden: the first spell lesson (Rictusempra, Lockhart's DADA class, Grandstaircase_hub SpellLessonTrigger1),
+# one passed run (owner: minigames one passed run, no variants). Not in Adv1Willow (it has no lesson): reached by a
+# travel chain so that Grandstaircase_hub is screened in GSTATE020 like in play: Entryhall_hub loaded directly
+# (placed harry 'None' -> no screening there), console SET harry CurrentGameState GSTATE020, then
+# TriggerChangeLevel1 (ChangeLevelGStaircase) fired through its state-local Trigger (launcher 'callstate') ->
+# harry.LoadLevel -> ServerTravel(.., bItems) carries the travel var -> Grandstaircase_hub screened in GSTATE020.
+# Teleport into CutScene4 (Dada, touch r100): Lockhart's class intro -> SpellLessonTrigger1 GameIntro 2780 ->
+# PlayGame 4626. HP2 lessons are an arrow-key rhythm game: the wand runs along IP_RictuLesson; each IP active in the
+# round (DirectionArrow[nLevel] != Arrow_None) is hit by tapping its arrow (Up/Down/Left/Right = bSpellLesson* buttons)
+# one tick after the wand reaches it (nHitPointsPassed). Rounds 12/16/24 arrows, +5/+10/+15 Gryffindor points,
+# EndSpellLesson -> CutScene6 -> Ch1Rictusempra (~9460).
+# map=Entryhall_hub
+# exitafter=9520
+# tracefrom=2700
+# eventsfrom=1
+# traceclasses=harry,SpellLessonWand,SpellLessonInterpolationPoint,ProfLockhart
+# watchset=h2
+f20 exec set harry CurrentGameState GSTATE020
+f40 callstate TriggerChangeLevel1 Trigger
+f200 teleport -1624 -7175 1560 16384
+f4656 tap Left
+f4685 tap Left
+f4714 tap Up
+f4845 tap Left
+f4869 tap Left
+f4898 tap Up
+f5046 tap Left
+f5076 tap Left
+f5109 tap Up
+f5244 tap Left
+f5267 tap Left
+f5293 tap Up
+f5986 tap Left
+f6015 tap Left
+f6044 tap Up
+f6074 tap Up
+f6175 tap Left
+f6199 tap Left
+f6228 tap Up
+f6260 tap Up
+f6376 tap Left
+f6406 tap Left
+f6439 tap Up
+f6470 tap Up
+f6574 tap Left
+f6597 tap Left
+f6623 tap Up
+f6654 tap Up
+f7319 tap Left
+f7348 tap Left
+f7377 tap Up
+f7407 tap Up
+f7436 tap Right
+f7460 tap Left
+f7508 tap Left
+f7532 tap Left
+f7561 tap Up
+f7593 tap Up
+f7621 tap Right
+f7652 tap Left
+f7709 tap Left
+f7739 tap Left
+f7772 tap Up
+f7803 tap Up
+f7831 tap Right
+f7863 tap Left
+f7907 tap Left
+f7930 tap Left
+f7956 tap Up
+f7987 tap Up
+f8018 tap Right
+f8049 tap Left

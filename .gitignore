@@ -1,0 +1,69 @@
+# Original game data and anything derived from it never goes into version control.
+/HP1/
+/HP2/
+/HP3/
+/HPQ/
+/work/
+*.iso
+/HP1_PS1/
+/HP1_PS2/
+/HP2_PS1/
+/HP2_PS2/
+/HP3_PS2/
+*.bin
+*.cue
+*.img
+*.mdf
+*.mds
+*.chd
+# Safety net: original game file types (Unreal packages, cutscenes, movies, installer cabinets, PS1 archives).
+# None of these is ever part of the remake's source; your own copy stays outside git.
+*.u
+*.unr
+*.utx
+*.uax
+*.umx
+*.ukx
+*.usx
+*.upx
+*.ctm
+*.bik
+*.cab
+*.hdr
+*.WAD
+*.wad
+*.dat
+*.big
+
+# Unity
+/src/**/Library/
+/src/**/Temp/
+/src/**/Logs/
+/src/**/obj/
+/src/**/UserSettings/
+/src/**/Build*/
+src/Tests/**/TestResults/
+# Unity Test Framework leftovers
+src/Unity/HPRemake/Assets/InitTestScene*
+
+# Build output, external tools, Python caches
+/build/
+/tools-ext/
+__pycache__/
+*.pyc
+
+# IDE and local agent state (never published)
+/.claude/
+/.vs/
+/.vscode/
+/.idea/
+/src/.idea/
+*.user
+*.suo
+*.DotSettings.user
+.DS_Store
+Thumbs.db
+
+# Local working notes
+/AUTONOMOUS_QUEUE*
+*.log

@@ -1,0 +1,24 @@
+# H2.7 golden: Ch4Spongify challenge with all 10 challenge stars, the final star, the tally and the exit to Entryhall_hub.
+# Chain as ch4_arrival (Grandstaircase_hub direct, SetGState GSTATE140, ChangeLevelCh4Spongify at 40). BeginChallenge
+# 2277; teleports onto the stars (ChallengeStar0..9 in map order) every 60 ticks 2400-2940, onto FinalStar0 3100 ->
+# EndChallenge, Event EndCutScene -> CutScene2 Ch4SpongifyEnd -> TallyChallenge -> TriggerChangeLevel0 LevelExit ->
+# Entryhall_hub (entered first in this run: no reload crash).
+# map=Grandstaircase_hub
+# exitafter=5000
+# tracefrom=2200
+# eventsfrom=1
+# traceclasses=harry,ChallengeStar,FinalStar,ChallengeScoreManager
+# watchset=h2c
+f20 exec SetGState GSTATE140
+f40 callstate TriggerChangeLevel4 Trigger
+f2400 teleport -817.2 0.0 47.1 49152
+f2460 teleport 1599.7 0.0 559.1 49152
+f2520 teleport 1089.0 448.3 427.1 49152
+f2580 teleport 1924.0 1023.9 1050.7 49152
+f2640 teleport 1215.8 2361.0 1551.9 49152
+f2700 teleport -576.4 1792.0 849.2 49152
+f2760 teleport -1.2 816.0 559.1 49152
+f2820 teleport 576.5 -576.1 820.3 49152
+f2880 teleport -63.3 -1792.1 821.7 49152
+f2940 teleport -1791.8 -1471.3 1071.1 49152
+f3100 teleport 573.9 -1.5 1400 49152

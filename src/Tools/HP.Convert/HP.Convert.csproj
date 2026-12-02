@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>HP.Convert</RootNamespace>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lib\Unreal.Formats.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Owner-approved third-party Ogg Vorbis decoder (H2.1, HD3): src/Lib/ThirdParty/NVorbis/README.md -->
+    <Reference Include="NVorbis">
+      <HintPath>..\..\Lib\ThirdParty\NVorbis\NVorbis.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

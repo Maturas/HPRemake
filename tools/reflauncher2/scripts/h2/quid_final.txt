@@ -1,0 +1,18 @@
+# H2.12 golden (hp2quid2): the final Quidditch match (against Slytherin, the Director's bForceFinalMatch: harry's
+# curQuidMatchNum becomes 5 in OnPlayerTravelPostAccept). Quidditch (match 0), then (console) BroomHarry's travel
+# curQuidMatchNum set to 5 and the QuidditchDirector's bForceFinalMatch set, and a relative travel back into Quidditch
+# (PlayerPawn.LocalTravel = ClientTravel(URL, TRAVEL_Relative, true), as harry.LoadLevel from FEQuidPage). (From
+# Grounds_hub neither "set harry curQuidMatchNum 5" nor "set QuidditchDirector bForceFinalMatch True" reached the
+# match: the log said "Start match: 0".) The
+# final holds Harry's progress at 98 until the trench run; 30 s into play the GoingIntoTrench scene, ContinueGame (the
+# Snitch onto IPSnitchTrench, bInTrench), the trench run. No input.
+# map=Quidditch
+# exitafter=9000
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=BroomHarry,QuidditchPlayer,QuidditchPawn,Director,CutScene
+# watchset=h2l
+# levelreset=1
+f5 exec set BroomHarry curQuidMatchNum 5
+f6 exec set QuidditchDirector bForceFinalMatch True
+f10 exec LocalTravel Quidditch

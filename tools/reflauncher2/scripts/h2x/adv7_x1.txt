@@ -1,0 +1,6 @@
+f20 exec SetGState GSTATE120
+f40 callstate TriggerChangeLevel8 Trigger
+f300 teleport -1327 -10060 -291 16384
+f302 callstate CutScene10 Trigger
+f303 callstate CutScene10 Touch
+f1600 teleport -1521 -11263 -410 54536

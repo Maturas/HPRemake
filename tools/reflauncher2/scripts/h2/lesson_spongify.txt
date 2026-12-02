@@ -1,0 +1,60 @@
+# H2.7 golden: the Spongify lesson (Lockhart's DADA class, Grandstaircase_hub GState130: CutScene30 13040SpongeIntro, touch
+# r100 -> SpellLessonTrigger2, Tag SpellLessonSpongifyTrigger, LessonShape 3, Event EndSpongifyLesson), one passed run.
+# Chain: Entryhall_hub direct, SetGState GSTATE130 at 20, TriggerChangeLevel1 (ChangeLevelGStaircase) through its
+# state-local Trigger at 40 -> Grandstaircase_hub; teleport into CutScene30 at 200 (as lesson_rictusempra) -> GameIntro ->
+# three rounds (9/15/21 arrows, each tapped one tick after the wand passes it; times from the sim's lesson port,
+# H27DiagTests.ExploreLesson) -> CutScene31 13060SpongeEnd (GAMESTATE 140 CHANGER).
+# map=Entryhall_hub
+# exitafter=8800
+# tracefrom=1300
+# eventsfrom=1
+# traceclasses=harry,SpellLessonWand
+# watchset=h2
+f20 exec SetGState GSTATE130
+f40 callstate TriggerChangeLevel1 Trigger
+f200 teleport -1624 -7175 1560 16384
+f3407 tap Up
+f3451 tap Right
+f3494 tap Right
+f3750 tap Up
+f3791 tap Right
+f3833 tap Right
+f4107 tap Up
+f4144 tap Right
+f4187 tap Right
+f4980 tap Up
+f5024 tap Right
+f5067 tap Right
+f5109 tap Up
+f5148 tap Down
+f5323 tap Up
+f5364 tap Right
+f5406 tap Right
+f5444 tap Up
+f5486 tap Down
+f5680 tap Up
+f5717 tap Right
+f5760 tap Right
+f5792 tap Up
+f5836 tap Down
+f6582 tap Up
+f6626 tap Right
+f6669 tap Right
+f6711 tap Up
+f6750 tap Down
+f6793 tap Down
+f6830 tap Right
+f6925 tap Up
+f6966 tap Right
+f7008 tap Right
+f7046 tap Up
+f7088 tap Down
+f7128 tap Down
+f7169 tap Right
+f7282 tap Up
+f7319 tap Right
+f7362 tap Right
+f7394 tap Up
+f7438 tap Down
+f7476 tap Down
+f7522 tap Right

@@ -1,0 +1,7 @@
+{
+  "name": "com.hpremake.psx-formats",
+  "version": "0.1.0",
+  "displayName": "PSX Formats (HP Remake)",
+  "description": "Engine-free readers for the PS1 Harry Potter games (HP1/HP2 PS1): disc, POTTER.DAT, WAD chunks, strat bytecode.",
+  "unity": "6000.3"
+}

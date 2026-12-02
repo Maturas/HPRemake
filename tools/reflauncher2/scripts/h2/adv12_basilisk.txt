@@ -1,0 +1,35 @@
+# H2.10 golden (hp2boss-basilisk): the Adv12Chamber Basilisk fight, both battles. Adv12Chamber loaded directly (placed
+# harry). At 60 Harry is put on the chamber floor and touches CutScene1 (17150BasiliskIntroV2, bump start); Enter held
+# 70-600 fast-forwards the intro (Fawkes, the sword: harry ToggleUseSword) to its last line Trigger BasiliskEncounterTag
+# (BossEncounterTrigger0 -> Basilisk1.Trigger: stateInitBasil1, the first battle). No movement: the Basilisk turns to
+# Harry and lunges (a head bite takes 96 of 100 health). At 700 console AddHealth (back to 100) and set harry bFraserMode
+# True (harry.TakeDamage then takes no health: a death reloads the last save, which is not reproducible; the second
+# battle on Easy sprays acid). At 1100 the console callstate Basilisk1
+# BeatBoss ends the first battle (SendDefeatedTrigger InitiateStageTwo -> CutScene0 17170VoldRevealedV2,
+# fast-forwarded 1105-1300) -> Trigger
+# BasiliskEncounterTag2 -> the second battle (stateInitBasil2: hidden, holes, grates, sniffing). At 1136 Harry is put
+# back at his start in the entrance corridor, out of the Basilisk's reach: it comes out of the holes nearest him
+# (alternately 1 and 2, busting their grates), sniffs, finds nothing and goes back (an acid spray at Harry hits him
+# with Flip_hit particles owned by him; their destruction, and the LostChild calls it makes on Harry, differ between
+# two recordings, so the spray is left to sim tests). At 2700 BeatBoss again
+# (SendDefeatedTrigger2 InitiateHarryVictorious -> CutScene2 17180VictoryV2, fast-forwarded 2705-3200) -> GState180,
+# Trigger ChangeLevelEntryHall -> Grandstaircase_hub.
+# map=Adv12Chamber
+# exitafter=3300
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,Basilisk,GenericColObj,CHGrate,spellAcidSpit,SnakeVenomPool,BasiliskSpell,spellSwordFire,CutScene
+# watchset=h2j
+f60 teleport 200 0 -280 32768
+f62 callstate CutScene1 Touch
+f70 press Enter
+f600 release Enter
+f700 exec AddHealth 500
+f701 exec set harry bFraserMode True
+f1100 callstate Basilisk1 BeatBoss
+f1105 press Enter
+f1136 teleport -3752.86 -0.53 44.5 0
+f1300 release Enter
+f2700 callstate Basilisk1 BeatBoss
+f2705 press Enter
+f3200 release Enter

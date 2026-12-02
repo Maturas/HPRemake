@@ -1,0 +1,14 @@
+# H2.8 golden: Adv4Greenhouse's end. Chain as adv4_greenhouse (Grounds_hub, SetGState GSTATE090, TriggerChangeLevel2 at
+# 40 -> Adv4Greenhouse, arrival scene). Teleport 1000 onto BoomSlang0 (bPickupOnTouch): PickupProp (fly to the HUD) ->
+# its EndState sends DoneCS (SetObjectiveId, SuccessMusic, camera, Harry celebrate, ChangeGameState GState095, Trigger
+# Exit) -> TriggerChangeLevel0 -> Entryhall_hub (GSTATE095).
+# map=Grounds_hub
+# exitafter=2600
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,CutScene,TriggerChangeLevel
+# traceexclude=SnailTrail
+# watchset=h2g
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel2 Trigger
+f1000 teleport 512 496 -60 0

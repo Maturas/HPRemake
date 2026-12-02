@@ -1,0 +1,24 @@
+# H2.5 golden: Ch1Rictusempra challenge with all 10 challenge stars, the final star, the tally and the exit to
+# Entryhall_hub (mastered on the first run). Chain as ch1_arrival. ChallengeScoreManager starts at 2500 (map
+# nStartScore) at BeginChallenge 2415 and loses 1 per second outside cut scenes; each ChallengeStar +200; teleports
+# onto the stars every 60 ticks 2500-3040, onto FinalStar0 3200 -> EndChallenge, Event EndCutScene -> CutScene3
+# Ch1RictuEnd -> TallyChallenge -> Gryffindor points -> TriggerChangeLevel LevelExit -> Entryhall_hub (GSTATE030).
+# map=Grandstaircase_hub
+# exitafter=4800
+# tracefrom=2400
+# eventsfrom=1
+# traceclasses=harry,ChallengeStar,FinalStar,ChallengeScoreManager
+# watchset=h2b
+f20 exec SetGState GSTATE030
+f40 callstate TriggerChangeLevel7 Trigger
+f2500 teleport 2736.7 -35.7 -708 32768
+f2560 teleport 864.9 -1.0 -86 32768
+f2620 teleport 160.0 -3.2 -86 32768
+f2680 teleport 1957.3 -313.8 201 32768
+f2740 teleport 3505.0 -707.4 210 32768
+f2800 teleport 382.1 -1282.6 18 32768
+f2860 teleport -1279.2 -502.4 -167 32768
+f2920 teleport 2042.6 -2404.4 234 32768
+f2980 teleport -799.3 -771.7 80 32768
+f3040 teleport -32.3 -2845.0 -75 32768
+f3200 teleport 3511.1 -33.3 1720 32768

@@ -1,0 +1,28 @@
+# H2.3 golden: after the arrival (control ~2130), free walking/jumping/camera at the crash site: mouse turn, forward,
+# back, strafe left/right, run + jump (Ctrl), mouse turn back, run + jump (RightMouse). The Adv1TutManager move
+# tutorial is never triggered on this path (the map's CutScene13 does not 'trigger tutorial'): no lock-outs.
+# map=Adv1Willow
+# exitafter=3800
+# tracefrom=2100
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead
+f2200 mousehold 6 0
+f2400 mousehold 0 0
+f2500 press Up
+f2560 release Up
+f2620 press Down
+f2680 release Down
+f2740 press A
+f2800 release A
+f2860 press D
+f2920 release D
+f3000 press Up
+f3100 tap Ctrl
+f3200 release Up
+f3260 mousehold -6 0
+f3360 mousehold 0 0
+f3400 press Up
+f3500 tap RightMouse
+f3600 release Up

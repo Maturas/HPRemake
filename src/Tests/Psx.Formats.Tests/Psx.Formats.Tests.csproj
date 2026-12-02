@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P1.0: PS1 format readers and strat VM, tested on the owner's disc images (&lt;repo&gt;\HP1_PS1, HP2_PS1;
+       read-only) against the Python reference tools' outputs (work\hpN_ps1\*.tsv). Tests skip when the data is absent. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <LangVersion>latest</LangVersion>
+    <Nullable>annotations</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Lib/Psx.Formats.csproj" />
+    <ProjectReference Include="../../Lib/Psx.Vm.csproj" />
+  </ItemGroup>
+</Project>

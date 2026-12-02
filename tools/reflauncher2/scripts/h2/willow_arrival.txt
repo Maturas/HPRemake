@@ -1,0 +1,8 @@
+# H2.3 golden: Adv1Willow loaded directly (placed harry gstate000), no input: FlyingFordEndingCutScene (CutScene1,
+# bLevelLoadStarts) -> SetGameState GSTATE010 + WWStart (CutScene13: crash, Ron stuck) -> player control ~2130.
+# map=Adv1Willow
+# exitafter=2300
+# tracefrom=1
+# traceclasses=Pawn,Mover,Projectile
+# watchset=h2
+# traceexclude=WillowWisps,HogFrontTorch_WithFlame,GenericColObj,Dragonhead

@@ -1,0 +1,19 @@
+# H2.7 golden: Ch3Diffindo's spiky plants (SpikyPlant1/3/4 east of ChallengeStar5). Chain as ch3_arrival; Diffindo given
+# 3400. Teleport 3500 to (1250,-1732) (136 uu west of SpikyPlant3, inside its SightRadius 200; the camera faces east,
+# 64528): the plant's idle loop (Sleep(Rand(2)), Idle anim) sees Harry and shoots its ring of 8 spikes, grows back
+# (0.2 s) and shoots again; spikes that touch Harry hurt him ('Spiked'). LeftMouse 3800-3900 with a slow pitch sweep down
+# -> Diffindo on SpikyPlant3: a last ring, the plant is replaced by a wilting SpikyBushNoThorns.
+# map=Grounds_hub
+# exitafter=4300
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,SpikyPlant,SpikyPlantSpike,SpikyBushNoThorns,SpikyHeadnoSpikes
+# watchset=h2d
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3400 exec GiveSpell Diffindo
+f3500 teleport 1250 -1732 -80 0
+f3800 press LeftMouse
+f3801 mousehold 0 -1
+f3881 mousehold 0 0
+f3900 release LeftMouse

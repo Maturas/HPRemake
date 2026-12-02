@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- P1.0: strat VM interpreter skeleton for HP1/HP2 PS1 (25 Hz, opcode table, first-use self-modification).
+       Sources in Psx.Vm\ (also a Unity package). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Psx.Vm</RootNamespace>
+    <AssemblyName>Psx.Vm</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Psx.Vm/**/*.cs" />
+    <ProjectReference Include="Psx.Formats.csproj" />
+  </ItemGroup>
+</Project>

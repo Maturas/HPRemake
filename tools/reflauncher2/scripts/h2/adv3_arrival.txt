@@ -1,0 +1,13 @@
+# H2.8 golden: Adv3DungeonQuest arrival, no input after the chain. Entryhall_hub loaded directly, the original's console
+# SetGState GSTATE060 (05060CharmSkurgEnd leaves the Skurge chapter in GSTATE060), then TriggerChangeLevel9 (the dungeon
+# door, bump, NewMapName Adv3DungeonQuest) through its state-local Trigger -> Adv3DungeonQuest 40. The arrival scene and
+# the creatures' first states; Harry stands.
+# map=Entryhall_hub
+# exitafter=2400
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=harry,HPawn,CutScene
+# traceexclude=SnailTrail
+# watchset=h2e
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger

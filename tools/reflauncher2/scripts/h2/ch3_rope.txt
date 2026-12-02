@@ -1,0 +1,31 @@
+# H2.7 golden: Diffindo on Ch3Diffindo's props after the intro. Chain as ch3_arrival (Grounds_hub direct, SetGState
+# GSTATE090, ChangeLevelDifChal at 40); Diffindo given 3400 (debug console). The camera owns Harry's yaw (64528 after
+# the intro): it is turned with mousehold (about 10 yaw units per pixel per tick) and, while LeftMouse is held, swept
+# across the target so the spell cursor's line crosses it. DiffindoWeb3 from ChallengeStar6's side (teleport 3500,
+# LeftMouse 3530-3620 with a slow pitch sweep up); DiffindoRope14 (Drawbridge01's rope) from SavePoint0 (teleport
+# 4200, camera turned 3802-3901 and 4202-4213 to face south, LeftMouse 4260-4420 with a pitch sweep up) -> the drawbridge cut scene.
+# map=Grounds_hub
+# exitafter=4800
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,HDiffindo,SpellCursor,spellDiffindo,Mover
+# watchset=h2c
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3400 exec GiveSpell Diffindo
+f3500 teleport -100 -2241 -20 0
+f3502 mousehold 20 0
+f3507 mousehold 0 0
+f3530 press LeftMouse
+f3531 mousehold 0 1
+f3611 mousehold 0 0
+f3620 release LeftMouse
+f3802 mousehold -20 0
+f3901 mousehold 0 0
+f4200 teleport 1022 -167 -260 0
+f4202 mousehold 20 0
+f4213 mousehold 0 0
+f4260 press LeftMouse
+f4261 mousehold 0 3
+f4411 mousehold 0 0
+f4420 release LeftMouse

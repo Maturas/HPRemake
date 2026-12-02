@@ -1,0 +1,3 @@
+f600 teleport -568 -4780 0 49152
+f640 press Up
+f700 release Up

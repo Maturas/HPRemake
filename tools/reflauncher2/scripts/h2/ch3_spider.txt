@@ -1,0 +1,25 @@
+# H2.7 golden: Ch3Diffindo's first spiders. Chain and web cut as ch3_rope (Diffindo given 3400; teleport 3500 west of
+# DiffindoWeb3, LeftMouse 3530-3620 -> the web is cut 3652 and destroyed 3668 -> Event SpiderGroup1 triggers
+# SpiderSmall0-4: forward 64 uu, then to SpiderMarker2's edge; Harry stands still within their SightRadius (300), so
+# they attack and climb onto him (AttachToHarry). Up 4100-4160: Harry walks, the spiders drop off; Up 4400-4460 again
+# (squishes any spider he touches while moving).
+# map=Grounds_hub
+# exitafter=4900
+# tracefrom=3300
+# eventsfrom=1
+# traceclasses=harry,SpiderSmall,SpiderMarker,DiffindoWeb3
+# watchset=h2d
+f20 exec SetGState GSTATE090
+f40 callstate TriggerChangeLevel6 Trigger
+f3400 exec GiveSpell Diffindo
+f3500 teleport -100 -2241 -20 0
+f3502 mousehold 20 0
+f3507 mousehold 0 0
+f3530 press LeftMouse
+f3531 mousehold 0 1
+f3611 mousehold 0 0
+f3620 release LeftMouse
+f4100 press Up
+f4160 release Up
+f4400 press Up
+f4460 release Up

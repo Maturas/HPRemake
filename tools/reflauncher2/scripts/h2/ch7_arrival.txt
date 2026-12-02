@@ -1,0 +1,13 @@
+# H2.8 golden: Ch7Gryffindor arrival. Entryhall_hub loaded directly, SetGState GSTATE150, TriggerChangeLevel11
+# (Ch7Gryffindor) through its state-local Trigger at 40 -> Ch7Gryffindor (challenge intro as H2.7). Teleport 1500 onto
+# TriggerTurnOnAllSpells0 (Givespells: harry bNoSpellBookCheck).
+# map=Entryhall_hub
+# exitafter=2000
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,CutScene,Mover
+# traceexclude=SnailTrail
+# watchset=h2g
+f20 exec SetGState GSTATE150
+f40 callstate TriggerChangeLevel11 Trigger
+f1500 teleport -307 858 808 0

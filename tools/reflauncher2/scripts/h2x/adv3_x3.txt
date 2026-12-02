@@ -1,0 +1,6 @@
+f100 teleport -1800 -1028 -1220 0
+f200 press LeftMouse
+f230 release LeftMouse
+f700 teleport -1450 -961 -1220 0
+f800 press LeftMouse
+f830 release LeftMouse

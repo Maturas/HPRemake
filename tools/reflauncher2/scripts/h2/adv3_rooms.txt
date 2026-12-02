@@ -1,0 +1,30 @@
+# H2.8 golden (hp2adv2): Adv3DungeonQuest's moving rooms without aiming. Chain as adv3_arrival (Entryhall_hub, SetGState
+# GSTATE060, TriggerChangeLevel9 -> Adv3DungeonQuest at 40). The events the spells/kills would send are sent with
+# callstate: 100 Mixer1Dispatcher (Ectoblob4's death event -> the cauldron-room mixers, LoopMover0/4/7-10); 150/160 the
+# two Flipendo buttons (FlipendoButtonLeft/Right movers -> Platform1Counter -> RotatingPlatform1Dispatcher -> LoopMover1);
+# 200 the three Alohomora flip gates (FlipGateSecretEasy/Medium/Hard: TriggerToggle movers carrying their spellTriggers,
+# AttachTag). Then Harry is put on the gate room's lift trigger (Trigger7 -> GateRoomLiftUp, Mover32, TriggerOpenTimed;
+# ReTriggerDelay 8 s, so after 8 s of level time) at 700. At 1300 the chasm's Trigger18 is touched with callstate (its
+# spot lies inside the doorway's two EctoplasmaBIG blockers, which slime a teleported Harry to death) ->
+# WanderingBridgeDispatcher -> WanderingBridge1 (LoopMover2/3); then Harry is put on Trigger19/20/21 (each turns the
+# next on, OtherTriggerTurnsOn) -> the reward door Mover74.
+# map=Entryhall_hub
+# exitafter=2400
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,Trigger,Counter,Dispatcher
+# traceexclude=SnailTrail
+# watchset=h2j
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger
+f100 callstate Dispatcher0 Trigger
+f150 callstate tag=FlipendoButtonLeft Trigger
+f160 callstate tag=FlipendoButtonRight Trigger
+f200 callstate tag=FlipGateSecretEasy Trigger
+f201 callstate tag=FlipGateSecretMedium Trigger
+f202 callstate tag=FlipGateSecretHard Trigger
+f700 teleport -960 -1790 -2000 0
+f1300 callstate Trigger18 Touch
+f1600 teleport -5697 -3921 -1110 32768
+f1700 teleport -5845 -3918 -1110 32768
+f1800 teleport -6000 -3927 -1110 32768

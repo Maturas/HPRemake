@@ -1,0 +1,23 @@
+# H2.4 golden: day transition A + hub arrivals + a walked level-change trigger. Grandstaircase_hub loaded directly
+# (placed harry None -> unscreened), SetGState GSTATE010 (original debug console, HPConsole.SetGState), its
+# TriggerChangeLevel15 (goFromStairToTransition) fired through the state-local Trigger at 40 -> Transition screened in
+# GSTATE010 (placed harry GSTATE100 is overridden by the travelling harry's state): CutScene7 01050TransitionA
+# (narrator, Housepoints UpdateHousepoints A, Harry changegamestate gstate020, Trigger TriggerChangeLevel_EntryHall020)
+# -> Entryhall_hub 1196 (SmartStart23, GSTATE020: levelStart_EntryHallHub_GState020 + Ron/Hermione GoToDADA, control
+# 2204). Teleport to SmartStart5's spot 2300, camera turn (mousehold -20 2310-2426), Up 2470: Harry walks into
+# TriggerChangeLevel2 (GroundsHub, touch) -> Grounds_hub 2557 (GSTATE020: LevelStart_GroundsHub_GState020 +
+# HagridFrontEntrance, control 3221).
+# map=Grandstaircase_hub
+# exitafter=3300
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=Pawn
+# watchset=h2b
+# levelreset=1
+f20 exec SetGState GSTATE010
+f40 callstate TriggerChangeLevel15 Trigger
+f2300 teleport -715.8 -757.7 -262 25030
+f2310 mousehold -20 0
+f2426 mousehold 0 0
+f2470 press Up
+f2650 release Up

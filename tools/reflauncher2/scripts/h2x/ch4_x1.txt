@@ -1,0 +1,17 @@
+# H2.7 exploration (not a golden): Spongify on Ch4Spongify's first pad (SpongifyPad0 in the pit east of the start),
+# then a walk onto it. Chain as ch4_arrival (Grandstaircase_hub direct, SetGState GSTATE140, ChangeLevelCh4Spongify 40).
+# map=Grandstaircase_hub
+# exitafter=3200
+# tracefrom=2200
+# eventsfrom=1
+# traceclasses=harry,SpongifyPad,SpellCursor,spellSpongify
+# watchset=h2c
+f20 exec SetGState GSTATE140
+f40 callstate TriggerChangeLevel4 Trigger
+f2400 exec GiveSpell Spongify
+f2450 teleport -1450 0 -200 65136
+f2470 press LeftMouse
+f2471 mousehold 0 -3
+f2621 mousehold 0 0
+f2630 release LeftMouse
+f2800 teleport -1024 0 -250 65136

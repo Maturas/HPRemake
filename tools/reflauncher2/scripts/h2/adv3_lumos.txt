@@ -1,0 +1,19 @@
+# H2.8 golden: Adv3DungeonQuest Lumos. Chain as adv3_arrival (Entryhall_hub, SetGState GSTATE060, TriggerChangeLevel9 ->
+# Adv3DungeonQuest at 40). Teleport 100 onto gargoyle3's ledge facing it (east; the cursor locks on at the press): Lumos
+# (Harry's spell book from the start) -> the wand light (30 s), gargoyle3 Green, its Event LumosStairsQuickCut (CutScene2).
+# After the cut scene: teleport 760 to the top of the Lumos stairs (LumosTrigger3/4 within 512 uu -> LumosStairs1/2), 1200
+# further down (LumosTrigger5..8); the light goes out 30 s after the hit (every LumosTrigger/LumosSparkles off).
+# map=Entryhall_hub
+# exitafter=2400
+# tracefrom=60
+# eventsfrom=1
+# traceclasses=harry,HPawn,Mover,LumosTrigger,LumosSparkles,LumosLight,spellLumos,CutScene
+# traceexclude=SnailTrail
+# watchset=h2f
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel9 Trigger
+f100 teleport -1300 -4640 290 0
+f200 press LeftMouse
+f230 release LeftMouse
+f760 teleport -1180 -3950 30 16384
+f1200 teleport -1170 -3350 -180 16384

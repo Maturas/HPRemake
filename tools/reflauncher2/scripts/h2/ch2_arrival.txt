@@ -1,0 +1,15 @@
+# H2.6 golden: Ch2Skurge arrival (Flitwick's Skurge challenge), no input after the chain. Reached screened like in play
+# (persistent-cache caveat: maps are entered once per run, spec hp2-hubs-traces.md section 1): Grandstaircase_hub
+# loaded directly, the original's debug console command SetGState GSTATE060 (the state lesson_skurge's end scene leaves:
+# Ch2Skurge was entered there in GSTATE060), then TriggerChangeLevel2 (ChangeLevelSkurge) fired through its state-local
+# Trigger -> Ch2Skurge 40. CutScene1 Ch2SkurgeIntro (bLevelLoadStarts) begins the challenge; CutScene12 (Flitwick on
+# the ectoplasm) is touch-started further south, not reached here.
+# map=Grandstaircase_hub
+# exitafter=3000
+# tracefrom=1
+# eventsfrom=1
+# traceclasses=Pawn,Mover,Projectile
+# traceexclude=SnailTrail
+# watchset=h2c
+f20 exec SetGState GSTATE060
+f40 callstate TriggerChangeLevel2 Trigger

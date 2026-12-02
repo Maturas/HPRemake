@@ -1,0 +1,13 @@
+<Project>
+  <!-- obj/bin live outside the source tree so the library folders can double as Unity packages.
+       Parallel agents set the environment variable HP_AGENT=<name> to get separate obj/bin trees. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)..\build\obj\$(HP_AGENT)\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)..\build\bin\$(HP_AGENT)\$(MSBuildProjectName)\</BaseOutputPath>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

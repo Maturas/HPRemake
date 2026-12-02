@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ported HP2 gameplay classes on HP.Sim (H2.0: generated scaffolding only). Sources in HP.Game.HP2/ (also a Unity package). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>HP.Game.HP2</RootNamespace>
+    <AssemblyName>HP.Game.HP2</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="HP.Game.HP2/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="Unreal.Formats.csproj" />
+    <ProjectReference Include="HP.Sim.csproj" />
+    <ProjectReference Include="HP.Fx.csproj" />
+  </ItemGroup>
+</Project>

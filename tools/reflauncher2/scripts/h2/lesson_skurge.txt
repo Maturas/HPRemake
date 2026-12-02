@@ -1,0 +1,69 @@
+# H2.6 golden: the second spell lesson (Skurge, Flitwick's Charms class, Grandstaircase_hub SpellLessonTrigger0, LessonShape
+# Skurge, IP_SkurgeLesson, fWandSpeed 40), one passed run (owner: minigames one passed run). Chain as lesson_rictusempra but
+# with the original's console SetGState (hubs-traces section 1): Entryhall_hub direct, SetGState GSTATE050 at 20, TriggerChangeLevel1
+# (ChangeLevelGStaircase) through its state-local Trigger at 40 -> Grandstaircase_hub screened in GSTATE050. Teleport into
+# CutScene10 (05040CharmSkurgeInt, r100) at 200 -> class intro -> SpellLessonTrigger0 GameIntro 5053 -> PlayGame 6815.
+# Each arrow is tapped one tick after the wand reaches its point (nHitPointsPassed), arrows from the map's
+# SpellLessonInterpolationPoint.DirectionArrow[round]; rounds 12/16/24 (times found by three exploratory runs, h2_6x).
+# Then CutScene11 (05060CharmSkurgEnd, Event CharmSkurgEnd) -> ChangeLevelSkurge -> Ch2Skurge.
+# map=Entryhall_hub
+# exitafter=12800
+# tracefrom=4900
+# eventsfrom=1
+# traceclasses=harry,SpellLessonWand,ProfFlitwick
+# watchset=h2
+f20 exec SetGState GSTATE050
+f40 callstate TriggerChangeLevel1 Trigger
+f200 teleport 958 -6296 1260 16384
+f6857 tap Left
+f6891 tap Right
+f6924 tap Left
+f7097 tap Left
+f7128 tap Right
+f7158 tap Left
+f7340 tap Left
+f7377 tap Right
+f7410 tap Left
+f7590 tap Left
+f7631 tap Right
+f7671 tap Left
+f8456 tap Left
+f8490 tap Right
+f8523 tap Left
+f8554 tap Right
+f8696 tap Left
+f8727 tap Right
+f8757 tap Left
+f8789 tap Right
+f8939 tap Left
+f8976 tap Right
+f9009 tap Left
+f9048 tap Right
+f9189 tap Left
+f9230 tap Right
+f9270 tap Left
+f9311 tap Right
+f10039 tap Left
+f10073 tap Right
+f10106 tap Left
+f10137 tap Right
+f10167 tap Up
+f10204 tap Up
+f10279 tap Left
+f10310 tap Right
+f10340 tap Left
+f10372 tap Right
+f10402 tap Up
+f10432 tap Up
+f10522 tap Left
+f10559 tap Right
+f10592 tap Left
+f10631 tap Right
+f10669 tap Up
+f10708 tap Up
+f10772 tap Left
+f10813 tap Right
+f10853 tap Left
+f10894 tap Right
+f10930 tap Up
+f10969 tap Up
