@@ -66,14 +66,8 @@ namespace HP.Game.HP3.HGame
         public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.ImpController.PostBeginPlay"); }
         /// <summary>HGame.ImpController.Init (overrides kwGame.KWAIController.Init)</summary>
         public override void Init() { global::HP.Game.HP3.Unported.Call("HGame.ImpController.Init"); }
-        /// <summary>HGame.ImpController.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.Tick"); }
         /// <summary>HGame.ImpController.SeePlayer (event)</summary>
         public virtual void SeePlayer(global::HP.Sim.Engine.Pawn P) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.SeePlayer"); }
-        /// <summary>HGame.ImpController.BumpFunction</summary>
-        public virtual bool BumpFunction(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.BumpFunction"); return default; }
-        /// <summary>HGame.ImpController.PlayTaunt</summary>
-        public virtual void PlayTaunt() { global::HP.Game.HP3.Unported.Call("HGame.ImpController.PlayTaunt"); }
         /// <summary>HGame.ImpController.AvoidWizardCracker</summary>
         public virtual void Global_AvoidWizardCracker(global::HP.Sim.Engine.Actor wc) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.AvoidWizardCracker"); }
         /// <summary>(probe PlayerTick): declared in states only, empty global body</summary>
@@ -107,8 +101,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class RoamAround : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override bool FindDestination(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RoamAround.FindDestination"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RoamAround.Tick"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.ImpController.RoamAround ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.ImpController self) { } // HGame.ImpController.RoamAround ignores PlayerTick
         }
@@ -116,11 +108,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class RunToPosition : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RunToPosition.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RunToPosition.Timer"); }
-            public override bool NotifyBump(global::HP.Game.HP3.kwGame.KWAIController self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RunToPosition.NotifyBump"); return default; }
-            public override bool FindDestination(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RunToPosition.FindDestination"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.RunToPosition.Tick"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.ImpController.RunToPosition ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.ImpController self) { } // HGame.ImpController.RunToPosition ignores PlayerTick
         }
@@ -135,7 +122,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class ThrowCracker : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void GoToNextState(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.ThrowCracker.GoToNextState"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.ImpController.ThrowCracker ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.ImpController self) { } // HGame.ImpController.ThrowCracker ignores PlayerTick
         }
@@ -144,14 +130,11 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends ImpController.ThrowCracker (a state of another class); unoverridden functions fall back to the global ones.
         public partial class WatchFight_ThrowCracker : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void GoToNextState(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_ThrowCracker.GoToNextState"); }
         }
         /// <summary>state HGame.ImpController.TauntPlayer (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class TauntPlayer : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.TauntPlayer.Timer"); }
-            public override bool NotifyBump(global::HP.Game.HP3.kwGame.KWAIController self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.TauntPlayer.NotifyBump"); return default; }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.ImpController.TauntPlayer ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.ImpController self) { } // HGame.ImpController.TauntPlayer ignores PlayerTick
         }
@@ -159,8 +142,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class EvadePlayer : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override bool NotifyBump(global::HP.Game.HP3.kwGame.KWAIController self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.EvadePlayer.NotifyBump"); return default; }
-            public override bool FindDestination(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.EvadePlayer.FindDestination"); return default; }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.ImpController.EvadePlayer ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.ImpController self) { } // HGame.ImpController.EvadePlayer ignores PlayerTick
         }
@@ -168,24 +149,18 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class WatchFight : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight.Trigger"); }
         }
         /// <summary>state HGame.ImpController.WatchFight_Taunt extends ImpController.WatchFight (has state code: not generated)</summary>
         [global::HP.Sim.State]
         // Not modelled: extends ImpController.WatchFight (a state of another class); unoverridden functions fall back to the global ones.
         public partial class WatchFight_Taunt : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void DoMoveToNewWatchFightLoc(global::HP.Game.HP3.HGame.ImpController self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_Taunt.DoMoveToNewWatchFightLoc"); }
         }
         /// <summary>state HGame.ImpController.WatchFight_MoveToNewLoc extends KWGame.KWAIController.StateMoving</summary>
         [global::HP.Sim.State]
         // Not modelled: extends KWGame.KWAIController.StateMoving (a state of another class); unoverridden functions fall back to the global ones.
         public partial class WatchFight_MoveToNewLoc : global::HP.Game.HP3.HGame.ImpController.ImpControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_MoveToNewLoc.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_MoveToNewLoc.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_MoveToNewLoc.Timer"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.WatchFight_MoveToNewLoc.Trigger"); }
         }
     }
 }

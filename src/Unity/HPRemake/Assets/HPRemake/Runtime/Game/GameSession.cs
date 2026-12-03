@@ -755,7 +755,12 @@ namespace HPRemake.Game
             if (Audio != null) Audio.OnTick(Sim.Events);
             if (Hp2Music != null) { Hp2Music.Root = Level?.Source?.Game.Root; Hp2Music.Audio = Audio; Hp2Music.OnEvents(Sim.Events); }
             long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
-            Hud?.Render(this);
+            // PERF round 2 (perf3, presentation only): HP2/HP3's HUD renderers only read the world: their slot queries share
+            // one pawn scan (SimHost.BeginPawnCache). HP1's HUD runs HUD script and keeps the plain lookups.
+            var hudHost = Hp2Sim?.Host ?? Hp3Sim?.Host;
+            hudHost?.BeginPawnCache();
+            try { Hud?.Render(this); }
+            finally { hudHost?.EndPawnCache(); }
             long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
             AfterTickFlow(tick);
             if (Role == NetRole.Host) HostTickCompleted();

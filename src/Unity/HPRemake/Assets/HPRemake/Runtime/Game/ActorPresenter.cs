@@ -147,6 +147,25 @@ namespace HPRemake.Game
             public Vector3 BaseLocalScale = Vector3.one;
             /// <summary>L31: a spawned sprite's texture (a change rebuilds it); a texture that could not be built (not retried).</summary>
             public string SpriteTexture, TriedTexture;
+            /// <summary>PERF round 2: the root placement and active state last applied (a frame that would set the same
+            /// values skips the transform/SetActive calls); a mover's "Brush" child.</summary>
+            public Vector3 XfPos;
+            public Quaternion XfRot;
+            public bool XfValid, ActiveKnown, ActiveNow;
+            public float AppX, AppY, AppZ, AppOffZ, AppPPX, AppPPY, AppPPZ;
+            public int AppP, AppYw, AppR;
+            public bool AppValid;
+            public Transform BrushXf;
+            public bool BrushXfKnown;
+        }
+
+        /// <summary>PERF round 2: SetActive only when the state changes (same result, no per-frame native call).</summary>
+        static void SetActiveCached(Visual v, bool on)
+        {
+            if (v.ActiveKnown && v.ActiveNow == on && v.Go.activeSelf == on) return;
+            v.Go.SetActive(on);
+            v.ActiveKnown = true;
+            v.ActiveNow = on;
         }
 
         static bool IsSprite(in SimActorState s) => s.DrawType == 1 || s.DrawType == 5 || s.DrawType == 7;
@@ -595,6 +614,7 @@ namespace HPRemake.Game
         public void Present()
         {
             if (Poses == null) return;
+            long tp = PerfDetail.Now();
             _ids.Clear();
             Poses.CollectIds(_ids);
             _seen.Clear();
@@ -670,23 +690,44 @@ namespace HPRemake.Game
                         // Player pawns stay drawn when hidden (HP1 scripts hide Harry in some camera states), except the
                         // co-op spectators of a player-1-only section (HP.Sim SoloSection: hidden, no collision, no input).
                         // HP2-models NPCs (drawn in place of a placed/spawned HP1 mesh) also hide with DT_None.
-                        if (v.Hp2Swap && v.Kind == Kind.Spawned) v.Go.SetActive(!s.Hidden && s.DrawType != 0);
+                        long tx = PerfDetail.Now();
+                        if (v.Hp2Swap && v.Kind == Kind.Spawned) SetActiveCached(v, !s.Hidden && s.DrawType != 0);
                         // H2.15 (presentation audit): HP2's scripts hide Harry on purpose (the Credits sky, the pit and
                         // ZonePain deaths in hgame.harry.TakeDamage, cut scenes that hide him) and UE1's renderer skips
                         // bHidden actors: an HP2 player pawn follows bHidden (the HP1 rule above is HP1's).
-                        else if (v.Kind == Kind.Player && Content?.Game.Game == Unreal.Formats.Core.GameId.HP2) v.Go.SetActive(!s.Hidden);
-                        else v.Go.SetActive(!s.Hidden || (v.Kind == Kind.Player && !(s.PlayerSlot > 0 && SpectatorSection != null && SpectatorSection())));
-                        v.Go.transform.SetPositionAndRotation(MeshOrigin(v, s), UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll));
+                        else if (v.Kind == Kind.Player && Content?.Game.Game == Unreal.Formats.Core.GameId.HP2) SetActiveCached(v, !s.Hidden);
+                        else SetActiveCached(v, !s.Hidden || (v.Kind == Kind.Player && !(s.PlayerSlot > 0 && SpectatorSection != null && SpectatorSection())));
+                        {
+                            // PERF round 2: the root is set only when its placement changed (beans and props at rest kept
+                            // re-setting the same transform every frame); PlaceAttached invalidates it.
+                            var pos = MeshOrigin(v, s);
+                            var rot = UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll);
+                            if (!v.XfValid || !pos.Equals(v.XfPos) || !rot.Equals(v.XfRot))
+                            {
+                                v.Go.transform.SetPositionAndRotation(pos, rot);
+                                v.XfPos = pos; v.XfRot = rot; v.XfValid = true;
+                            }
+                        }
+                        PerfDetail.Add(PerfDetail.PresTransforms, tx);
+                        tx = PerfDetail.Now();
                         if (v.Anim != null) DriveAnimation(v, s);
                         if (v.Kind == Kind.Player) PresentWeapon(v, s);
                         if (v.Anim != null && Time.unscaledTime >= v.NextLight) LightSpawned(v, s);
+                        PerfDetail.Add(PerfDetail.PresAnim, tx);
                         break;
                     case Kind.Level:
+                        long tl = PerfDetail.Now();
                         MoveLevelActor(v, s);
+                        PerfDetail.Add(PerfDetail.LevMove, tl);
+                        long tla = PerfDetail.Now();
                         // M3: placed characters (NPCs, cut-scene actors) are posed by the simulation like spawned ones.
                         if (v.Anim != null && (s.AnimSequence != null || v.SimPosed)) DriveAnimation(v, s);
+                        PerfDetail.Add(PerfDetail.LevAnim, tla);
+                        tla = PerfDetail.Now();
                         // H3.4: HP3 placed characters (Ron, Hermione, NPCs) are lit like spawned meshes (UE2 actor lighting).
                         if (v.Anim != null && _level != null && _level.Ue2ActorLights != null && Time.unscaledTime >= v.NextLight) LightSpawned(v, s);
+                        PerfDetail.Add(PerfDetail.LevLight, tla);
+                        PerfDetail.Add(PerfDetail.PresLevel, tl);
                         break;
                 }
                 if (s.Transparency != v.AppliedTransparency) ApplyTransparency(v, s.Transparency);
@@ -707,18 +748,25 @@ namespace HPRemake.Game
                 foreach (var id in _visuals.Keys) if (!_seen.Contains(id)) _gone.Add(id);
                 foreach (var id in _gone) { Release(_visuals[id], stillExists: false); _visuals.Remove(id); }
             }
+            PerfDetail.Add(PerfDetail.PresLoop, tp);
+            tp = PerfDetail.Now();
             if (_channelStates.Count > 0 || _channelOwner.Count > 0) PresentChannels();
             PresentMouths();
             PresentVisemes();
             PresentUe2Channels();
             PresentUe2BoneTurns();
             if (Hp2Models != null) PresentBlinks();
+            PerfDetail.Add(PerfDetail.PresChannels, tp);
+            tp = PerfDetail.Now();
             ApplyPending();
             if (Hp2Models != null) foreach (var hv in _visuals.Values) if (hv.HeldAnim != null) PlaceHeld(hv);
             if (_attached.Count > 0) PlaceAttached();
+            PerfDetail.Add(PerfDetail.PresApply, tp);
+            tp = PerfDetail.Now();
             if (_level != null && (_lights.Count > 0 || _lastLights > 0))
                 DynamicLights = FaithfulLighting.SetDynamicLights(_level, _lights, LightingController.Active != null ? LightingController.Active.TimeSeconds : Time.time, _eye);
             _lastLights = _lights.Count;
+            PerfDetail.Add(PerfDetail.PresLights, tp);
         }
 
         /// <summary>
@@ -894,6 +942,7 @@ namespace HPRemake.Game
                 var rot = bone.rotation * UnrealSpace.ToUnity(s.RelPitch, s.RelYaw, s.RelRoll);
                 var pos = bone.position + bone.rotation * (UnrealSpace.DirToUnity(s.RelX, s.RelY, s.RelZ) * UnrealSpace.UnitScale);
                 v.Go.transform.SetPositionAndRotation(pos, rot);
+                v.XfValid = false;   // PERF round 2: the root no longer holds the pose's placement
                 drawn++;
                 if (_attachLogged.Add(s.Id))
                 {
@@ -1391,14 +1440,29 @@ namespace HPRemake.Game
             bool moved = s.X != v.X0 || s.Y != v.Y0 || s.Z != v.Z0 || s.Pitch != v.P0 || s.Yaw != v.Yw0 || s.Roll != v.R0
                          || (!v.IsMover && (offZ != 0f || s.PrePivotX != 0f || s.PrePivotY != 0f || s.PrePivotZ != 0f));
             if (!moved && !v.Moved && !v.NeedsPlacement) return;
+            bool placement = v.NeedsPlacement;
             v.NeedsPlacement = false;
             v.Moved |= moved;
             v.LastOffZ = offZ;
             var t = v.LevelView.transform;
-            t.localPosition = MeshOrigin(v, s) + v.Offset;
-            // Movers carry their rotation on the "Brush" child (LevelBuilder.BuildMover); other actors on the root.
-            if (v.IsMover) { var b = t.Find("Brush"); if (b != null) b.localRotation = UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll); }
-            else t.localRotation = UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll);
+            // PERF round 2: a moved placed actor at the same placement as last frame is not re-set (it was, every frame,
+            // once it had moved at all: Grandstaircase_hub's movers and props); the relight below still runs.
+            bool same = !placement && v.AppValid && s.X == v.AppX && s.Y == v.AppY && s.Z == v.AppZ && s.Pitch == v.AppP && s.Yaw == v.AppYw && s.Roll == v.AppR
+                        && offZ == v.AppOffZ && s.PrePivotX == v.AppPPX && s.PrePivotY == v.AppPPY && s.PrePivotZ == v.AppPPZ;
+            if (!same)
+            {
+                v.AppValid = true;
+                v.AppX = s.X; v.AppY = s.Y; v.AppZ = s.Z; v.AppP = s.Pitch; v.AppYw = s.Yaw; v.AppR = s.Roll;
+                v.AppOffZ = offZ; v.AppPPX = s.PrePivotX; v.AppPPY = s.PrePivotY; v.AppPPZ = s.PrePivotZ;
+                t.localPosition = MeshOrigin(v, s) + v.Offset;
+                // Movers carry their rotation on the "Brush" child (LevelBuilder.BuildMover); other actors on the root.
+                if (v.IsMover)
+                {
+                    if (!v.BrushXfKnown || v.BrushXf == null) { v.BrushXf = t.Find("Brush"); v.BrushXfKnown = true; }
+                    if (v.BrushXf != null) v.BrushXf.localRotation = UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll);
+                }
+                else t.localRotation = UnrealSpace.ToUnity(s.Pitch, s.Yaw, s.Roll);
+            }
             // K6: a placed mesh that moves (walking NPCs) is relit 5× a second at its Location like spawned meshes, not only
             // by the level's 2 s relight (KW relights every frame; **uncertain** cost compromise as LightSpawned).
             var lvw = v.LevelView;
@@ -1406,8 +1470,12 @@ namespace HPRemake.Game
                 LightingController.Active.Mode == LightingMode.Faithful)
             {
                 v.NextLight = Time.unscaledTime + 0.2f;
-                var r = lvw.Animator.GetComponent<Renderer>();
-                if (r != null && r.enabled && lvw.Props != null)
+                if (v.LitRenderer == null) v.LitRenderer = lvw.Animator.GetComponent<Renderer>();
+                var r = v.LitRenderer;
+                // PERF round 2 (not the original; like the L1 pose rule): a mesh no camera drew last frame is not relit;
+                // it is relit on the first frame it is drawn again (one frame of its last lighting at worst).
+                if (r != null && !r.isVisible && r.enabled) { v.NextLight = 0f; }
+                else if (r != null && r.enabled && lvw.Props != null)
                     FaithfulLighting.ShadeActor(_level, r, UnrealSpace.ToUnity(s.X, s.Y, s.Z), lvw.Props.Float("ScaleGlow", 1f), lvw.Props.Byte("AmbientGlow"),
                                                 lvw.Props.Bool("bUnlit"), LightingController.Active.TimeSeconds, lvw.Props.Bool("bSpecialLit"),
                                                 lvw.Props.Float("SpecularGlow", 1f), lvw.Props.Byte("SpecularWidth", 170));
@@ -1890,6 +1958,9 @@ namespace HPRemake.Game
             if (_level == null || LightingController.Active == null) return;
             if (v.LitRenderer == null) v.LitRenderer = v.Anim.GetComponent<Renderer>() ?? (v.Go != null ? v.Go.GetComponentInChildren<SkinnedMeshRenderer>() : v.Anim.GetComponentInChildren<SkinnedMeshRenderer>());
             if (v.LitRenderer == null) return;
+            // PERF round 2 (not the original; like the L1 pose rule): not relit while no camera draws it; relit on the
+            // first frame it is drawn again. A held item (HeldRenderer) follows its holder's relight.
+            if (!v.LitRenderer.isVisible && v.LitRenderer.enabled && v.HeldRenderer == null) { v.NextLight = 0f; return; }
             // H3.4: HP3 (UE2) levels light meshes with their static lights and zone ambient (Ue2MeshShading).
             if (_level.Ue2ActorLights != null)
             {

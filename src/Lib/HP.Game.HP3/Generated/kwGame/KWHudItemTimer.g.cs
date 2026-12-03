@@ -45,19 +45,12 @@ namespace HP.Game.HP3.kwGame
         partial void OnConstructed();
         /// <summary>kwGame.KWHudItemTimer.PreBeginPlay (event) (overrides HP.Sim)</summary>
         public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.PreBeginPlay"); }
-        /// <summary>kwGame.KWHudItemTimer.SetHudTimer (overrides kwGame.KWHudItem.SetHudTimer)</summary>
-        public override void SetHudTimer(global::HP.Sim.Engine.Actor aOther, float NewTimerRate, bool bLoop) { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.SetHudTimer"); }
-        /// <summary>kwGame.KWHudItemTimer.StopHudTimer (overrides kwGame.KWHudItem.StopHudTimer)</summary>
-        public override void StopHudTimer() { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.StopHudTimer"); }
-        /// <summary>kwGame.KWHudItemTimer.ClearHudTimer (overrides kwGame.KWHudItem.ClearHudTimer)</summary>
-        public override void ClearHudTimer() { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.ClearHudTimer"); }
         /// <summary>kwGame.KWHudItemTimer.RenderHud (overrides kwGame.KWHudItem.RenderHud)</summary>
         public override void Global_RenderHud(global::HP.Game.HP3.Engine.Canvas Canvas) { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.RenderHud"); }
         /// <summary>state kwGame.KWHudItemTimer.HudTimerActive</summary>
         [global::HP.Sim.State]
         public partial class HudTimerActive : global::HP.Game.HP3.kwGame.KWHudItemFade.KWHudItemFadeState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHudItemTimer.HudTimerActive.Tick"); }
         }
     }
 }

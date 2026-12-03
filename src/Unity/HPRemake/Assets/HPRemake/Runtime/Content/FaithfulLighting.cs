@@ -44,6 +44,9 @@ namespace HPRemake.Content
             public readonly List<(Renderer r, UnityEngine.Mesh original, UnityEngine.Mesh copy)> MeshCopies = new List<(Renderer, UnityEngine.Mesh, UnityEngine.Mesh)>();
             public int Frame;
             public float NextRelight;
+            /// <summary>PERF round 2: the periodic relight's progress (next level actor index; the cycle's start time).</summary>
+            public int RelightCursor = -1;
+            public float RelightStart;
             /// <summary>L60: mover renderers drawn with their own BSP lightmaps (no mesh/mover relight).</summary>
             public readonly HashSet<Renderer> LightmappedMovers = new HashSet<Renderer>();
             public double BuildMs;
@@ -376,7 +379,29 @@ namespace HPRemake.Content
             d.LightData.SetPixels(d.LightPixels);
             d.LightData.Apply(false);
             Shader.SetGlobalFloat(FrameId, d.Frame & 0xffff);
-            if (Application.isPlaying && Time.time >= d.NextRelight) Relight(level, d, time);
+            if (Application.isPlaying) RelightSlice(level, d, time);
+        }
+
+        /// <summary>
+        /// PERF round 2 (docs/milestones/PERF.md; not the original, cost compromise like the 2 s period itself): the periodic
+        /// relight of the placed meshes and movers is spread over the 2 s instead of done in one frame — Grandstaircase_hub's
+        /// hundreds of placed meshes (skinned bakes and per-vertex lighting) made a hitch every 2 s, in single player too.
+        /// Each actor is still relit once per cycle, at its own frame of it (its time effects sampled then).
+        /// </summary>
+        static void RelightSlice(LevelInstance level, Data d, double time)
+        {
+            var actors = level.Actors;
+            if (d.RelightCursor < 0)
+            {
+                if (Time.time < d.NextRelight) return;
+                d.RelightCursor = 0;
+                d.RelightStart = Time.time;
+                d.NextRelight = Time.time + 2f;
+            }
+            const float Spread = 1.5f;   // the cycle's work is done within 1.5 s of the 2 s period
+            int target = Mathf.Clamp(Mathf.CeilToInt(actors.Count * Mathf.Clamp01((Time.time - d.RelightStart) / Spread)), d.RelightCursor + 1, actors.Count);
+            for (; d.RelightCursor < target && d.RelightCursor < actors.Count; d.RelightCursor++) RelightOne(level, d, actors[d.RelightCursor], time);
+            if (d.RelightCursor >= actors.Count) d.RelightCursor = -1;
         }
 
         /// <summary>Recomputes mesh lighting now (after actors were moved by hand).</summary>
@@ -390,25 +415,28 @@ namespace HPRemake.Content
         public static void Relight(LevelInstance level, Data d, double time)
         {
             if (Application.isPlaying) d.NextRelight = Time.time + 2f;
-            foreach (var view in level.Actors)
-            {
-                if (view == null) continue;
-                bool isMesh = view.Animator != null;
-                bool isMover = view.DrawType == 3 && !isMesh;
-                if (!isMesh && !isMover) continue;
-                var renderer = isMesh ? view.Animator.GetComponent<Renderer>() : view.GetComponentInChildren<MeshRenderer>();
-                if (renderer == null || !renderer.enabled) continue;
-                if (isMover && d.LightmappedMovers.Contains(renderer)) continue;   // L60: drawn with its own BSP lightmaps
-                var p = view.Props;
-                ActorLighting al;
-                var loc = UnrealSpace.ToUnreal(view.transform.position);
-                if (view.HasLightLocation) { loc.X = view.LightX; loc.Y = view.LightY; loc.Z = view.LightZ; }   // K6: Actor->Location
-                lock (level.Source.Sync)
-                    al = d.Meshes.Setup(loc, p.Float("ScaleGlow", 1f), p.Byte("AmbientGlow"), p.Bool("bUnlit"), p.Bool("bSpecialLit"),
-                        p.Float("SpecularGlow", 1f), p.Byte("SpecularWidth", 170), time);
-                ShadeRenderer(d, renderer, al);
-                if (isMover) LightMover(d, renderer, al.Zone, p.Bool("bSpecialLit"), time);
-            }
+            d.RelightCursor = -1;   // a full relight completes any spread cycle (PERF round 2)
+            foreach (var view in level.Actors) RelightOne(level, d, view, time);
+        }
+
+        static void RelightOne(LevelInstance level, Data d, ActorView view, double time)
+        {
+            if (view == null) return;
+            bool isMesh = view.Animator != null;
+            bool isMover = view.DrawType == 3 && !isMesh;
+            if (!isMesh && !isMover) return;
+            var renderer = isMesh ? view.Animator.GetComponent<Renderer>() : view.GetComponentInChildren<MeshRenderer>();
+            if (renderer == null || !renderer.enabled) return;
+            if (isMover && d.LightmappedMovers.Contains(renderer)) return;   // L60: drawn with its own BSP lightmaps
+            var p = view.Props;
+            ActorLighting al;
+            var loc = UnrealSpace.ToUnreal(view.transform.position);
+            if (view.HasLightLocation) { loc.X = view.LightX; loc.Y = view.LightY; loc.Z = view.LightZ; }   // K6: Actor->Location
+            lock (level.Source.Sync)
+                al = d.Meshes.Setup(loc, p.Float("ScaleGlow", 1f), p.Byte("AmbientGlow"), p.Bool("bUnlit"), p.Bool("bSpecialLit"),
+                    p.Float("SpecularGlow", 1f), p.Byte("SpecularWidth", 170), time);
+            ShadeRenderer(d, renderer, al);
+            if (isMover) LightMover(d, renderer, al.Zone, p.Bool("bSpecialLit"), time);
         }
 
         public const int MaxMoverLights = 8;
@@ -591,32 +619,48 @@ namespace HPRemake.Content
                 if (d.MeshCopies[i].r == r || d.MeshCopies[i].r == null) { UnityObjects.Destroy(d.MeshCopies[i].copy); d.MeshCopies.RemoveAt(i); }
         }
 
+        // PERF round 2 (docs/milestones/PERF.md): one scratch mesh for the skinned bake and reused vertex/normal/colour
+        // buffers (before: a new Mesh plus three arrays per relight, ~5 relights a second per moving character), and the
+        // renderer's matrix/rotation read once instead of a native TransformPoint/TransformDirection call per vertex.
+        // Same lighting (to float rounding of the matrix product).
+        static UnityEngine.Mesh _baked;
+        static bool _nullMeshLogged;
+        static readonly List<Vector3> _shadePos = new List<Vector3>(), _shadeNrm = new List<Vector3>();
+        static readonly List<Color> _shadeCol = new List<Color>();
+
         static void ShadeRenderer(Data d, Renderer r, ActorLighting al)
         {
             UnityEngine.Mesh mesh, original = null;
-            Vector3[] pos, nrm;
             var smr = r as SkinnedMeshRenderer;
             var mf = smr == null ? r.GetComponent<MeshFilter>() : null;
             if (smr != null)
             {
                 original = smr.sharedMesh;
-                var baked = new UnityEngine.Mesh();
-                smr.BakeMesh(baked, true);
-                pos = baked.vertices;
-                nrm = baked.normals;
-                UnityObjects.Destroy(baked);
+                // Lead fix 2026-12-03: a skinned renderer without a (live) mesh has nothing to light. The spread relight
+                // (PERF round 2) reached one every frame on UE1 levels and threw in Instantiate ~270 times a second.
+                if (original == null)
+                {
+                    if (!_nullMeshLogged) { _nullMeshLogged = true; Debug.LogWarning($"[FaithfulLighting] skinned renderer without a mesh skipped: {r.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")})"); }
+                    return;
+                }
+                if (_baked == null) _baked = new UnityEngine.Mesh { name = "FaithfulLighting bake" };
+                smr.BakeMesh(_baked, true);
+                _baked.GetVertices(_shadePos);
+                _baked.GetNormals(_shadeNrm);
             }
             else if (mf != null)
             {
                 // Mover brushes and vertex-animated LodMeshes already own their mesh instance: colour it in place.
                 mesh = mf.sharedMesh;
-                pos = mesh.vertices;
-                nrm = mesh.normals;
-                mesh.colors = Shade(r.transform, pos, nrm, al);
+                mesh.GetVertices(_shadePos);
+                mesh.GetNormals(_shadeNrm);
+                Shade(r.transform, _shadePos, _shadeNrm, al, _shadeCol);
+                mesh.SetColors(_shadeCol);
                 return;
             }
             else return;
-            int idx = d.MeshCopies.FindIndex(x => x.r == r);
+            int idx = -1;
+            for (int i = 0; i < d.MeshCopies.Count; i++) if (ReferenceEquals(d.MeshCopies[i].r, r)) { idx = i; break; }
             if (idx >= 0) mesh = d.MeshCopies[idx].copy;
             else
             {
@@ -626,23 +670,26 @@ namespace HPRemake.Content
                 if (smr != null) smr.sharedMesh = mesh;
                 else mf.sharedMesh = mesh;
             }
-            mesh.colors = Shade(r.transform, pos, nrm, al);
+            Shade(r.transform, _shadePos, _shadeNrm, al, _shadeCol);
+            mesh.SetColors(_shadeCol);
         }
 
-        static Color[] Shade(Transform tr, Vector3[] pos, Vector3[] nrm, ActorLighting al)
+        static void Shade(Transform tr, List<Vector3> pos, List<Vector3> nrm, ActorLighting al, List<Color> col)
         {
-            var col = new Color[pos.Length];
-            for (int i = 0; i < pos.Length; i++)
+            col.Clear();
+            var m = tr.localToWorldMatrix;
+            var q = tr.rotation;
+            int nn = nrm != null ? nrm.Count : 0;
+            for (int i = 0; i < pos.Count; i++)
             {
-                var wp = tr.TransformPoint(pos[i]);
-                var wn = (nrm != null && i < nrm.Length ? tr.TransformDirection(nrm[i]) : Vector3.up).normalized;
+                var wp = m.MultiplyPoint3x4(pos[i]);
+                var wn = (i < nn ? q * nrm[i] : Vector3.up).normalized;
                 var up = UnrealSpace.ToUnreal(wp);
                 var un = new Vec3(wn.z, wn.x, wn.y);
                 // Not the original: eye vector along the normal (no camera dependence of the specular term).
                 MeshLighting.Shade(al, up, un, new Vec3(-un.X, -un.Y, -un.Z), out float cr, out float cg, out float cb);
-                col[i] = new Color(cr, cg, cb, 0.5f);
+                col.Add(new Color(cr, cg, cb, 0.5f));
             }
-            return col;
         }
     }
 }

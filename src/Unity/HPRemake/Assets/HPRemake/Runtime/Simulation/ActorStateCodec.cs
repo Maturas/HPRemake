@@ -29,62 +29,119 @@ namespace HPRemake.Simulation
             return w.ToArray();
         }
 
-        public static void Encode(int tick, IReadOnlyList<SimActorState> states, ByteWriter w)
+        /// <summary>
+        /// PERF round 2 (docs/milestones/PERF.md): the string table of one encode, kept across encodes (one per thread).
+        /// Each string object maps (by reference: the simulation hands out the same objects tick after tick) to an entry
+        /// shared by all strings of equal content (found by ordinal comparison only the first time an object is seen),
+        /// which holds its table index in the current encode and its UTF-8 bytes. Before, every snapshot hashed ~14,000
+        /// strings by content. The table (first-use order) and the bytes are exactly as before.
+        /// </summary>
+        sealed class StringTable
         {
-            var table = new List<string>();
-            var index = new Dictionary<string, ushort>(StringComparer.Ordinal);
-            ushort S(string s)
+            sealed class Entry { public int Stamp; public ushort Index; public byte[] Utf8; }
+
+            public readonly List<string> Table = new List<string>();
+            readonly List<Entry> _entries = new List<Entry>();
+            readonly Dictionary<string, Entry> _byRef = new Dictionary<string, Entry>(RefComparer.Instance);
+            readonly Dictionary<string, Entry> _byContent = new Dictionary<string, Entry>(StringComparer.Ordinal);
+            int _stamp;
+
+            public void Begin()
+            {
+                Table.Clear();
+                _entries.Clear();
+                if (++_stamp == int.MaxValue || _byRef.Count > 65536) { _byRef.Clear(); _byContent.Clear(); _stamp = 1; }
+            }
+
+            public ushort Of(string s)
             {
                 if (s == null) return NullString;
-                if (!index.TryGetValue(s, out var i)) { i = (ushort)table.Count; index[s] = i; table.Add(s); }
-                return i;
+                if (!_byRef.TryGetValue(s, out var e))
+                {
+                    if (!_byContent.TryGetValue(s, out e)) _byContent[s] = e = new Entry();
+                    _byRef[s] = e;
+                }
+                if (e.Stamp != _stamp) { e.Stamp = _stamp; e.Index = (ushort)Table.Count; Table.Add(s); _entries.Add(e); }
+                return e.Index;
             }
+
+            /// <summary>The table as ByteWriter.Str writes it (table strings are never null).</summary>
+            public void WriteTable(ByteWriter w)
+            {
+                w.VarU((uint)Table.Count);
+                for (int i = 0; i < Table.Count; i++)
+                {
+                    var e = _entries[i];
+                    var b = e.Utf8 ??= System.Text.Encoding.UTF8.GetBytes(Table[i]);
+                    w.VarU((uint)b.Length + 1);
+                    w.Bytes(b, 0, b.Length);
+                }
+            }
+        }
+
+        sealed class RefComparer : IEqualityComparer<string>
+        {
+            public static readonly RefComparer Instance = new RefComparer();
+            public bool Equals(string x, string y) => ReferenceEquals(x, y);
+            public int GetHashCode(string s) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s);
+        }
+
+        [ThreadStatic] static StringTable _strings;
+
+        /// <summary>Bytes of one actor record (the fixed part written per state).</summary>
+        const int RecordBytes = 152;
+
+        public static void Encode(int tick, IReadOnlyList<SimActorState> states, ByteWriter w)
+        {
+            var st = _strings ??= new StringTable();
+            st.Begin();
             w.U16(Magic);
             w.U8(Version);
             w.I32(tick);
             w.I32(states.Count);
             int overrides = 0;
+            // PERF round 2: room for all fixed records at once, then unchecked writes (same bytes as the checked writers).
+            w.Reserve(states.Count * RecordBytes);
             for (int k = 0; k < states.Count; k++)
             {
                 var s = states[k];
-                w.I32(s.Id);
-                w.U8((byte)(sbyte)s.PlayerSlot);
-                w.U16(S(s.ClassName));
-                w.F32(s.X); w.F32(s.Y); w.F32(s.Z);
-                w.I32(s.Pitch); w.I32(s.Yaw); w.I32(s.Roll);
-                w.I32(s.ViewPitch); w.I32(s.ViewYaw);
-                w.F32(s.VelX); w.F32(s.VelY); w.F32(s.VelZ);
-                w.F32(s.CollisionRadius); w.F32(s.CollisionHeight);
-                w.U8(s.Physics);
-                w.U16(S(s.AnimSequence));
-                w.F32(s.AnimFrame); w.F32(s.AnimRate);
-                w.U8((byte)((s.Hidden ? 1 : 0) | (s.IsViewCamera ? 2 : 0) | (s.AnimMove ? 4 : 0)));
-                w.U8(s.TeleportCount);
-                w.U16(S(s.Name));
-                w.U16(S(s.Mesh));
-                w.U8(s.DrawType);
-                w.F32(s.DrawScale);
-                w.I32(s.CameraId);
-                w.U16(S(s.Texture));
-                w.U8(s.Style);
-                w.F32(s.MeshOffsetZ);
-                w.F32(s.PrePivotX); w.F32(s.PrePivotY); w.F32(s.PrePivotZ);
-                w.F32(s.Transparency);
-                w.U16(S(s.WeaponMesh));
-                w.F32(s.WeaponTransparency);
-                w.U8(s.LightType); w.U8(s.LightEffect); w.U8(s.LightBrightness); w.U8(s.LightHue); w.U8(s.LightSaturation); w.U8(s.LightRadius);
-                w.I32(s.ChannelOwnerId);
-                w.U16(S(s.ChannelRootBone));
-                w.U8(s.ModernFlags);
-                w.F32(s.ModernShoulder); w.F32(s.ModernCamClear);
+                w.RawI32(s.Id);
+                w.RawU8((byte)(sbyte)s.PlayerSlot);
+                w.RawU16(st.Of(s.ClassName));
+                w.RawF32(s.X); w.RawF32(s.Y); w.RawF32(s.Z);
+                w.RawI32(s.Pitch); w.RawI32(s.Yaw); w.RawI32(s.Roll);
+                w.RawI32(s.ViewPitch); w.RawI32(s.ViewYaw);
+                w.RawF32(s.VelX); w.RawF32(s.VelY); w.RawF32(s.VelZ);
+                w.RawF32(s.CollisionRadius); w.RawF32(s.CollisionHeight);
+                w.RawU8(s.Physics);
+                w.RawU16(st.Of(s.AnimSequence));
+                w.RawF32(s.AnimFrame); w.RawF32(s.AnimRate);
+                w.RawU8((byte)((s.Hidden ? 1 : 0) | (s.IsViewCamera ? 2 : 0) | (s.AnimMove ? 4 : 0)));
+                w.RawU8(s.TeleportCount);
+                w.RawU16(st.Of(s.Name));
+                w.RawU16(st.Of(s.Mesh));
+                w.RawU8(s.DrawType);
+                w.RawF32(s.DrawScale);
+                w.RawI32(s.CameraId);
+                w.RawU16(st.Of(s.Texture));
+                w.RawU8(s.Style);
+                w.RawF32(s.MeshOffsetZ);
+                w.RawF32(s.PrePivotX); w.RawF32(s.PrePivotY); w.RawF32(s.PrePivotZ);
+                w.RawF32(s.Transparency);
+                w.RawU16(st.Of(s.WeaponMesh));
+                w.RawF32(s.WeaponTransparency);
+                w.RawU8(s.LightType); w.RawU8(s.LightEffect); w.RawU8(s.LightBrightness); w.RawU8(s.LightHue); w.RawU8(s.LightSaturation); w.RawU8(s.LightRadius);
+                w.RawI32(s.ChannelOwnerId);
+                w.RawU16(st.Of(s.ChannelRootBone));
+                w.RawU8(s.ModernFlags);
+                w.RawF32(s.ModernShoulder); w.RawF32(s.ModernCamClear);
                 if (!s.Unlit && s.Skin == null && s.Skins == null) continue;
                 overrides++;
-                S(s.Skin);
+                st.Of(s.Skin);
                 if (s.Skins != null)
-                    for (int slot = 0; slot < Math.Min(s.Skins.Length, SkinSlots); slot++) S(s.Skins[slot]);
+                    for (int slot = 0; slot < Math.Min(s.Skins.Length, SkinSlots); slot++) st.Of(s.Skins[slot]);
             }
-            w.VarU((uint)table.Count);
-            foreach (var t in table) w.Str(t);
+            st.WriteTable(w);
             w.VarU((uint)overrides);
             if (overrides == 0) return;
             for (int k = 0; k < states.Count; k++)
@@ -93,10 +150,10 @@ namespace HPRemake.Simulation
                 if (!s.Unlit && s.Skin == null && s.Skins == null) continue;
                 w.VarU((uint)k);
                 w.Bool(s.Unlit);
-                w.U16(S(s.Skin));
+                w.U16(st.Of(s.Skin));
                 int count = s.Skins == null ? 0 : Math.Min(s.Skins.Length, SkinSlots);
                 w.U8((byte)count);
-                for (int slot = 0; slot < count; slot++) w.U16(S(s.Skins[slot]));
+                for (int slot = 0; slot < count; slot++) w.U16(st.Of(s.Skins[slot]));
             }
         }
 

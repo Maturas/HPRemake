@@ -24,16 +24,12 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HudItemTimer.PreBeginPlay (event) (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.HudItemTimer.PreBeginPlay"); }
         /// <summary>HGame.HudItemTimer.RenderHud (overrides kwGame.KWHudItem.RenderHud)</summary>
         public override void Global_RenderHud(global::HP.Game.HP3.Engine.Canvas Canvas) { global::HP.Game.HP3.Unported.Call("HGame.HudItemTimer.RenderHud"); }
         /// <summary>state HGame.HudItemTimer.HudTimerActive</summary>
         [global::HP.Sim.State]
         public new partial class HudTimerActive : global::HP.Game.HP3.kwGame.KWHudItemFade.KWHudItemFadeState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemTimer.HudTimerActive.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HudItemTimer.HudTimerActive.Tick"); }
         }
     }
 }

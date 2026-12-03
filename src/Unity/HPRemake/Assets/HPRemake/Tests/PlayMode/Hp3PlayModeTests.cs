@@ -250,6 +250,57 @@ namespace HPRemake.Tests
         public IEnumerator Hp3PlayMode_Adv1Express_RunThrough() => RunThrough(false, "adv1express_run");
 
         /// <summary>
+        /// H3.12: the bean bonus round's HUD timer on HP3_Ch1CarpeRetractumB. Staging (not input): after the intro the
+        /// level's BeanBonusGame is triggered (the challenge's win scene triggers it in play), and later the timer is
+        /// wound on to 11 s to see the last-10-s blink. The clock and its emptying bar are drawn (HUD log "timer …"), the
+        /// icon blinks off and on in the last 10 s (crb), and at 0 the TimerDone event runs. Captures in
+        /// work\logs\unity\hp3_unity\ch1b_beantimer\.
+        /// </summary>
+        [UnityTest]
+        [Timeout(900000)]
+        public IEnumerator Hp3PlayMode_Ch1B_BeanBonusTimerHud()
+        {
+            var r = new Run { Dir = OutDir("ch1b_beantimer") };
+            yield return Start(r, "HP3_Ch1CarpeRetractumB", 1);
+            if (r.S == null) yield break;
+            var w = r.Sim.World;
+            for (int k = 0; k < 60 * 120 && (k < 60 || HP.Game.HP3.kwGame.KWCutScene.Playing(w) != null); k++)
+            {
+                r.S.Runner.StepOnce();
+                if (k % 8 == 0) yield return null;
+            }
+            r.Note("intro done");
+            var game = w.Actors.OfType<HP.Game.HP3.HGame.BeanBonusGame>().FirstOrDefault();
+            Assert.That(game, Is.Not.Null, "the level's BeanBonusGame");
+            game.Trigger(r.Hero(), r.Hero());
+            var hud = (r.Sim.Host.ControllerOf(0) as HP.Game.HP3.kwGame.KWHeroController)?.myHUD as HP.Game.HP3.kwGame.KWHud;
+            var timer = hud?.HudItems.OfType<HP.Game.HP3.HGame.HudItemTimer>().FirstOrDefault();
+            Assert.That(timer, Is.Not.Null, "HudItemTimer");
+            yield return Play(r, 180, new[] { 179 }, "timer_full");
+            string full = Hp3HudRenderer.LastItems(0);
+            r.Note($"after 3 s: timer {timer.Current:0.0}/{timer.Length}, HUD '{full}'");
+            timer.Current = timer.Length * 0.5f;
+            yield return Play(r, 10, new[] { 9 }, "timer_half");
+            string half = Hp3HudRenderer.LastItems(0);
+            r.Note($"half: HUD '{half}'");
+            timer.Current = 11f;
+            var seen = new List<bool>();
+            for (int k = 0; k < 60 * 3; k++)
+            {
+                r.S.Runner.StepOnce();
+                yield return null;
+                seen.Add(Hp3HudRenderer.LastItems(0)?.Contains("timer") == true);
+                if (k == 75 || k == 105) { r.S.Runner.ResetInterpolation(); yield return Frames(2); r.Shot($"timer_blink_{k}"); }
+            }
+            r.Note($"blink: drawn {seen.Count(x => x)} of {seen.Count} frames, icon {timer.bTimerIconShown}");
+            Finish(r, "ch1b_beantimer");
+            Assert.That(full, Does.Contain("timer"), "the timer is drawn");
+            Assert.That(half, Does.Match("timer 59[.,]8"), "the bar follows Current");
+            Assert.That(seen.Take(50).All(x => x), "drawn before the last 10 s");
+            Assert.That(seen.Skip(60).Any(x => !x) && seen.Skip(60).Any(x => x), "blinks in the last 10 s");
+        }
+
+        /// <summary>
         /// H3.11: the same run-through walked by input (Hp3Autopilot between the beats, no teleports), captures at every
         /// beat, 2 s into every cut scene and along every walk (work\logs\unity\hp3_unity\adv1express_byinput\).
         /// </summary>

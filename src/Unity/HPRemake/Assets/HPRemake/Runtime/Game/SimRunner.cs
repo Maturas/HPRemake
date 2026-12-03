@@ -66,9 +66,15 @@ namespace HPRemake.Game
         readonly System.Diagnostics.Stopwatch _budget = new System.Diagnostics.Stopwatch();
         public int CurrentTick => Sim?.Tick ?? 0;
 
-        Dictionary<int, SimActorState> _prev = new Dictionary<int, SimActorState>();
-        Dictionary<int, SimActorState> _cur = new Dictionary<int, SimActorState>();
-        readonly List<SimActorState> _read = new List<SimActorState>();
+        // PERF round 2 (docs/milestones/PERF.md): the states of the last two reads are kept as the read lists themselves
+        // with an id → index map each (before: two Dictionary<int, SimActorState> refilled per tick, ~2,000 inserts of a
+        // ~200-byte struct per tick in Grandstaircase_hub). Same lookups, same last-wins rule for a duplicate id.
+        List<SimActorState> _read = new List<SimActorState>(), _prevRead = new List<SimActorState>();
+        Dictionary<int, int> _curIdx = new Dictionary<int, int>(), _prevIdx = new Dictionary<int, int>();
+        /// <summary>The last tick ran without reading the actors (catch-up): the read lists are older than the simulation.</summary>
+        bool _readStale;
+        /// <summary>Ticks whose actor read was skipped because a later tick of the same frame replaced it (status, tests).</summary>
+        public long ReadsSkipped { get; private set; }
         PlayerInputFrame[] _neutral = Array.Empty<PlayerInputFrame>();
         double _lastTime = double.NaN;
 
@@ -84,12 +90,20 @@ namespace HPRemake.Game
         /// <summary>Re-reads the actors without blending (after Restore, join/leave or a teleport).</summary>
         public void ResetInterpolation()
         {
-            _cur.Clear();
-            _prev.Clear();
-            if (Sim == null) return;
+            _curIdx.Clear();
+            _prevIdx.Clear();
             _read.Clear();
+            _prevRead.Clear();
+            _readStale = false;
+            if (Sim == null) return;
             Sim.ReadActors(_read);
-            foreach (var s in _read) { _cur[s.Id] = s; _prev[s.Id] = s; }
+            Index(_read, _curIdx);   // no previous states: every pose is the current one
+        }
+
+        static void Index(List<SimActorState> list, Dictionary<int, int> into)
+        {
+            into.Clear();
+            for (int k = 0; k < list.Count; k++) into[list[k].Id] = k;
         }
 
         void Update()
@@ -116,53 +130,75 @@ namespace HPRemake.Game
             _budget.Restart();
             for (int i = 0; i < n && !Paused; i++)
             {
-                StepOnce(); ran++;
+                // PERF round 2 (not the original; presentation only): a frame that catches up 3+ ticks reads the actors only
+                // after its last two (the poses blend between those); the earlier reads were overwritten unused. The
+                // simulation runs the same ticks with the same inputs.
+                StepOnce(read: i >= n - 2); ran++;
                 if (ran < n && StepBudgetMs > 0 && _budget.Elapsed.TotalMilliseconds >= StepBudgetMs) { BudgetDropped += n - ran; break; }
             }
+            if (_readStale && Sim != null) ReadNow();   // stopped early (budget, pause) after a tick that skipped its read
             TicksLastFrame = ran;
             return ran;
         }
 
         /// <summary>Runs exactly one tick now (ignores the clock).</summary>
-        public void StepOnce()
+        public void StepOnce() => StepOnce(true);
+
+        void StepOnce(bool read)
         {
             int tick = Sim.Tick;
             var inputs = InputProvider?.Invoke(tick) ?? _neutral;
             _sw.Restart();
             Sim.Step(tick, inputs);
             LastStepMs = _sw.Elapsed.TotalMilliseconds;
-            (_prev, _cur) = (_cur, _prev);
-            _cur.Clear();
-            _read.Clear();
-            _sw.Restart();
-            Sim.ReadActors(_read);
-            foreach (var s in _read)
-            {
-                _cur[s.Id] = s;
-                if (!_prev.ContainsKey(s.Id)) _prev[s.Id] = s; // new actor: no blend from nowhere
-            }
-            LastReadMs = _sw.Elapsed.TotalMilliseconds;
+            if (read) ReadNow();
+            else { _readStale = true; ReadsSkipped++; LastReadMs = 0; }
             AvgStepMs = AvgStepMs <= 0 ? LastStepMs : AvgStepMs + (LastStepMs - AvgStepMs) / 60.0;
             AvgReadMs = AvgReadMs <= 0 ? LastReadMs : AvgReadMs + (LastReadMs - AvgReadMs) / 60.0;
             TickCompleted?.Invoke(tick);
         }
 
+        /// <summary>Reads the actors after the tick just run: the current states become the previous ones.</summary>
+        void ReadNow()
+        {
+            (_prevRead, _read) = (_read, _prevRead);
+            (_prevIdx, _curIdx) = (_curIdx, _prevIdx);
+            // After skipped reads the previous states are several ticks old: no blend from them (the poses snap).
+            if (_readStale) { _prevRead.Clear(); _prevIdx.Clear(); _readStale = false; }
+            _read.Clear();
+            _sw.Restart();
+            long t0 = PerfDetail.Now();
+            Sim.ReadActors(_read);
+            PerfDetail.Add(PerfDetail.ReadSim, t0);
+            t0 = PerfDetail.Now();
+            Index(_read, _curIdx);
+            PerfDetail.Add(PerfDetail.ReadIndex, t0);
+            LastReadMs = _sw.Elapsed.TotalMilliseconds;
+        }
+
+
         public bool TryGetPose(int id, out SimActorState state)
         {
-            if (!_cur.TryGetValue(id, out var b)) { state = default; return false; }
-            state = _prev.TryGetValue(id, out var a) ? SimPose.Lerp(a, b, Alpha) : b;
+            if (!_curIdx.TryGetValue(id, out int k)) { state = default; return false; }
+            // A new actor (not in the previous read) is drawn where it is: no blend from nowhere.
+            state = _prevIdx.TryGetValue(id, out int j) ? SimPose.Lerp(_prevRead[j], _read[k], Alpha) : _read[k];
             return true;
         }
 
         public void CollectIds(List<int> into)
         {
-            foreach (var id in _cur.Keys) into.Add(id);
+            foreach (var id in _curIdx.Keys) into.Add(id);
         }
 
         /// <summary>Every actor state read at the end of the last tick, in the simulation's order (network snapshots).</summary>
         public IReadOnlyList<SimActorState> CurrentStates => _read;
 
         /// <summary>Raw state at the end of the last tick (no interpolation).</summary>
-        public bool TryGetCurrent(int id, out SimActorState state) => _cur.TryGetValue(id, out state);
+        public bool TryGetCurrent(int id, out SimActorState state)
+        {
+            if (_curIdx.TryGetValue(id, out int k)) { state = _read[k]; return true; }
+            state = default;
+            return false;
+        }
     }
 }

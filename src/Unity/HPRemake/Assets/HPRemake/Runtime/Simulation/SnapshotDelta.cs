@@ -36,10 +36,24 @@ namespace HPRemake.Simulation
             if (baseline == null) bl = 0;
             w.VarU((uint)n);
             int i = 0;
+            // PERF round 2: unchanged stretches (most of a snapshot) are skipped 8 bytes at a time where both sections
+            // have them; the runs found are the same as the byte loop's.
+            int words = Math.Min(n, bl) & ~7;
+            var cw = words > 0 ? System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(new ReadOnlySpan<byte>(current, co, words)) : default;
+            var bw = words > 0 ? System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(new ReadOnlySpan<byte>(baseline, bo, words)) : default;
             while (i < n)
             {
                 int z = i;
-                while (z < n && Xor(baseline, bo, bl, current, co, z) == 0) z++;
+                while (z < n && Xor(baseline, bo, bl, current, co, z) == 0)
+                {
+                    z++;
+                    if ((z & 7) == 0 && z < words)
+                    {
+                        int j = z >> 3, jn = words >> 3;
+                        while (j < jn && cw[j] == bw[j]) j++;
+                        z = j << 3;
+                    }
+                }
                 int zeros = z - i;
                 // Literal run: until 3+ zero bytes in a row (shorter zero gaps are cheaper inline).
                 int l = z;

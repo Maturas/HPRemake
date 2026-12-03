@@ -157,22 +157,14 @@ namespace HP.Game.HP3.HGame
         public override void RandomlyChangeAtts(float randSeed) { global::HP.Game.HP3.Unported.Call("HGame.firecrab.RandomlyChangeAtts"); }
         /// <summary>HGame.firecrab.playFlipSound</summary>
         public virtual void playFlipSound() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.playFlipSound"); }
-        /// <summary>HGame.firecrab.playRoarSound</summary>
-        public virtual void playRoarSound() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.playRoarSound"); }
         /// <summary>HGame.firecrab.PlayLandSound</summary>
         public virtual void PlayLandSound() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayLandSound"); }
-        /// <summary>HGame.firecrab.PlayPreAttack</summary>
-        public virtual int PlayPreAttack() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayPreAttack"); return default; }
-        /// <summary>HGame.firecrab.PlayAttack</summary>
-        public virtual int PlayAttack() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayAttack"); return default; }
         /// <summary>HGame.firecrab.PlayFlip</summary>
         public virtual int PlayFlip() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayFlip"); return default; }
         /// <summary>HGame.firecrab.PlayOnBack</summary>
         public virtual int PlayOnBack() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayOnBack"); return default; }
         /// <summary>HGame.firecrab.PlayRecover</summary>
         public virtual int PlayRecover() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayRecover"); return default; }
-        /// <summary>HGame.firecrab.PlayRoar</summary>
-        public virtual int PlayRoar() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayRoar"); return default; }
         /// <summary>HGame.firecrab.PlayHitWhileFlipped</summary>
         public virtual int PlayHitWhileFlipped() { global::HP.Game.HP3.Unported.Call("HGame.firecrab.PlayHitWhileFlipped"); return default; }
         /// <summary>HGame.firecrab.PlayLandOnBack</summary>

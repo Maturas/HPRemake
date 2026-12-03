@@ -298,8 +298,8 @@ namespace HPRemake.Game
         {
             ["HP3_Adv1Express"] = (LevelState.Playable, null),
             ["HP3_GroundsDada"] = (LevelState.Partly, "the first visit plays to the Carpe Retractum challenge"),
-            ["HP3_Ch1CarpeRetractum"] = (LevelState.Partly, "played in parts; the imps' AI is incomplete"),
-            ["HP3_Ch1CarpeRetractumB"] = (LevelState.Partly, "some cut scenes skipped; the ending is not verified"),
+            ["HP3_Ch1CarpeRetractum"] = (LevelState.Playable, "plays from the intro to Part B with all six shields; some cut scenes skipped"),
+            ["HP3_Ch1CarpeRetractumB"] = (LevelState.Playable, "plays to the win, the bean bonus round and back to the castle; some cut scenes skipped"),
         };
 
         /// <summary>UI1: the play state of an HP3 map (Preview when the milestones have no gameplay evidence) and its short note.</summary>

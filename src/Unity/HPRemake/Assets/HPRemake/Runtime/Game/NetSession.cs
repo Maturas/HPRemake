@@ -434,6 +434,13 @@ namespace HPRemake.Game
 
         readonly ByteWriter _snapshotWriter = new ByteWriter(1 << 16);
 
+        /// <summary>
+        /// Host (PERF round 2): the snapshot buffer that recording <paramref name="tick"/> would drop from the history, taken
+        /// out for reuse (null: none). The caller fills it and passes it to <see cref="BroadcastSnapshot"/>; a buffer may be
+        /// longer than its sectioned snapshot.
+        /// </summary>
+        public byte[] TakeHostSnapshotBuffer(int tick) => Role == NetRole.Host ? _hostHistory.TakeSlot(tick) : null;
+
         /// <summary>Host: records the tick's snapshot and sends every client a delta against what it acknowledged.</summary>
         public void BroadcastSnapshot(int tick, byte[] snapshot, byte epoch = 0)
         {

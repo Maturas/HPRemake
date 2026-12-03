@@ -233,6 +233,41 @@ namespace HPRemake.Simulation
             return w.ToArray();
         }
 
+        /// <summary>
+        /// PERF round 2: <see cref="Join(byte[], int, IReadOnlyList{byte[]})"/> into a reused buffer (grown with headroom
+        /// when too small; the bytes past the returned length are left over from earlier use). A host made a new ~250 KB
+        /// Grandstaircase_hub snapshot per frame (~15 MB/s of garbage); now the snapshot history's evicted buffers are
+        /// refilled. Readers of such a buffer go by the section header (<see cref="Ranges"/>), never by its Length.
+        /// </summary>
+        public static int JoinInto(ref byte[] buffer, byte[] first, int firstLength, IReadOnlyList<byte[]> rest)
+        {
+            int n = rest.Count + 1;
+            int header = 4 + VarLen((uint)n) + VarLen((uint)firstLength);
+            int total = firstLength;
+            foreach (var s in rest) { int l = s?.Length ?? 0; total += l; header += VarLen((uint)l); }
+            int size = header + total;
+            if (buffer == null || buffer.Length < size) buffer = new byte[size + size / 8 + 64];
+            var b = buffer;
+            int p = 0;
+            int magic = Magic;
+            b[p++] = (byte)magic; b[p++] = (byte)(magic >> 8); b[p++] = (byte)(magic >> 16); b[p++] = (byte)(magic >> 24);
+            p = PutVar(b, p, (uint)n);
+            p = PutVar(b, p, (uint)firstLength);
+            foreach (var s in rest) p = PutVar(b, p, (uint)(s?.Length ?? 0));
+            if (firstLength > 0) { Buffer.BlockCopy(first, 0, b, p, firstLength); p += firstLength; }
+            foreach (var s in rest) if (s != null && s.Length > 0) { Buffer.BlockCopy(s, 0, b, p, s.Length); p += s.Length; }
+            return p;
+        }
+
+        static int VarLen(uint v) { int n = 1; while (v >= 0x80) { v >>= 7; n++; } return n; }
+
+        static int PutVar(byte[] b, int p, uint v)
+        {
+            while (v >= 0x80) { b[p++] = (byte)(v | 0x80); v >>= 7; }
+            b[p++] = (byte)v;
+            return p;
+        }
+
         /// <summary>Where each section lies inside <paramref name="blob"/> (no copies; PERF, backlog1).</summary>
         public static (int offset, int count)[] Ranges(byte[] blob)
         {
@@ -551,6 +586,19 @@ namespace HPRemake.Simulation
             _ticks[i] = tick;
             _data[i] = data;
             if (tick > Newest) Newest = tick;
+        }
+
+        /// <summary>
+        /// PERF round 2: removes and returns the buffer that a <see cref="Put"/> of <paramref name="tick"/> would replace (the
+        /// oldest one in its slot; null when none), so the caller can refill it instead of allocating a new snapshot.
+        /// </summary>
+        public byte[] TakeSlot(int tick)
+        {
+            int i = (int)((uint)tick % (uint)_ticks.Length);
+            var d = _data[i];
+            _ticks[i] = -1;
+            _data[i] = null;
+            return d;
         }
 
         public bool TryGet(int tick, out byte[] data)

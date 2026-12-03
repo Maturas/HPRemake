@@ -25,8 +25,8 @@ namespace HPRemake.Game
     /// wide; items left of the centre keep their 800×600 place from the left edge, the others from the right edge (the
     /// original stretches the 800×600 layout over the whole screen). DrawShadowText's shadow is drawn 2 px down-right in
     /// the same colour (**uncertain**: the UE2 native's offset). The cut-scene text (KWCutTextController: borders,
-    /// subtitle, comment) is drawn here after the items (KWHud.PostRender's order), so captures show it; the version item (HudItems[17], a debug command) and the hippogriff/countdown/timer
-    /// items are not drawn.
+    /// subtitle, comment) is drawn here after the items (KWHud.PostRender's order), so captures show it; the version item (HudItems[17], a debug command) and the hippogriff/countdown
+    /// items are not drawn. The bean bonus timer (HudItemTimer) is drawn since H3.12.
     /// </summary>
     public static class Hp3HudRenderer
     {
@@ -100,6 +100,7 @@ namespace HPRemake.Game
                     int f = it.DrawFade;
                     c.DrawColor = new UColor { R = (byte)f, G = (byte)f, B = (byte)f, A = (byte)f };
                     if (it is HudItemHealth h) { DrawHealth(c, h); drawn.Append($"health {Portraits(h)} | "); }
+                    else if (it is HudItemTimer tm) { if (DrawTimer(c, tm)) drawn.Append($"timer {tm.Current:0.0}/{tm.Length:0} | "); }
                     else if (it is KWHudItemHealthBoss b && IconOf(b) is ObjRef bi) { DrawBoss(c, b, bi); drawn.Append($"boss {b.GetType().Name} {1f - b.Damage:0.00} | "); }
                     else if (IconOf(it) is ObjRef icon) { DrawCounter(c, it, icon); drawn.Append($"{Short(it)} {it.CountText} | "); }
                 }
@@ -268,6 +269,53 @@ namespace HPRemake.Game
             c.SetPos(tx, ty);
             c.DrawText(text);
             c.DrawColor = save;
+        }
+
+        static readonly ObjRef TimerIcon = new ObjRef("HP3_Menu.A_Misc.Timer"), TimerEmpty = new ObjRef("HP3_Menu.A_Misc.Timer_Empty");
+
+        /// <summary>
+        /// H3.12: HGame.HudItemTimer.RenderHud → kwGame.KWHudItemTimer.RenderHud (the bean bonus round's timer): nothing
+        /// while the blinking icon is off (HudTimerActive swaps textureIcon/textureEmpty to None in the last 10 s on the
+        /// crb/dlb/glb/bb levels; the sim's bTimerIconShown); else the clock icon (HP3_Menu.A_Misc.Timer, source 100×100)
+        /// at dstLeft/dstTop, DST_W × DST_H, and the empty bar (Timer_Empty) over the elapsed part — StartEmpty false and
+        /// LeftToRight (the defaults): from DST_BAR_L, DST_BAR_W·(1 − Current/Length) wide, source U SRC_BAR_L, width
+        /// SRC_BAR_W·(1 − Percent), at dstTop. In the fade colour (GetDrawColor). Placement as the other items (see the
+        /// class remarks: right of the centre from the right edge, sizes on the 800×600 base).
+        /// </summary>
+        static bool DrawTimer(Canvas c, HudItemTimer t)
+        {
+            if (!t.bTimerIconShown || t.Length <= 0f) return false;
+            float s = S(c), W = BaseX * s, H = c.SizeY;
+            float y = t.dstTop * H;
+            c.SetPos(X(c, t.dstLeft), y);
+            c.DrawTile(TimerIcon, t.DST_W * W, t.DST_H * H, 0, 0, 100, 100);
+            float percent = t.Current / t.Length;
+            if (percent < 0f) percent = 0f; else if (percent > 1f) percent = 1f;
+            float barL = X(c, t.DST_BAR_L), barW = t.DST_BAR_W * W, barH = t.DST_BAR_H * H;
+            if (t.StartEmpty)
+            {
+                if (t.LeftToRight)
+                {
+                    c.SetPos(barL + barW * (1f - percent), t.DST_BAR_T * H);
+                    c.DrawTile(TimerEmpty, barW * percent, barH, t.SRC_BAR_L + t.SRC_BAR_W * (1f - percent), 0, t.SRC_BAR_W * percent, t.SRC_BAR_H);
+                }
+                else
+                {
+                    c.SetPos(barL, t.DST_BAR_T * H);
+                    c.DrawTile(TimerEmpty, barW * percent, barH, t.SRC_BAR_L, 0, t.SRC_BAR_W * percent, t.SRC_BAR_H);
+                }
+            }
+            else if (t.LeftToRight)
+            {
+                c.SetPos(barL, y);
+                c.DrawTile(TimerEmpty, barW * (1f - percent), barH, t.SRC_BAR_L, 0, t.SRC_BAR_W * (1f - percent), t.SRC_BAR_H);
+            }
+            else
+            {
+                c.SetPos(barL + barW * percent, y);
+                c.DrawTile(TimerEmpty, barW - barW * percent, barH, t.SRC_BAR_L + t.SRC_BAR_W * percent, 0, t.SRC_BAR_W - t.SRC_BAR_W * percent, t.SRC_BAR_H);
+            }
+            return true;
         }
 
         /// <summary>HudItemHealth.DrawHudItem / RenderGlow / RenderHealth (slots are in 800×600 pixels).</summary>

@@ -68,10 +68,6 @@ namespace HP.Game.HP3.HGame
         public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.PostBeginPlay"); }
         /// <summary>HGame.FireCrabController.SeePlayer (event)</summary>
         public virtual void SeePlayer(global::HP.Sim.Engine.Pawn P) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.SeePlayer"); }
-        /// <summary>HGame.FireCrabController.IsSafeDir</summary>
-        public virtual bool IsSafeDir(global::HP.Sim.Vector direction) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.IsSafeDir"); return default; }
-        /// <summary>HGame.FireCrabController.OnALedge</summary>
-        public virtual bool OnALedge(global::HP.Sim.Vector Loc) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.OnALedge"); return default; }
         /// <summary>HGame.FireCrabController.pushDirection</summary>
         public virtual global::HP.Sim.Vector pushDirection() { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.pushDirection"); return default; }
         /// <summary>HGame.FireCrabController.Falling (overrides HP.Sim)</summary>
@@ -89,7 +85,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class stateMoveAround : global::HP.Game.HP3.HGame.FireCrabController.FireCrabControllerState
         {
-            public override global::HP.Sim.Engine.Pawn FindTarget(global::HP.Game.HP3.HGame.FireCrabController self) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.stateMoveAround.FindTarget"); return default; }
             public override void PlayerTick(global::HP.Game.HP3.HGame.FireCrabController self) { } // HGame.FireCrabController.stateMoveAround ignores PlayerTick
         }
         /// <summary>state HGame.FireCrabController.attackHero (has state code: not generated)</summary>
@@ -102,20 +97,12 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class throwing : global::HP.Game.HP3.HGame.FireCrabController.FireCrabControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.EndState"); }
-            public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.Bump"); }
-            public override void HitWall(global::HP.Sim.Engine.Actor self, global::HP.Sim.Vector HitNormal, global::HP.Sim.Engine.Actor Wall) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.HitWall"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.Tick"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPAIController self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.throwing.OnHandleSpell"); return default; }
             public override void PlayerTick(global::HP.Game.HP3.HGame.FireCrabController self) { } // HGame.FireCrabController.throwing ignores PlayerTick
         }
         /// <summary>state HGame.FireCrabController.stateHitBySpell (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateHitBySpell : global::HP.Game.HP3.HGame.FireCrabController.FireCrabControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.stateHitBySpell.BeginState"); }
-            public override void Landed(global::HP.Sim.Engine.Actor self, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.FireCrabController.stateHitBySpell.Landed"); }
             public override void PlayerTick(global::HP.Game.HP3.HGame.FireCrabController self) { } // HGame.FireCrabController.stateHitBySpell ignores PlayerTick
         }
         /// <summary>state HGame.FireCrabController.DoFlip (has state code: not generated)</summary>

@@ -19,14 +19,10 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.BeanBonusGame.Trigger (event) (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.BeanBonusGame.Trigger"); }
         /// <summary>state HGame.BeanBonusGame.PlayMiniGame (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class PlayMiniGame : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BeanBonusGame.PlayMiniGame.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BeanBonusGame.PlayMiniGame.Timer"); }
         }
     }
 }

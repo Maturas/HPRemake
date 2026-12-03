@@ -98,8 +98,41 @@ namespace HP.Game.HP3.HGame
         {
             CreateKWAIController();
             AddAnimNotifys();
+            // Imp.PostBeginPlay (H3.12): the animation table — rate 1, tween 0.3, one-shot; 'run' loops with tween 0.1.
+            Name[] seqs = { "Idle", "PickNoseAndFlick", "ScratchButt", "TAUNT", "point", "ThrowFirecracker", "Dodge", "run",
+                            "ChargeForward", "DazedWalk", "DazedWalkRecover", "Knockdown", "getup" };
+            for (int i = 0; i < IMPANIM_MAX; i++)
+                ImpAnim[i] = new ImpAnimStruct { rate = 1f, tweenTime = i == (int)eImpAnim.IMPANIM_Run ? 0.1f : 0.3f, Loop = i == (int)eImpAnim.IMPANIM_Run, sequence = seqs[i] };
             SetMovementPhysics();
             LoopAnim("Idle");
+        }
+
+        /// <summary>Imp.PlayImpAnim (H3.12): the table's animation, looped or once (base channel: the action channel is not
+        /// modelled).</summary>
+        public virtual int PlayImpAnim(eImpAnim ID)
+        {
+            int i = (int)ID;
+            if (i < IMPANIM_MAX)
+            {
+                CurAnim = i;
+                var a = ImpAnim[i];
+                if (a.Loop) LoopAnim(a.sequence, a.rate, a.tweenTime);
+                else PlayAnim(a.sequence, a.rate, a.tweenTime);
+            }
+            return ActionAnimationChannel;
+        }
+
+        /// <summary>Imp.IsSafeDir: nothing in the way from here to <paramref name="DestLoc"/>.</summary>
+        public virtual bool IsSafeDir(Vector DestLoc) => Trace(out _, out _, DestLoc, Location, false) == null;
+
+        /// <summary>Imp.PlayStartupSound / PlayTauntSound: one of TauntSounds (KWPawn.PlayFX's sound part).</summary>
+        public virtual void PlayStartupSound() => PlayTauntSound();
+        public virtual void PlayTauntSound()
+        {
+            if (TauntSounds.Count == 0) return;
+            var sound = TauntSounds[Rand(TauntSounds.Count)];
+            PlaySound(sound.Sound, (byte)sound.slot, sound.Volume > 0 ? sound.Volume : null,
+                Radius: sound.Radius > 0 ? sound.Radius : null, Pitch: sound.Pitch > 0 ? sound.Pitch : null);
         }
 
         public override void Global_Tick(float delta) => KWPawnTick(delta);
@@ -222,6 +255,18 @@ namespace HP.Game.HP3.HGame
         }
     }
 
+    // H3.12: ImpController ported from the original (work/hp3/src/HGame/ImpController.uc): HarassPlayer (the throw timer,
+    // throw or evade near, else run to a throwing position), RunToPosition (a spot fThrowMin..fThrowMax in front of the
+    // hero, taunt or evade on arrival), TauntPlayer, EvadePlayer (the safest of 36 directions), RoamAround (bPatrol: random
+    // spots 128–312 from home), ThrowCracker, and the spectators' WatchFight_Taunt (taunts, moves round the manager to stay
+    // fDistFromManager out, steps out of a thrown cracker's line) and WatchFight_MoveToNewLoc. Labelled deviations:
+    // * the cracker is spawned, held and thrown by the imp's own ThrowCracker state (Imp.ThrowCracker, the cut-scene path:
+    //   same spawn point, parameters, 'rhand' bone under an ImpController, animation and throw/arm notifies) — the
+    //   controller's copy of that code waits for it;
+    // * the action animation channel is not modelled (PlayImpAnim plays on the base channel) and FinishAnim(channel) is a
+    //   poll on the imp's animation;
+    // * SeePlayer returns at once in the original (no sight events in the simulation either);
+    // * the hero's EnemyWentActive bookkeeping (stub) is not called; bCreatureActivated (the manager's kill count) as before.
     public partial class ImpController
     {
         public override void Global_Possess(Pawn pawn)
@@ -230,44 +275,382 @@ namespace HP.Game.HP3.HGame
             Imp = pawn as Imp;
         }
 
+        /// <summary>ImpController.Tick: Super; the enemy is always the player's hero.</summary>
+        public override void Global_Tick(float dt)
+        {
+            if (Level.PlayerHeroActor != null) Enemy = Level.PlayerHeroActor;
+        }
+
+        /// <summary>ImpController.Trigger: home here; a manager's trigger → WatchFight_Taunt (a spectator at its distance
+        /// from the manager); else RoamAround (bPatrol) or HarassPlayer with the start-up sound.</summary>
         public override void Global_Trigger(Actor other, Pawn instigator)
         {
-            if (Imp == null || IsActive()) return;
-            Enemy = instigator as HPHeroPawn ?? Level.PlayerHeroActor;
+            if (Imp == null) return;
             vHome = Imp.Location;
+            Enemy = instigator as HPHeroPawn ?? Level.PlayerHeroActor;
             if (other is ImpCombatManager manager)
             {
                 Imp.ccm = manager;
+                fDistFromManager = (manager.Location - Imp.Location).Size2D();
                 GotoState("WatchFight_Taunt");
             }
-            else HandleWatchFightTrigger(other, instigator);
+            else if (Imp.bPatrol) { Imp.bCreatureActivated = true; GotoState("RoamAround"); }
+            else { Imp.bCreatureActivated = true; Imp.PlayStartupSound(); GotoState("HarassPlayer"); }
         }
 
+        /// <summary>ImpController.HandleWatchFightTrigger: the manager sends this imp in — HarassPlayer, start-up sound.</summary>
         public virtual void HandleWatchFightTrigger(Actor other, Pawn instigator)
         {
+            vHome = Imp.Location;
             Enemy = instigator as HPHeroPawn ?? Level.PlayerHeroActor;
+            Imp.bPatrol = true;
             Imp.bCreatureActivated = true;
             fWatchTauntAutoMoveTime = 0f;
             GotoState("HarassPlayer");
+            Imp.PlayStartupSound();
         }
 
         public virtual bool Global_IsActive() => Imp?.bCreatureActivated == true && !IsInState("CrackerHitMe");
         public virtual void ArmIt() => Imp?.ArmIt();
         public virtual void ThrowIt() => Imp?.ThrowIt();
+        public virtual bool BumpFunction(Actor Other) => true;
 
         public virtual void CrackerHitImp()
         {
             if (!IsActive()) return;
             Imp.Acceleration = Vector.Zero;
             Imp.Velocity = Vector.Zero;
-            Imp.PlayAnim("Knockdown", 1f, 0.1f);
+            Imp.PlayImpAnim(Imp.eImpAnim.IMPANIM_Knockdown);
             GotoState("CrackerHitMe");
             SetTimer(0.01f, false);
         }
 
+        /// <summary>ImpController.PlayTaunt: 20 % each nose pick, scratch, point, nothing, taunt (with its sound).</summary>
+        public virtual void PlayTaunt()
+        {
+            int tmp = (int)RandRange(0f, 100f);
+            bool bPlayTaunt = true;
+            if (tmp < 20) Imp.PlayImpAnim(Imp.eImpAnim.IMPANIM_PickNoseAndFlick);
+            else if (tmp < 40) Imp.PlayImpAnim(Imp.eImpAnim.IMPANIM_ScratchButt);
+            else if (tmp < 60) Imp.PlayImpAnim(Imp.eImpAnim.IMPANIM_Point);
+            else if (tmp < 80) bPlayTaunt = false;
+            else Imp.PlayImpAnim(Imp.eImpAnim.IMPANIM_Taunt);
+            if (bPlayTaunt) Imp.PlayTauntSound();
+        }
+
+        /// <summary>FinishAnim(ActionAnimationChannel) of the controller's code: the imp's one-shot animation ended.</summary>
+        internal bool ImpAnimDone()
+        {
+            var p = Imp;
+            if (p == null || p.bDeleteMe) return true;
+            return p.bAnimFinished || p.bAnimLoop || (p.AnimRate == 0f && p.TweenRate == 0f);
+        }
+
+        float DistToEnemy => Enemy == null ? float.MaxValue : (Pawn.Location - Enemy.Location).Size();
+        bool Touching2D => Enemy != null && (Enemy.Location - Imp.Location).Size2D() < Imp.CollisionRadius + Enemy.CollisionRadius + 10f;
+
+        /// <summary>The movement setup the moving states share (physics animation back, walking physics).</summary>
+        void MoveSetup()
+        {
+            Pawn.bPhysicsAnimUpdate = Hp3Game.Defaults<Pawn>(Pawn.GetType()).bPhysicsAnimUpdate;
+            Pawn.SetMovementPhysics();
+        }
+
+        static Vector Fwd(Rotator r) => r.Vector();   // vect(1,0,0) >> R
+
         public partial class StateIdle
         {
             public override bool IsActive(ImpController self) => false;
+        }
+
+        public partial class HarassPlayer
+        {
+            static readonly string[] labels = { "Begin" };
+            public override string[] Labels => labels;
+
+            /// <summary>HarassPlayer: start the repeating throw timer once (fThrowRate·0.5..fThrowRate); near → throw or
+            /// evade (even odds), else run to a throwing position.</summary>
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+                if (!self.bTimerStarted)
+                {
+                    self.SetTimer(self.RandRange(imp.fThrowRate, imp.fThrowRate * 0.5f), true);
+                    self.bTimerStarted = true;
+                }
+                if (self.DistToEnemy < imp.fEvadeRange) self.GotoState(self.FRand() < 0.5f ? "ThrowCracker" : "EvadePlayer");
+                else self.GotoState("RunToPosition");
+                return Stop;
+            }
+        }
+
+        public partial class RunToPosition
+        {
+            public override void BeginState(Actor actor) => ((ImpController)actor).bDoPlayerRangeCheck = false;
+            public override void Timer(Actor actor) => ((ImpController)actor).GotoState("ThrowCracker");
+            public override bool NotifyBump(KWAIController self, Actor Other) => ((ImpController)self).BumpFunction(Other);
+
+            public override void Tick(Actor actor, float dt)
+            {
+                var self = (ImpController)actor;
+                self.Global_Tick(dt);
+                if (self.bDoPlayerRangeCheck && self.Imp != null && self.DistToEnemy < self.Imp.fEvadeRange) self.GotoState("ThrowCracker");
+            }
+
+            /// <summary>RunToPosition.FindDestination: from home, a spot fThrowMin..fThrowMax straight in front of the hero;
+            /// else within ±30° of his facing, else anywhere round him (64+ away); else 30 toward him.</summary>
+            public override bool FindDestination(ImpController self)
+            {
+                var imp = self.Imp; var E = self.Enemy;
+                if (imp.Location == self.vHome)
+                    for (int i = 0; i < 100; i++)
+                    {
+                        self.vDest = E.Location + Fwd(E.Rotation) * self.RandRange(imp.fThrowMin, imp.fThrowMax);
+                        if (imp.IsSafeDir(self.vDest)) return true;
+                    }
+                for (int i = 0; i < 100; i++)
+                {
+                    var R = E.Rotation; R.Yaw += (int)self.RandRange(-5461f, 5461f);
+                    self.vDest = E.Location + Fwd(R) * self.RandRange(imp.fThrowMin, imp.fThrowMax);
+                    if (imp.IsSafeDir(self.vDest) && (self.vDest - self.Pawn.Location).Size2D() > 64f) return true;
+                }
+                for (int i = 0; i < 100; i++)
+                {
+                    var R = E.Rotation; R.Yaw += (int)self.RandRange(0f, 65536f);
+                    self.vDest = E.Location + Fwd(R) * self.RandRange(imp.fThrowMin, imp.fThrowMax);
+                    if (imp.IsSafeDir(self.vDest) && (self.vDest - self.Pawn.Location).Size2D() > 64f) return true;
+                }
+                var d = E.Location - imp.Location; d.Z = 0f;
+                self.vDest = imp.Location + d.SafeNormal() * 30f;
+                return true;
+            }
+
+            static readonly string[] labels = { "Begin", "Wait" };
+            public override string[] Labels => labels;
+
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+                switch (pc)
+                {
+                    case 0:
+                        self.FindDestination();
+                        self.MoveSetup();
+                        self.TurnToPoint(self.vDest);
+                        self.FinishRotation();
+                        return 1;
+                    case 1:
+                        self.bDoPlayerRangeCheck = true;
+                        self.MoveTo(self.vDest);
+                        return 2;
+                    case 2:
+                        self.Pawn.Acceleration = Vector.Zero;
+                        self.TurnToPoint(self.Enemy.Location);
+                        self.FinishRotation();
+                        return 3;
+                    default:
+                        if (self.Touching2D) { self.GotoState("ThrowCracker"); return Stop; }
+                        self.GotoState(self.DistToEnemy < imp.fEvadeRange ? "EvadePlayer" : "TauntPlayer");
+                        return Stop;
+                }
+            }
+        }
+
+        public partial class TauntPlayer
+        {
+            public override void Timer(Actor actor) => ((ImpController)actor).GotoState("ThrowCracker");
+            public override bool NotifyBump(KWAIController self, Actor Other) => ((ImpController)self).BumpFunction(Other);
+
+            static readonly string[] labels = { "Begin", "Exit" };
+            public override string[] Labels => labels;
+
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+                switch (pc)
+                {
+                    case 0:
+                        self.TurnToActor(self.Enemy);
+                        self.PlayTaunt();
+                        return 2;
+                    case 2:   // FinishAnim(ActionAnimationChannel)
+                        if (!self.ImpAnimDone()) { self.Sleep(0.05f); return 2; }
+                        goto case 1;
+                    case 1:   // Exit:
+                    default:
+                        self.GotoState(self.DistToEnemy < imp.fEvadeRange ? "EvadePlayer" : "RunToPosition");
+                        return Stop;
+                }
+            }
+        }
+
+        public partial class EvadePlayer
+        {
+            public override bool NotifyBump(KWAIController self, Actor Other) => ((ImpController)self).BumpFunction(Other);
+
+            /// <summary>EvadePlayer.FindDestination: of 36 directions from the hero's facing (1820 UU of yaw apart), the one
+            /// safe farthest out (128-UU rings to 3·fThrowMax); fThrowMax·1.5 that way if safe, else 40–60 straight away
+            /// from the hero.</summary>
+            public override bool FindDestination(ImpController self)
+            {
+                var imp = self.Imp; var P = self.Pawn;
+                var dd = new int[36]; var dr = new Rotator[36];
+                var rEnemy = self.Enemy.Rotation;
+                for (float D = 128f; D <= imp.fThrowMax * 3f; D += 128f)
+                {
+                    var R = rEnemy;
+                    for (int i = 0; i < 36; i++)
+                    {
+                        if (imp.IsSafeDir(P.Location + Fwd(R) * D)) { dr[i] = R; dd[i] = (int)D; }
+                        R.Yaw += 1820;   // 1820.4445 into an int
+                    }
+                }
+                float d1 = 0f; int ii = 0;
+                for (int i = 0; i < 36; i++) if (dd[i] > d1) { d1 = dd[i]; ii = i; }
+                self.vDest = P.Location + Fwd(dr[ii]) * (imp.fThrowMax * 1.5f);
+                if (imp.IsSafeDir(self.vDest)) return true;
+                var away = P.Location - self.Enemy.Location; away.Z = 0f;
+                self.vDest = P.Location + away.SafeNormal() * self.RandRange(40f, 60f);
+                return true;
+            }
+
+            static readonly string[] labels = { "Begin", "Wait" };
+            public override string[] Labels => labels;
+
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+                switch (pc)
+                {
+                    case 0:
+                        self.FindDestination();
+                        self.MoveSetup();
+                        self.Pawn.Acceleration = Vector.Zero;
+                        self.TurnToPoint(self.vDest);
+                        self.FinishRotation();
+                        return 1;
+                    case 1:
+                        self.MoveTo(self.vDest);
+                        return 2;
+                    default:
+                        self.Pawn.Acceleration = Vector.Zero;
+                        self.GotoState(self.DistToEnemy < imp.fEvadeRange && self.FRand() < 0.5f ? "ThrowCracker" : "HarassPlayer");
+                        return Stop;
+                }
+            }
+        }
+
+        public partial class RoamAround
+        {
+            /// <summary>RoamAround.FindDestination: a safe spot 128–312 from home in a random direction (30 if none).</summary>
+            public override bool FindDestination(ImpController self)
+            {
+                var imp = self.Imp;
+                Rotator R = self.Rotation;
+                for (int i = 0; i < 1000; i++)
+                {
+                    R = self.Rotation; R.Yaw += (int)self.RandRange(0f, 65536f);
+                    self.vDest = self.vHome + Fwd(R) * self.RandRange(128f, 312f);
+                    if (imp.IsSafeDir(self.vDest)) return true;
+                }
+                self.vDest = self.vHome + Fwd(R) * 30f;
+                return true;
+            }
+
+            public override void Tick(Actor actor, float dt)
+            {
+                var self = (ImpController)actor;
+                self.Global_Tick(dt);
+                if (self.Imp != null && self.DistToEnemy < self.Imp.fEvadeRange) self.GotoState("ThrowCracker");
+            }
+
+            static readonly string[] labels = { "Begin", "Wait" };
+            public override string[] Labels => labels;
+
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+                switch (pc)
+                {
+                    case 0:
+                        self.FindDestination();
+                        self.MoveSetup();
+                        self.TurnToPoint(self.vDest);
+                        self.FinishRotation();
+                        return 1;
+                    case 1:
+                        self.MoveTo(self.vDest);
+                        return 2;
+                    default:
+                        if (self.Touching2D) { self.GotoState("ThrowCracker"); return Stop; }
+                        self.Pawn.Acceleration = Vector.Zero;
+                        return 0;   // goto 'Begin'
+                }
+            }
+        }
+
+        /// <summary>ThrowCracker's code, shared with WatchFight_ThrowCracker: stop, face the hero, the imp throws a cracker
+        /// (Imp.ThrowCracker — see the class note), then GoToNextState.</summary>
+        static int ThrowCrackerCode(ImpController self, int pc)
+        {
+            const int Stop = ActorState.Stop;
+            var imp = self.Imp;
+            if (imp == null || imp.bDeleteMe || self.Enemy == null) return Stop;
+            switch (pc)
+            {
+                case 0:
+                    if (imp.wc != null) goto case 3;
+                    self.Pawn.Acceleration = Vector.Zero;
+                    self.TurnToActor(self.Enemy);
+                    self.FinishRotation();
+                    return 1;
+                case 1:
+                    imp.OnEvent("ThrowCracker");
+                    self.Sleep(0.05f);
+                    return 2;
+                case 2:   // FinishAnim: the imp's ThrowCracker state back to idle
+                    if (imp.IsInState("ThrowCracker")) { self.Sleep(0.05f); return 2; }
+                    goto case 3;
+                case 3:
+                default:
+                    self.GoToNextState();
+                    return Stop;
+            }
+        }
+
+        public partial class ThrowCracker
+        {
+            /// <summary>ThrowCracker.GoToNextState: evade when near, else run to a throwing position.</summary>
+            public override void GoToNextState(ImpController self) =>
+                self.GotoState(self.DistToEnemy < self.Imp.fEvadeRange ? "EvadePlayer" : "RunToPosition");
+
+            static readonly string[] labels = { "Begin" };
+            public override string[] Labels => labels;
+            public override int Code(Actor actor, int pc) => ThrowCrackerCode((ImpController)actor, pc);
+        }
+
+        public partial class WatchFight_ThrowCracker
+        {
+            public override void GoToNextState(ImpController self) => self.GotoState("WatchFight_Taunt");
+            static readonly string[] labels = { "Begin" };
+            public override string[] Labels => labels;
+            public override int Code(Actor actor, int pc) => ThrowCrackerCode((ImpController)actor, pc);
+        }
+
+        public partial class WatchFight
+        {
+            public override void Trigger(Actor actor, Actor other, Pawn instigator) =>
+                ((ImpController)actor).HandleWatchFightTrigger(other, instigator);
         }
 
         public partial class WatchFight_Taunt
@@ -275,47 +658,120 @@ namespace HP.Game.HP3.HGame
             public override void Trigger(Actor actor, Actor other, Pawn instigator) =>
                 ((ImpController)actor).HandleWatchFightTrigger(other, instigator);
 
+            /// <summary>WatchFight_Taunt.BeginState: the look-round timer 0.25–0.35 s, the auto move in 2–5 s.</summary>
             public override void BeginState(Actor actor)
             {
                 var self = (ImpController)actor;
-                self.Imp.PlayAnim("Taunt", 1f, 0.3f);
+                self.SetTimer(self.RandRange(0.25f, 0.35f), false);
+                self.fWatchTauntAutoMoveTime = self.RandRange(2f, 5f);
             }
 
-            public override void EndState(Actor actor) { }
-            public override void Tick(Actor actor, float delta) { }
-            public override void Timer(Actor actor) { }
-            public override void AvoidWizardCracker(ImpController self, Actor cracker) { }
-        }
+            public override void EndState(Actor actor) => ((ImpController)actor).SetTimer(0f, false);
 
-        public partial class HarassPlayer
-        {
-            public override void Tick(Actor actor, float delta)
+            public override void Tick(Actor actor, float dt)
             {
                 var self = (ImpController)actor;
-                if (self.Imp is not Imp imp || imp.bDeleteMe) return;
-                if (KWCutScene.Playing(self.XLevel) != null) return;
-                if (self.Enemy == null || self.Enemy.bDeleteMe) self.Enemy = self.Level.PlayerHeroActor;
-                if (self.Enemy == null) return;
-
-                self.fWatchTauntAutoMoveTime -= delta;
-                imp.Acceleration = Vector.Zero;
-                if (imp.IsInState("ThrowCracker")) return;
-                var toEnemy = self.Enemy.Location - imp.Location;
-                var direction = new Vector(toEnemy.X, toEnemy.Y, 0f).SafeNormal();
-                if (direction.SizeSquared() == 0f) return;
-                var rotation = direction.Rotation();
-                imp.DesiredRotation = rotation;
-                if (toEnemy.Size2D() > imp.iCrackerRange)
-                {
-                    if (Math.Abs(toEnemy.Z) < imp.CollisionHeight * 2f)
-                        imp.Acceleration = direction * imp.AccelRate;
-                    return;
-                }
-                if (self.fWatchTauntAutoMoveTime > 0f || imp.Physics != EPhysics.PHYS_Walking) return;
-                imp.SetRotation(rotation);
-                self.fWatchTauntAutoMoveTime = self.RandRange(imp.fThrowRate * 0.5f, imp.fThrowRate);
-                imp.OnEvent("ThrowCracker");
+                self.Global_Tick(dt);
+                if ((self.fWatchTauntAutoMoveTime -= dt) <= 0f) self.DoMoveToNewWatchFightLoc();
             }
+
+            /// <summary>WatchFight_Taunt.Timer: face the hero; move off when he is within half the manager distance.</summary>
+            public override void Timer(Actor actor)
+            {
+                var self = (ImpController)actor;
+                if (self.Enemy == null || self.Imp == null) return;
+                self.TurnToActor(self.Enemy);
+                if ((self.Imp.Location - self.Enemy.Location).Size() < self.fDistFromManager / 2f) self.DoMoveToNewWatchFightLoc();
+            }
+
+            /// <summary>WatchFight_Taunt.DoMoveToNewWatchFightLoc: to the point fDistFromManager from the manager on the
+            /// circle through this imp, perpendicular to the hero's side (NavigateTo, running, WatchFight_MoveToNewLoc).</summary>
+            public override void DoMoveToNewWatchFightLoc(ImpController self)
+            {
+                var imp = self.Imp; var m = imp?.ccm;
+                if (imp == null || m == null || self.Enemy == null) return;
+                var V = Vector.Cross(imp.Location - m.Location, self.Enemy.Location - m.Location);
+                V = Vector.Cross(imp.Location - m.Location, V);
+                V.Z = 0f;
+                V = m.Location + V.SafeNormal() * self.fDistFromManager;
+                self.NavigateTo(V, null, false, true, 0f, "WatchFight_MoveToNewLoc", null, "WatchFight_Taunt");
+            }
+
+            /// <summary>WatchFight_Taunt.AvoidWizardCracker: step aside out of a thrown cracker's line (damage radius + 20).</summary>
+            public override void AvoidWizardCracker(ImpController self, Actor wc)
+            {
+                var imp = self.Imp;
+                if (imp == null || wc == null) return;
+                var v2 = wc.Velocity; v2.Z = 0f;
+                var vn = Vector.Cross(v2.SafeNormal(), new Vector(0f, 0f, 1f));
+                var vD = imp.Location - wc.Location; vD.Z = 0f;
+                float f = Vector.Dot(vn, vD);
+                if (Math.Abs(f) < imp.fCrackerDamageRadius + 10f)
+                {
+                    if (f < 0f) vn = -vn;
+                    self.NavigateTo(imp.Location + vn * (imp.fCrackerDamageRadius + 20f), null, false, true, 0f, "WatchFight_MoveToNewLoc", null, "WatchFight_Taunt");
+                }
+            }
+
+            static readonly string[] labels = { "Begin" };
+            public override string[] Labels => labels;
+
+            /// <summary>WatchFight_Taunt: a taunt; touching the hero → WatchFight_ThrowCracker; 2–5 s; again.</summary>
+            public override int Code(Actor actor, int pc)
+            {
+                var self = (ImpController)actor;
+                var imp = self.Imp;
+                if (imp == null || imp.bDeleteMe) return Stop;
+                switch (pc)
+                {
+                    case 0:
+                        if (self.Enemy == null) { self.Sleep(0.5f); return 0; }
+                        self.PlayTaunt();
+                        return 1;
+                    case 1:
+                        if (!self.ImpAnimDone()) { self.Sleep(0.05f); return 1; }
+                        if (self.Touching2D) { self.GotoState("WatchFight_ThrowCracker"); return Stop; }
+                        self.Sleep(self.RandRange(2f, 5f));
+                        return 0;
+                }
+                return Stop;
+            }
+        }
+
+        /// <summary>WatchFight_MoveToNewLoc extends KWAIController.StateMoving (its goal/move functions and code, as
+        /// StateRouting does), with its own BeginState/EndState/Timer/Trigger.</summary>
+        public partial class WatchFight_MoveToNewLoc
+        {
+            public override void SetGoalTarget(KWAIController self, Actor inGoalTarget) => self.Mv_SetGoalTarget(inGoalTarget);
+            public override void SetGoalPoint(KWAIController self, Vector inGoalPoint) => self.Mv_SetGoalPoint(inGoalPoint);
+            public override bool ReachedDestination(KWAIController self, Vector point) => self.Mv_ReachedDestination(point);
+            public override void DecideGoalTarget(KWAIController self) { }
+            public override void DecideMoveTarget(KWAIController self) => self.Mv_DecideMoveTarget(self.StateMoving_MoveStraightToGoalIfReachable());
+            public override void MoveTargetReached(KWAIController self) => self.Mv_MoveTargetReached();
+            public override void GoalReached(KWAIController self) => self.Mv_GoalReached();
+            public override void RestartSearchToGoal(KWAIController self, bool bOnlySearch) => self.Mv_RestartSearchToGoal(bOnlySearch);
+            public override void RestartSearchToGoalDelay(KWAIController self) => self.Mv_RestartSearchToGoalDelay();
+            public override void StartMoving(KWAIController self) => self.Mv_StartMoving();
+            public override void StopMoving(KWAIController self) => self.Mv_StopMoving();
+            public override void MoveToFailed(KWAIController self) => self.Mv_MoveToFailed();
+            public override void NotifyOnEvent(KWAIController self, Name EventName) => self.Mv_NotifyOnEvent(EventName);
+            static readonly string[] movingLabels = { "Begin", "Move", "stopAction" };
+            public override string[] Labels => movingLabels;
+            public override int Code(Actor a, int pc) => MovingCode((KWAIController)a, pc);
+
+            public override void BeginState(Actor actor) => ((ImpController)actor).SetTimer(3f, false);
+
+            public override void EndState(Actor actor)
+            {
+                var self = (ImpController)actor;
+                if (self.Imp != null) self.Imp.Acceleration = Vector.Zero;
+                self.SetTimer(0f, false);
+            }
+
+            public override void Timer(Actor actor) => ((ImpController)actor).GotoState("WatchFight_Taunt");
+
+            public override void Trigger(Actor actor, Actor other, Pawn instigator) =>
+                ((ImpController)actor).HandleWatchFightTrigger(other, instigator);
         }
 
         public partial class CrackerHitMe

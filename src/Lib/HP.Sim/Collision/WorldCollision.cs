@@ -46,9 +46,29 @@ namespace HP.Sim
         /// ULevel::MultiLineCheck (Engine.dll!0xac300). Level BSP first; actor checks along the (possibly shortened)
         /// line; all hits sorted by Time (stable sort; the original uses appQsort, so equal times may order differently).
         /// </summary>
-        public List<CheckResult> MultiLineCheck(Vector end, Vector start, Vector extent, bool bCheckActors, LevelInfo level, uint extraNodeFlags = 0)
+        public List<CheckResult> MultiLineCheck(Vector end, Vector start, Vector extent, bool bCheckActors, LevelInfo level, uint extraNodeFlags = 0) =>
+            MultiLineCheck(new List<CheckResult>(), end, start, extent, bCheckActors, level, extraNodeFlags);
+
+        // PERF round 2 (not the original; docs/milestones/PERF.md): the result lists of the engine's own checks
+        // (SingleLineCheck, MoveActor, SinglePointCheck) come from a per-world pool and go back when the caller is done:
+        // Grandstaircase_hub made ~76 KB of CheckResult arrays per tick (a GC hitch source in IL2CPP). Re-entrant: a
+        // MoveActor inside a Touch/Bump of another rents its own list. Public MultiLineCheck/MultiPointCheck callers
+        // (iterators, BaseCam) still get lists of their own.
+        readonly Stack<List<CheckResult>> _checkLists = new Stack<List<CheckResult>>();
+
+        List<CheckResult> RentChecks() => _checkLists.Count > 0 ? _checkLists.Pop() : new List<CheckResult>(16);
+
+        void ReturnChecks(List<CheckResult> l)
         {
-            var hits = new List<CheckResult>();
+            if (l == null) return;
+            l.Clear();
+            if (_checkLists.Count < 64) _checkLists.Push(l);
+        }
+
+        /// <summary><see cref="MultiLineCheck(Vector, Vector, Vector, bool, LevelInfo, uint)"/> into <paramref name="hits"/> (cleared first).</summary>
+        List<CheckResult> MultiLineCheck(List<CheckResult> hits, Vector end, Vector start, Vector extent, bool bCheckActors, LevelInfo level, uint extraNodeFlags)
+        {
+            hits.Clear();
             float timeScale = 1f;
             bool onlyMovers = false;
 
@@ -75,6 +95,7 @@ namespace HP.Sim
             {
                 // Broad-phase constants of this line, computed once (H2.1 perf; the per-actor test is unchanged).
                 var seg = new LineSeg(start, end, extent);
+                if (VerifyBrushBox) { _verifyExtent = extent; _verifyFlags = extraNodeFlags; }
                 var cols = Colliders();
                 // L1 (not the original, performance): the collider grid narrows the list to the colliders this line may
                 // reach (ColliderGrid.cs); visited in list order with the same per-actor tests. −1: scan them all.
@@ -124,12 +145,17 @@ namespace HP.Sim
         readonly struct LineSeg
         {
             public readonly double SX, SY, SZ, DX, DY, DZ, Len2, ExtRad;
+            /// <summary>The swept box's world AABB (segment AABB grown by the extent; PERF round 2 brush box test).</summary>
+            public readonly double MinX, MinY, MinZ, MaxX, MaxY, MaxZ;
             public LineSeg(Vector start, Vector end, Vector extent)
             {
                 SX = start.X; SY = start.Y; SZ = start.Z;
                 DX = (double)end.X - start.X; DY = (double)end.Y - start.Y; DZ = (double)end.Z - start.Z;
                 Len2 = DX * DX + DY * DY + DZ * DZ;
                 ExtRad = Math.Sqrt((double)extent.X * extent.X + (double)extent.Y * extent.Y + (double)extent.Z * extent.Z);
+                MinX = Math.Min((double)start.X, end.X) - extent.X; MaxX = Math.Max((double)start.X, end.X) + extent.X;
+                MinY = Math.Min((double)start.Y, end.Y) - extent.Y; MaxY = Math.Max((double)start.Y, end.Y) + extent.Y;
+                MinZ = Math.Min((double)start.Z, end.Z) - extent.Z; MaxZ = Math.Max((double)start.Z, end.Z) + extent.Z;
             }
         }
 
@@ -138,7 +164,102 @@ namespace HP.Sim
         bool LineMayHit(Actor a, in LineSeg l)
         {
             if (!BoundSphere(a, out double cx, out double cy, out double cz, out double r2)) return true;
-            return SegmentNear(in l, cx, cy, cz, Math.Sqrt(r2) + l.ExtRad + 2.0);
+            if (!SegmentNear(in l, cx, cy, cz, Math.Sqrt(r2) + l.ExtRad + 2.0)) return false;
+            if (a.BrushModel != null && BrushBoxBroadPhase && !BrushBoxMayHit(a, in l))
+            {
+                if (!VerifyBrushBox) return false;
+                // Test mode: the skipped check is run anyway; a hit there is a broad-phase miss (must stay 0).
+                var r = CheckResult.NoHit;
+                if (!ActorLineCheck(a, ref r, new Vector((float)(l.SX + l.DX), (float)(l.SY + l.DY), (float)(l.SZ + l.DZ)), new Vector((float)l.SX, (float)l.SY, (float)l.SZ),
+                                    _verifyExtent, _verifyFlags)) BrushBoxMisses++;
+                else BrushBoxSkips++;
+                return true;
+            }
+            return true;
+        }
+
+        // ------------------------------------------------------------------------------------------------
+        // PERF round 2 (docs/milestones/PERF.md; not the original, performance — FCollisionHash did this job): movers'
+        // brush line checks were 1,740 of Grandstaircase_hub's ~3,000 primitive checks per tick (0.85 of a 2.9 ms tick;
+        // the moving staircases' bounding spheres are huge, so the sphere test above rarely rejects them) and hit ~0.
+        // A check of an unscaled brush is now also skipped when the swept box's AABB misses the box that bounds every hit
+        // such a check can produce, through ToWorld, +2 uu (BrushHullBounds: for an extent check the brush's leaf hulls
+        // pushed out by the extent, for a zero-extent check the cells of the leaves that can be solid). Not
+        // GetCollisionBoundingBox (perf2): movers' hulls are clipped by no bounding box and reach past it — that changed
+        // the H213 corridor/forest/story and Hp3 Ch1 runs. Scaled or sheared brushes and models with an open hull or cell
+        // are always checked; the grid files brushes under their spheres as before. Exact with respect to the hits:
+        // <see cref="VerifyBrushBox"/> runs every skipped check and counts the ones that hit (tests: 0).
+
+        /// <summary>Use the brush box test (tests compare with it off).</summary>
+        public static bool BrushBoxBroadPhase = true;
+        /// <summary>Tests: run the checks the brush box test skipped and count those that hit (<see cref="BrushBoxMisses"/>).</summary>
+        [ThreadStatic] public static bool VerifyBrushBox;
+        [ThreadStatic] public static long BrushBoxMisses, BrushBoxSkips;
+        [ThreadStatic] static Vector _verifyExtent;
+        [ThreadStatic] static uint _verifyFlags;
+
+        sealed class BrushBox
+        {
+            public BspModel Model;
+            public double Reach;
+            public Vector Location, PrePivot;
+            public Rotator Rotation;
+            public double MinX, MinY, MinZ, MaxX, MaxY, MaxZ;
+            public bool Valid;
+        }
+
+        /// <summary>Per brush, its boxes by reach (a handful of distinct extents per level).</summary>
+        readonly Dictionary<Actor, List<BrushBox>> _brushBoxes = new Dictionary<Actor, List<BrushBox>>(RefEq.Instance);
+        /// <summary>Local hit bounds per (model, reach); null = unbounded.</summary>
+        readonly Dictionary<(BspModel, double), double[]> _hullBounds = new Dictionary<(BspModel, double), double[]>();
+
+        bool BrushBoxMayHit(Actor a, in LineSeg l)
+        {
+            var c = BrushBoxOf(a, l.ExtRad);
+            if (c == null) return true;
+            return l.MinX <= c.MaxX && c.MinX <= l.MaxX && l.MinY <= c.MaxY && c.MinY <= l.MaxY && l.MinZ <= c.MaxZ && c.MinZ <= l.MaxZ;
+        }
+
+        static bool IsUnit(in FScale s) => s.Scale.X == 1f && s.Scale.Y == 1f && s.Scale.Z == 1f && (s.SheerAxis == 0 || s.SheerRate == 0f);
+
+        /// <summary>The world box (+2 uu) bounding every hit of an extent check of half diagonal up to
+        /// <paramref name="extRad"/> against this brush (cached until it moves); null: none (always check).</summary>
+        BrushBox BrushBoxOf(Actor a, double extRad)
+        {
+            if (!(a is Brush br) || !(a.BrushModel is BspModel bm) || !IsUnit(br.MainScale) || !IsUnit(br.PostScale)) return null;
+            // Reach 0: zero-extent checks (solid leaf cells); else the extent's half diagonal rounded up (pushed hulls).
+            double reach = extRad == 0 ? 0 : Math.Ceiling((extRad + 1.0) / 8.0) * 8.0;
+            if (!_brushBoxes.TryGetValue(a, out var list)) _brushBoxes[a] = list = new List<BrushBox>(2);
+            BrushBox c = null;
+            foreach (var e in list) if (e.Reach == reach) { c = e; break; }
+            if (c == null) list.Add(c = new BrushBox { Reach = reach });
+            if (c.Model != bm || c.Location != a.Location || c.Rotation != a.Rotation || c.PrePivot != a.PrePivot)
+            {
+                c.Model = bm; c.Location = a.Location; c.Rotation = a.Rotation; c.PrePivot = a.PrePivot;
+                c.Valid = false;
+                if (!_hullBounds.TryGetValue((bm, reach), out var lb))
+                {
+                    BrushHullBounds.Vector3d lmn, lmx;
+                    bool bounded = reach == 0 ? BrushHullBounds.TryLocalSolidBox(bm, out lmn, out lmx) : BrushHullBounds.TryLocalBox(bm, reach, out lmn, out lmx);
+                    lb = bounded ? new[] { lmn.X, lmn.Y, lmn.Z, lmx.X, lmx.Y, lmx.Z } : null;
+                    _hullBounds[(bm, reach)] = lb;
+                }
+                if (lb != null)
+                {
+                    var xf = br.ToWorld();
+                    double mnx = double.MaxValue, mny = double.MaxValue, mnz = double.MaxValue, mxx = double.MinValue, mxy = double.MinValue, mxz = double.MinValue;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var p = CoordsOps.TransformPointBy(new Vector((float)((i & 1) == 0 ? lb[0] : lb[3]), (float)((i & 2) == 0 ? lb[1] : lb[4]), (float)((i & 4) == 0 ? lb[2] : lb[5])), xf);
+                        mnx = Math.Min(mnx, p.X); mny = Math.Min(mny, p.Y); mnz = Math.Min(mnz, p.Z);
+                        mxx = Math.Max(mxx, p.X); mxy = Math.Max(mxy, p.Y); mxz = Math.Max(mxz, p.Z);
+                    }
+                    const double M = 2.0;
+                    c.MinX = mnx - M; c.MinY = mny - M; c.MinZ = mnz - M; c.MaxX = mxx + M; c.MaxY = mxy + M; c.MaxZ = mxz + M;
+                    c.Valid = !(double.IsNaN(c.MinX) || double.IsNaN(c.MaxX) || double.IsNaN(c.MinY) || double.IsNaN(c.MaxY) || double.IsNaN(c.MinZ) || double.IsNaN(c.MaxZ));
+                }
+            }
+            return c.Valid ? c : null;
         }
 
         /// <summary>The line comes within <paramref name="rad"/> of the point (closest point of the segment).</summary>
@@ -499,26 +620,30 @@ namespace HP.Sim
         public bool SingleLineCheck(out CheckResult hit, Actor source, Vector end, Vector start, uint traceFlags, Vector extent, uint extraNodeFlags = 0)
         {
             var level = (traceFlags & TraceFlags.Level) != 0 ? Level : null;
-            var list = MultiLineCheck(end, start, extent, (traceFlags & 0x17) != 0, level, extraNodeFlags);
-            foreach (var h in list)
+            var list = MultiLineCheck(RentChecks(), end, start, extent, (traceFlags & 0x17) != 0, level, extraNodeFlags);
+            try
             {
-                bool skip = false;
-                // H3.3: at most 64 owners up (UE2 ownership can loop, e.g. a pawn and its fly-to delegate; the original
-                // tests IsOwnedBy, which ends on the cycle start — for acyclic chains this is the same walk).
-                int hops = 0;
-                for (var p = source; p != null && hops < 64; p = p.Owner, hops++) if (p == h.Actor) { skip = true; break; }
-                if (skip) continue;
-                var a = h.Actor;
-                if (source != null && Actor.CoopNoCollision(source, a)) continue;   // co-op (not the original)
-                bool accept;
-                if (a is LevelInfo) accept = (traceFlags & TraceFlags.Level) != 0;
-                else if (a is Mover) accept = (traceFlags & TraceFlags.Movers) != 0;
-                else if (IsUE2 && a.bWorldGeometry) accept = (traceFlags & TraceFlags.Level) != 0;   // H3.1b: level geometry
-                else if (a is ZoneInfo) accept = (traceFlags & TraceFlags.ZoneChanging) != 0;
-                else if (source != null && source.IsBlockedBy(a)) accept = (traceFlags & TraceFlags.Pawns) != 0;
-                else accept = (traceFlags & TraceFlags.Others) != 0;
-                if (accept) { hit = h; return false; }
+                foreach (var h in list)
+                {
+                    bool skip = false;
+                    // H3.3: at most 64 owners up (UE2 ownership can loop, e.g. a pawn and its fly-to delegate; the original
+                    // tests IsOwnedBy, which ends on the cycle start — for acyclic chains this is the same walk).
+                    int hops = 0;
+                    for (var p = source; p != null && hops < 64; p = p.Owner, hops++) if (p == h.Actor) { skip = true; break; }
+                    if (skip) continue;
+                    var a = h.Actor;
+                    if (source != null && Actor.CoopNoCollision(source, a)) continue;   // co-op (not the original)
+                    bool accept;
+                    if (a is LevelInfo) accept = (traceFlags & TraceFlags.Level) != 0;
+                    else if (a is Mover) accept = (traceFlags & TraceFlags.Movers) != 0;
+                    else if (IsUE2 && a.bWorldGeometry) accept = (traceFlags & TraceFlags.Level) != 0;   // H3.1b: level geometry
+                    else if (a is ZoneInfo) accept = (traceFlags & TraceFlags.ZoneChanging) != 0;
+                    else if (source != null && source.IsBlockedBy(a)) accept = (traceFlags & TraceFlags.Pawns) != 0;
+                    else accept = (traceFlags & TraceFlags.Others) != 0;
+                    if (accept) { hit = h; return false; }
+                }
             }
+            finally { ReturnChecks(list); }
             hit = CheckResult.NoHit;
             hit.Actor = null;
             return true;
@@ -527,9 +652,9 @@ namespace HP.Sim
         /// <summary>ULevel::SinglePointCheck (Engine.dll!0xaba50): nearest of all point hits; true when free.</summary>
         public bool SinglePointCheck(out CheckResult hit, Vector location, Vector extent, uint extraNodeFlags, LevelInfo level, bool bActors)
         {
-            var list = MultiPointCheck(location, extent, extraNodeFlags, level, bActors);
+            var list = MultiPointCheck(RentChecks(), location, extent, extraNodeFlags, level, bActors);
             hit = CheckResult.NoHit;
-            if (list.Count == 0) return true;
+            if (list.Count == 0) { ReturnChecks(list); return true; }
             hit = list[0];
             for (int i = 1; i < list.Count; i++)
             {
@@ -538,13 +663,17 @@ namespace HP.Sim
                 float b = (hit.Location.X - location.X) * (hit.Location.X - location.X) + (hit.Location.Y - location.Y) * (hit.Location.Y - location.Y) + (hit.Location.Z - location.Z) * (hit.Location.Z - location.Z);
                 if (a < b) hit = c;
             }
+            ReturnChecks(list);
             return false;
         }
 
         /// <summary>ULevel::MultiPointCheck: level BSP and actor primitives containing the box.</summary>
-        public List<CheckResult> MultiPointCheck(Vector location, Vector extent, uint extraNodeFlags, LevelInfo level, bool bActors)
+        public List<CheckResult> MultiPointCheck(Vector location, Vector extent, uint extraNodeFlags, LevelInfo level, bool bActors) =>
+            MultiPointCheck(new List<CheckResult>(), location, extent, extraNodeFlags, level, bActors);
+
+        List<CheckResult> MultiPointCheck(List<CheckResult> list, Vector location, Vector extent, uint extraNodeFlags, LevelInfo level, bool bActors)
         {
-            var list = new List<CheckResult>();
+            list.Clear();
             if (level != null && Model != null)
             {
                 var r = CheckResult.NoHit;
@@ -585,6 +714,13 @@ namespace HP.Sim
         /// </summary>
         public bool MoveActor(Actor a, Vector Delta, Rotator NewRotation, out CheckResult Hit, bool bTest = false, bool bIgnorePawns = false, bool bIgnoreBases = false, bool bNoFail = false)
         {
+            List<CheckResult> firstHit = null;   // PERF round 2: pooled, returned when the move is done
+            try { return MoveActor(a, Delta, NewRotation, out Hit, bTest, bIgnorePawns, bIgnoreBases, bNoFail, ref firstHit); }
+            finally { ReturnChecks(firstHit); }
+        }
+
+        bool MoveActor(Actor a, Vector Delta, Rotator NewRotation, out CheckResult Hit, bool bTest, bool bIgnorePawns, bool bIgnoreBases, bool bNoFail, ref List<CheckResult> firstHit)
+        {
             Hit = CheckResult.NoHit;
             if (a.bStatic || !a.bMovable) return false;
             if (Math.Abs(Delta.X) < 0.0001f && Math.Abs(Delta.Y) < 0.0001f && Math.Abs(Delta.Z) < 0.0001f)
@@ -608,7 +744,6 @@ namespace HP.Sim
             float testAdjust = a.IsMovingBrush() ? 0f : 2f;
             var testDelta = new Vector(deltaDir.X * testAdjust + Delta.X, Delta.Y + deltaDir.Y * testAdjust, Delta.Z + deltaDir.Z * testAdjust);
             bool maybeTouched = false;
-            List<CheckResult> firstHit = null;
 
             if ((a.bCollideActors || a.bCollideWorld) && (Delta.X != 0f || Delta.Y != 0f || Delta.Z != 0f))
             {
@@ -624,8 +759,8 @@ namespace HP.Sim
                 // actor that is not an encroacher (AActor::IsEncroacher); a mover is judged by CheckEncroachment alone —
                 // HP3's sliding doors went through the pawn beside them instead of stopping on it (DracoDoor, H3.11).
                 firstHit = (a is Mover mv && (byte)mv.MoverEncroachType > 3) || (IsUE2 && a.IsEncroacherUe2())
-                    ? new List<CheckResult>()
-                    : MultiLineCheck(end, center, ext, a.bCollideActors, a.bCollideWorld ? Level : null, 0);
+                    ? RentChecks()
+                    : MultiLineCheck(RentChecks(), end, center, ext, a.bCollideActors, a.bCollideWorld ? Level : null, 0);
                 if (a.bCollideWorld || a.bBlockActors || a.bBlockPlayers)
                 {
                     foreach (var test in firstHit)

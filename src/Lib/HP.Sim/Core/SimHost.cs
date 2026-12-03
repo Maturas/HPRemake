@@ -251,8 +251,39 @@ namespace HP.Sim
 
         public PlayerPawn PawnOf(int slot)
         {
+            if (_pawnCacheDepth > 0 && slot >= 0 && slot < MaxPlayers) return _pawnCache[slot];
             foreach (var a in World.Actors) if (a is PlayerPawn p && !p.bDeleteMe && p.PlayerIndex == slot) return p;
             return null;
+        }
+
+        // PERF round 2 (perf3; not the original, presentation only): the host's presentation capture and HUD asked
+        // PawnOf/ControllerOf ~20 times per frame, each a scan of every actor (Grandstaircase_hub: 3,759; 0.6 ms per
+        // snapshot). Between BeginPawnCache and EndPawnCache — read-only presentation work, nothing changes the world —
+        // the first match per slot of one scan is returned: the same pawns the scans would find.
+        readonly PlayerPawn[] _pawnCache = new PlayerPawn[MaxPlayers];
+        readonly PlayerController[] _controllerCache = new PlayerController[MaxPlayers];
+        int _pawnCacheDepth;
+
+        /// <summary>Starts a read-only stretch in which <see cref="PawnOf"/> and <see cref="ControllerOf"/> answer from one scan
+        /// (nestable; every call must be paired with <see cref="EndPawnCache"/>). The world must not change meanwhile.</summary>
+        public void BeginPawnCache()
+        {
+            if (_pawnCacheDepth++ > 0) return;
+            Array.Clear(_pawnCache, 0, MaxPlayers);
+            Array.Clear(_controllerCache, 0, MaxPlayers);
+            bool ue2 = World.IsUE2;
+            foreach (var a in World.Actors)
+            {
+                if (a is PlayerPawn p && !p.bDeleteMe && p.PlayerIndex >= 0 && p.PlayerIndex < MaxPlayers && _pawnCache[p.PlayerIndex] == null)
+                    _pawnCache[p.PlayerIndex] = p;
+                else if (ue2 && a is PlayerController c && !c.bDeleteMe && c.PlayerIndex >= 0 && c.PlayerIndex < MaxPlayers && _controllerCache[c.PlayerIndex] == null)
+                    _controllerCache[c.PlayerIndex] = c;
+            }
+        }
+
+        public void EndPawnCache()
+        {
+            if (_pawnCacheDepth > 0 && --_pawnCacheDepth == 0) { Array.Clear(_pawnCache, 0, MaxPlayers); Array.Clear(_controllerCache, 0, MaxPlayers); }
         }
 
         public bool HasPlayer(int slot) => PawnOf(slot) != null || ControllerOf(slot) != null;
@@ -261,6 +292,7 @@ namespace HP.Sim
         public PlayerController ControllerOf(int slot)
         {
             if (!World.IsUE2) return null;
+            if (_pawnCacheDepth > 0 && slot >= 0 && slot < MaxPlayers) return _controllerCache[slot];
             foreach (var a in World.Actors) if (a is PlayerController c && !c.bDeleteMe && c.PlayerIndex == slot) return c;
             return null;
         }
@@ -442,35 +474,42 @@ namespace HP.Sim
             foreach (var a in World.Actors)
             {
                 if (a == null || a.bDeleteMe) continue;
-                var p = a as PlayerPawn;
-                var pw = a as Pawn;
-                into.Add(new ActorView
-                {
-                    Id = a.ActorId,
-                    PlayerSlot = p != null ? p.PlayerIndex : -1,
-                    ClassName = a.ClassName,
-                    Location = a.Location,
-                    Rotation = a.Rotation,
-                    ViewRotation = pw != null ? pw.ViewRotation : a.Rotation,
-                    Velocity = a.Velocity,
-                    CollisionRadius = a.CollisionRadius,
-                    CollisionHeight = a.CollisionHeight,
-                    Physics = a.Physics,
-                    AnimSequence = a.AnimSequence.IsNone ? null : a.AnimSequence.Text,
-                    AnimFrame = a.AnimFrame,
-                    AnimRate = a.AnimRate,
-                    AnimMove = a.bAnimMove,
-                    Hidden = a.bHidden,
-                    TeleportCount = a.TeleportCount,
-                    AmbientSound = a.AmbientSound.Path,
-                    SoundRadius = a.SoundRadius,
-                    SoundVolume = a.SoundVolume,
-                    SoundPitch = a.SoundPitch,
-                    PrePivot = a.PrePivot,
-                    MeshOffsetZ = a.MeshAlignOffsetZ(),
-                    DrawScale = a.DrawScale,
-                });
+                into.Add(ViewOf(a));
             }
+        }
+
+        /// <summary>The view of one live actor (<see cref="ReadActors"/>; PERF round 2: callers that skip most actors build
+        /// only the views they keep).</summary>
+        public static ActorView ViewOf(Actor a)
+        {
+            var p = a as PlayerPawn;
+            var pw = a as Pawn;
+            return new ActorView
+            {
+                Id = a.ActorId,
+                PlayerSlot = p != null ? p.PlayerIndex : -1,
+                ClassName = a.ClassName,
+                Location = a.Location,
+                Rotation = a.Rotation,
+                ViewRotation = pw != null ? pw.ViewRotation : a.Rotation,
+                Velocity = a.Velocity,
+                CollisionRadius = a.CollisionRadius,
+                CollisionHeight = a.CollisionHeight,
+                Physics = a.Physics,
+                AnimSequence = a.AnimSequence.IsNone ? null : a.AnimSequence.Text,
+                AnimFrame = a.AnimFrame,
+                AnimRate = a.AnimRate,
+                AnimMove = a.bAnimMove,
+                Hidden = a.bHidden,
+                TeleportCount = a.TeleportCount,
+                AmbientSound = a.AmbientSound.Path,
+                SoundRadius = a.SoundRadius,
+                SoundVolume = a.SoundVolume,
+                SoundPitch = a.SoundPitch,
+                PrePivot = a.PrePivot,
+                MeshOffsetZ = a.MeshAlignOffsetZ(),
+                DrawScale = a.DrawScale,
+            };
         }
 
         public byte[] Snapshot() => HP.Sim.Snapshot.Save(World);

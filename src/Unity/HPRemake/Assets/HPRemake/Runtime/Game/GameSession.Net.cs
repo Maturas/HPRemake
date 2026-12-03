@@ -130,15 +130,29 @@ namespace HPRemake.Game
         {
             int nt = NetTick;
             // PERF (backlog1): the actor section is written into a reused writer and copied once, into the joined blob.
+            long t0 = PerfDetail.Now();
             _actorWriter.Clear();
             ActorStateCodec.Encode(nt, Runner.CurrentStates, _actorWriter);
+            PerfDetail.Add(PerfDetail.BcActors, t0);
+            t0 = PerfDetail.Now();
             CapturePresentation(_hostFrame);
+            long tc = PerfDetail.Now();
             var pres = PresentationCodec.Encode(_hostFrame);
-            var blob = SnapshotSections.Join(_actorWriter.Buffer, _actorWriter.Length, pres);
-            LastBroadcastBytes = blob.Length;
+            PerfDetail.Add(PerfDetail.CapEncode, tc);
+            PerfDetail.Add(PerfDetail.BcPres, t0);
+            t0 = PerfDetail.Now();
+            // PERF round 2: the joined snapshot refills the buffer the snapshot history drops for this tick (no ~250 KB
+            // allocation per frame); the buffer may be longer than the snapshot (readers go by its section header).
+            var blob = Net.TakeHostSnapshotBuffer(nt);
+            LastBroadcastBytes = SnapshotSections.JoinInto(ref blob, _actorWriter.Buffer, _actorWriter.Length, pres);
+            PerfDetail.Add(PerfDetail.BcJoin, t0);
+            t0 = PerfDetail.Now();
             UpdateHostPredictionFlag();
             Net.BroadcastSnapshot(nt, blob, _epoch);
+            PerfDetail.Add(PerfDetail.BcNet, t0);
+            t0 = PerfDetail.Now();
             BroadcastPredictionSets(nt);
+            PerfDetail.Add(PerfDetail.BcPred, t0);
         }
 
         readonly List<string> _lightNames = new List<string>();
@@ -146,6 +160,17 @@ namespace HPRemake.Game
         /// <summary>The presentation state of the current tick (read-only queries of the simulation).</summary>
         public void CapturePresentation(PresentationFrame f)
         {
+            // PERF round 2 (perf3, presentation only): the capture only reads the world; the slot queries below share one
+            // scan for the players' pawns (SimHost.BeginPawnCache) instead of ~20 scans of every actor.
+            var pawnHost = HPSim?.Host ?? Hp2Sim?.Host ?? Hp3Sim?.Host;
+            pawnHost?.BeginPawnCache();
+            try { CapturePresentationNow(f); }
+            finally { pawnHost?.EndPawnCache(); }
+        }
+
+        void CapturePresentationNow(PresentationFrame f)
+        {
+            long tc = PerfDetail.Now();
             f.Clear();
             var ps = Sim as IPresentationSource;
             var hp = Sim as HPSimulation;
@@ -165,6 +190,8 @@ namespace HPRemake.Game
                 sp.WaitingForParty = WaitingForParty(s);
                 f.Slots[s] = sp;
             }
+            PerfDetail.Add(PerfDetail.CapSlots, tc);
+            tc = PerfDetail.Now();
             ps?.ReadAmbientSounds(f.Ambient);
             if (hp != null && Level != null)
             {
@@ -176,11 +203,15 @@ namespace HPRemake.Game
                     if (b >= 0) f.Lights.Add((n, (byte)b));
                 }
             }
+            PerfDetail.Add(PerfDetail.CapAmbient, tc);
+            tc = PerfDetail.Now();
             if (Sim is IFxFeed fx)
             {
                 fx.ReadParticleSystems(f.Particles);
                 fx.ReadShadows(f.Shadows);
             }
+            PerfDetail.Add(PerfDetail.CapParticles, tc);
+            tc = PerfDetail.Now();
             if (Hud != null)
                 foreach (int slot in RemoteSlots())
                 {
@@ -188,6 +219,7 @@ namespace HPRemake.Game
                     f.Hud[slot] = Hud.FrameOf(slot);
                     f.FollowHud[slot] = Hud.FollowFrameOf(slot);
                 }
+            PerfDetail.Add(PerfDetail.CapHud, tc);
         }
 
         // ================================================================================================ client

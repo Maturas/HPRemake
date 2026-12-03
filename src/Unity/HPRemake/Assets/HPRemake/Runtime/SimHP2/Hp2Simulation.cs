@@ -38,7 +38,6 @@ namespace HPRemake.Simulation
         public GameData Game { get; }
 
         readonly DeviceInput[] _inputs = new DeviceInput[SimHost.MaxPlayers];
-        readonly List<SimActorView> _views = new List<SimActorView>();
         readonly List<SimEvent> _events = new List<SimEvent>();
         readonly HashSet<int> _cameraIds = new HashSet<int>();
         readonly Stopwatch _sw = new Stopwatch();
@@ -252,16 +251,12 @@ namespace HPRemake.Simulation
 
         public void ReadActors(List<SimActorState> into)
         {
-            _views.Clear();
-            Host.ReadActors(_views);
-            int vi = 0, read = 0;
+            int read = 0;
             var actors = World.Actors;
-            for (int i = 0; i < actors.Count && vi < _views.Count; i++)
+            for (int i = 0; i < actors.Count; i++)
             {
                 var a = actors[i];
                 if (a == null || a.bDeleteMe) continue;
-                var v = _views[vi++];
-                if (v.Id != a.ActorId) throw new InvalidOperationException("SimHost.ReadActors order changed; Hp2Simulation must follow");
                 // FB1119 L72 (the Lumos gargoyle did not play its animation): static actors never move, but a static mesh
                 // still animates (hgame.gargoyle is bStatic: Lumos plays change2green, then the Green/Red loops) — presented
                 // like HP3's (Hp3Simulation), other static actors (brushes, lights, navigation) stay with the level builder.
@@ -271,7 +266,9 @@ namespace HPRemake.Simulation
                 // (Engine.Inventory.BecomeItem: bHidden, bOnlyOwnerSee), which the port's TravelPostAccept reduces to
                 // "Weapon = wand"; the wand's bHidden stays the hand wand's visibility switch (cut scenes hide it).
                 if (a is HP.Game.HP2.Engine.Inventory && a.Owner is Pawn holder && holder.Weapon == a) continue;
-                var s = HPSimulation.ToState(v);
+                // PERF round 2: the view is built for the kept actors only (before: for all ~3,800 of Grandstaircase_hub,
+                // static ones included, then skipped); the same values (SimHost.ViewOf).
+                var s = HPSimulation.ToState(SimHost.ViewOf(a));
                 s.Name = a.ObjectName.IsNone ? null : a.ObjectName.Text;
                 s.Mesh = a.Mesh.Path;
                 s.DrawType = (byte)a.DrawType;

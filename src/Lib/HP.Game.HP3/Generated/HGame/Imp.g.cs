@@ -106,20 +106,12 @@ namespace HP.Game.HP3.HGame
         public void PlayerTick() => ((ImpState)StateNode).PlayerTick(this);
         /// <summary>HGame.Imp.OnGoActive</summary>
         public virtual void OnGoActive() { global::HP.Game.HP3.Unported.Call("HGame.Imp.OnGoActive"); }
-        /// <summary>HGame.Imp.PlayStartupSound</summary>
-        public virtual void PlayStartupSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayStartupSound"); }
-        /// <summary>HGame.Imp.PlayTauntSound</summary>
-        public virtual void PlayTauntSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayTauntSound"); }
         /// <summary>HGame.Imp.PlayOuchSound</summary>
         public virtual void PlayOuchSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayOuchSound"); }
         /// <summary>HGame.Imp.PlayDieSound</summary>
         public virtual void PlayDieSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayDieSound"); }
-        /// <summary>HGame.Imp.PlayImpAnim</summary>
-        public virtual int PlayImpAnim(global::HP.Game.HP3.HGame.Imp.eImpAnim ID) { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayImpAnim"); return default; }
         /// <summary>HGame.Imp.IsOnBack</summary>
         public virtual bool IsOnBack() { global::HP.Game.HP3.Unported.Call("HGame.Imp.IsOnBack"); return default; }
-        /// <summary>HGame.Imp.IsSafeDir</summary>
-        public virtual bool IsSafeDir(global::HP.Sim.Vector DestLoc) { global::HP.Game.HP3.Unported.Call("HGame.Imp.IsSafeDir"); return default; }
         /// <summary>HGame.Imp.CheckForLastImp</summary>
         public virtual void CheckForLastImp() { global::HP.Game.HP3.Unported.Call("HGame.Imp.CheckForLastImp"); }
         /// <summary>(probe PlayerTick): declared in states only, empty global body</summary>

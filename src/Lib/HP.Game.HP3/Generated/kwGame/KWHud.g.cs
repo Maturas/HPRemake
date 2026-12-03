@@ -87,10 +87,6 @@ namespace HP.Game.HP3.kwGame
         public virtual float GetScaleX(global::HP.Game.HP3.Engine.Canvas C) { global::HP.Game.HP3.Unported.Call("kwGame.KWHud.GetScaleX"); return default; }
         /// <summary>kwGame.KWHud.GetScaleY</summary>
         public virtual float GetScaleY(global::HP.Game.HP3.Engine.Canvas C) { global::HP.Game.HP3.Unported.Call("kwGame.KWHud.GetScaleY"); return default; }
-        /// <summary>kwGame.KWHud.SetHudTimer</summary>
-        public virtual void SetHudTimer(global::HP.Sim.Engine.Actor aOther, float NewTimerRate, bool bLoop) { global::HP.Game.HP3.Unported.Call("kwGame.KWHud.SetHudTimer"); }
-        /// <summary>kwGame.KWHud.ClearHudTimer</summary>
-        public virtual void ClearHudTimer() { global::HP.Game.HP3.Unported.Call("kwGame.KWHud.ClearHudTimer"); }
         /// <summary>kwGame.KWHud.GetHudTextFont</summary>
         public virtual global::HP.Sim.ObjRef GetHudTextFont(global::HP.Game.HP3.Engine.Canvas Canvas) { global::HP.Game.HP3.Unported.Call("kwGame.KWHud.GetHudTextFont"); return default; }
         /// <summary>kwGame.KWHud.GetSmallHudTextFont</summary>

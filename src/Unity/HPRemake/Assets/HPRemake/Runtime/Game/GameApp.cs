@@ -1333,6 +1333,7 @@ namespace HPRemake.Game
               .Append("held=").Append(Session.Net.SnapshotsHeldBack).Append(',')
               .Append("cost=").Append(Session.Role == NetRole.Client ? "-" : Session.Cost.ToString().Replace(',', ';')).Append(',')
               .Append("frame=").Append(Session.Cost.FrameString().Replace(',', ';')).Append(',')
+              .Append("perf=").Append(Session.Cost.DetailString().Replace(',', ';')).Append(',')   // PERF round 2
               // O2: the network tick of the poses below (host: its current net tick; client: the newest snapshot's), so
               // host and guest lines can be paired across level epochs
               .Append("nt=").Append(Session.Role == NetRole.Client ? (Session.Poses?.CurrentTick ?? 0) : Session.NetTick);

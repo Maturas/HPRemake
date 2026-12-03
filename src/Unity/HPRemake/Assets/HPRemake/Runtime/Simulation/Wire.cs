@@ -26,6 +26,16 @@ namespace HPRemake.Simulation
             Array.Resize(ref _buf, cap);
         }
 
+        /// <summary>
+        /// PERF round 2: makes room for <paramref name="n"/> more bytes at once; the Raw* writers below then skip the
+        /// per-value capacity check (the caller must not write more than it reserved).
+        /// </summary>
+        public void Reserve(int n) => Ensure(n);
+        public void RawU8(byte v) { _buf[_len++] = v; }
+        public void RawU16(ushort v) { var b = _buf; int i = _len; b[i] = (byte)v; b[i + 1] = (byte)(v >> 8); _len = i + 2; }
+        public void RawI32(int v) { var b = _buf; int i = _len; b[i] = (byte)v; b[i + 1] = (byte)(v >> 8); b[i + 2] = (byte)(v >> 16); b[i + 3] = (byte)(v >> 24); _len = i + 4; }
+        public void RawF32(float v) => RawI32(BitConverter.SingleToInt32Bits(v));
+
         public void U8(byte v) { Ensure(1); _buf[_len++] = v; }
         public void Bool(bool v) => U8(v ? (byte)1 : (byte)0);
         public void U16(ushort v) { Ensure(2); _buf[_len++] = (byte)v; _buf[_len++] = (byte)(v >> 8); }

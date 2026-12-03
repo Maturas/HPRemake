@@ -953,16 +953,10 @@ namespace HPRemake.Game
                 {
                     LevelGame = lobby.State.Game == LobbyGame.HP2 ? "hp2pc" : "hp1pc";
                     var all = LobbyLevels(lobby.State.Game);
-                    Row("Level", () => { var cur = all.FirstOrDefault(x => x.map == lobby.State.Map); return cur.map != null ? $"{cur.map} — {cur.name}" : lobby.State.Map; },
-                        d =>
-                        {
-                            int i = Array.FindIndex(all, x => x.map == lobby.State.Map);
-                            string m = all[Cycle.Index(Mathf.Max(0, i), d, all.Length)].map;
-                            HostMap = m;
-                            lobby.SetMap(m);
-                        }).name = "lobby-level";
-                    int waiting = lobby.State.Members.Count(m => !m.IsHost && !m.Ready);
+                    // UI1 owner decision AD4 (2026-12-02): no cycling Level row (40+ maps); the level list button below picks.
                     var curLevel = all.FirstOrDefault(x => x.map == lobby.State.Map);
+                    Text(curLevel.map != null ? $"{curLevel.map} — {curLevel.name}" : lobby.State.Map, null, 15).name = "lobby-level";
+                    int waiting = lobby.State.Members.Count(m => !m.IsHost && !m.Ready);
                     string start = "Start " + (curLevel.name ?? lobby.State.Map);
                     MenuButton(waiting > 0 ? $"{start} ({waiting} machine(s) not ready)" : start, () =>
                     {
