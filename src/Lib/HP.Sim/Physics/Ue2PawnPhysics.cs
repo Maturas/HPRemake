@@ -12,11 +12,19 @@ namespace HP.Sim.Engine
     // +0x648; PhysicsVolume ZoneVelocity +0x474, Gravity +0x480, GroundFriction +0x48c, TerminalVelocity +0x490,
     // FluidFriction +0x4b0, bWaterVolume/bAffectAllActors bits 0x20/0x40 of +0x4cc. Not ported (UE1 stand-ins or none):
     // physSwimming/physFlying/physLadder/physSpider/physRootMotion/Karma, APawn::physicsRotation (Actor's rotation to
-    // DesiredRotation is used), crouching, APawn::CheckForLedges (AI), the ModifyVelocity event.
+    // DesiredRotation is used), crouching, APawn::CheckForLedges (AI).
     public partial class Pawn
     {
         /// <summary>APawn::IsHumanControlled (!0x104709b0): the controller is a PlayerController.</summary>
         [Ue2] public bool IsHumanControlled() => Controller is PlayerController;
+
+        /// <summary>
+        /// Engine.Pawn.ModifyVelocity (event, empty in Pawn): UE2 calls it when the pawn probes it — APawn::calcVelocity
+        /// (!0x10480710) before the speed limit with the velocity it started with, APawn::physFalling (!0x1048a930) after
+        /// each sub-step's NewFallVelocity with the velocity before it. Game classes override (KW: KWPawn.ModifyVelocity,
+        /// HGame.AviforPawn's flight path pull). hp3content4.
+        /// </summary>
+        [Ue2] protected internal virtual void Ue2ModifyVelocity(float DeltaTime, Vector OldVelocity) { }
 
         /// <summary>The ground friction the UE2 walking physics uses: the KW override, else the physics volume's.</summary>
         [Ue2]
@@ -102,6 +110,7 @@ namespace HP.Sim.Engine
         public void Ue2CalcVelocity(Vector AccelDir, float deltaTime, float maxSpeed, float friction, int bFluid, int bBrake, int bBuoyant)
         {
             bool slow = bIsWalking || bIsCrouched;
+            var entryVelocity = Velocity;
             float velSize = Velocity.Size();
             var total = ConstantAcceleration + Acceleration;
             if (Physics == EPhysics.PHYS_Walking) total.Z = 0f;
@@ -158,6 +167,7 @@ namespace HP.Sim.Engine
                 float b = 1f - Buoyancy / Mass;
                 Velocity = new Vector(deltaTime * g.X * b + Velocity.X, deltaTime * g.Y * b + Velocity.Y, deltaTime * g.Z * b + Velocity.Z);
             }
+            Ue2ModifyVelocity(deltaTime, entryVelocity);   // eventModifyVelocity when probed (!0x10480710, before the limit)
             if (slow && WalkingPct * WalkingPct * maxSpeed * maxSpeed < Velocity.SizeSquared())
             {
                 float s = maxSpeed * WalkingPct;
@@ -543,6 +553,7 @@ namespace HP.Sim.Engine
                 var oldVelocity = Velocity;
                 var g = Ue2Gravity;
                 Velocity = NewFallVelocityUe2(Velocity, new Vector(Acceleration.X + g.X + ConstantAcceleration.X, Acceleration.Y + g.Y + ConstantAcceleration.Y, g.Z + Acceleration.Z + ConstantAcceleration.Z), timeTick);
+                Ue2ModifyVelocity(timeTick, oldVelocity);   // eventModifyVelocity when probed (!0x1048a930)
                 if (Controller != null && Controller.bNotifyApex && Velocity.Z <= 0f)
                 {
                     bJustTeleported = true;

@@ -44,25 +44,7 @@ namespace HP.Game.HP3.kwGame
         partial void OnConstructed();
         /// <summary>kwGame.PathMarker.SetupEditorPoints</summary>
         public virtual void SetupEditorPoints() { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.SetupEditorPoints"); }
-        /// <summary>kwGame.PathMarker.DrawDBug</summary>
-        public virtual void DrawDBug(float ColorMod) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.DrawDBug"); }
         /// <summary>kwGame.PathMarker.DrawLines</summary>
         public virtual void DrawLines(global::HP.Game.HP3.Engine.HUD HUD) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.DrawLines"); }
-        /// <summary>kwGame.PathMarker.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.PreBeginPlay"); }
-        /// <summary>kwGame.PathMarker.BeginPlay (overrides HP.Sim)</summary>
-        public override void Global_BeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.BeginPlay"); }
-        /// <summary>kwGame.PathMarker.GetPctOfPathByLocation</summary>
-        public virtual float GetPctOfPathByLocation(global::HP.Sim.Vector queryPoint) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.GetPctOfPathByLocation"); return default; }
-        /// <summary>kwGame.PathMarker.GetPointOnPathFromPct</summary>
-        public virtual global::HP.Sim.Vector GetPointOnPathFromPct(float Pct) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.GetPointOnPathFromPct"); return default; }
-        /// <summary>kwGame.PathMarker.ClosestPointOnPath</summary>
-        public virtual global::HP.Sim.Vector ClosestPointOnPath(global::HP.Sim.Vector queryPoint) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.ClosestPointOnPath"); return default; }
-        /// <summary>kwGame.PathMarker.GetDirByPct</summary>
-        public virtual global::HP.Sim.Vector GetDirByPct(float Pct) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.GetDirByPct"); return default; }
-        /// <summary>kwGame.PathMarker.GetDirByLocation</summary>
-        public virtual global::HP.Sim.Vector GetDirByLocation(global::HP.Sim.Vector queryPoint) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.GetDirByLocation"); return default; }
-        /// <summary>kwGame.PathMarker.NearestPointOnPerimeter</summary>
-        public virtual global::HP.Sim.Vector NearestPointOnPerimeter(global::HP.Sim.Vector queryPoint) { global::HP.Game.HP3.Unported.Call("kwGame.PathMarker.NearestPointOnPerimeter"); return default; }
     }
 }

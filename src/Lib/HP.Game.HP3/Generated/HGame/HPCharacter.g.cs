@@ -175,10 +175,6 @@ namespace HP.Game.HP3.HGame
         public override void ReleasedFire() { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.ReleasedFire"); }
         /// <summary>HGame.HPCharacter.ReleasedAltFire (overrides kwGame.KWPawn.ReleasedAltFire)</summary>
         public override void ReleasedAltFire() { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.ReleasedAltFire"); }
-        /// <summary>HGame.HPCharacter.PreOnTookControlOfCreature</summary>
-        public virtual void PreOnTookControlOfCreature(global::HP.Game.HP3.HGame.ControlCreature A) { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.PreOnTookControlOfCreature"); }
-        /// <summary>HGame.HPCharacter.OnLostControlOfCreature</summary>
-        public virtual void Global_OnLostControlOfCreature(global::HP.Game.HP3.kwGame.KWPawn A) { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.OnLostControlOfCreature"); }
         /// <summary>state HGame.HPCharacter.Mounting</summary>
         [global::HP.Sim.State]
         public new partial class Mounting : global::HP.Game.HP3.HGame.HPCharacter.HPCharacterState
@@ -215,9 +211,6 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends HPCharacter.StateCasting (a state of another class); unoverridden functions fall back to the global ones.
         public partial class stateControllingCreature : global::HP.Game.HP3.HGame.HPCharacter.HPCharacterState
         {
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.stateControllingCreature.EndState"); }
-            public override void OnLostControlOfCreature(global::HP.Game.HP3.HGame.HPCharacter self, global::HP.Game.HP3.kwGame.KWPawn A) { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.stateControllingCreature.OnLostControlOfCreature"); }
-            public override void StopCasting(global::HP.Game.HP3.HGame.HPCharacter self) { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.stateControllingCreature.StopCasting"); }
         }
     }
 }

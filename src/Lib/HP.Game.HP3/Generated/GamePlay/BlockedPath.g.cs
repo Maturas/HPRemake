@@ -12,7 +12,7 @@ namespace HP.Game.HP3.GamePlay
     {
         public BlockedPath()
         {
-            // GamePlay.BlockedPath.default.bBlocked = True (no C# field)
+            bBlocked = true; // GamePlay.BlockedPath.default.bBlocked
             OnConstructed();
         }
         partial void OnConstructed();

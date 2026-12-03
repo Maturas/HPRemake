@@ -22,13 +22,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.LapiforDigableObject.CanDigMe</summary>
-        public virtual bool CanDigMe(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDigableObject.CanDigMe"); return default; }
-        /// <summary>HGame.LapiforDigableObject.GetCurrentDigAmount</summary>
-        public virtual float GetCurrentDigAmount() { global::HP.Game.HP3.Unported.Call("HGame.LapiforDigableObject.GetCurrentDigAmount"); return default; }
-        /// <summary>HGame.LapiforDigableObject.CanYaDigIt</summary>
-        public virtual bool CanYaDigIt() { global::HP.Game.HP3.Unported.Call("HGame.LapiforDigableObject.CanYaDigIt"); return default; }
-        /// <summary>HGame.LapiforDigableObject.DoGoodieSpawning</summary>
-        public virtual void DoGoodieSpawning() { global::HP.Game.HP3.Unported.Call("HGame.LapiforDigableObject.DoGoodieSpawning"); }
     }
 }

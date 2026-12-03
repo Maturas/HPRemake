@@ -87,40 +87,6 @@ namespace HP.Game.HP3.HGame
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.SavePersistentData"); }
         /// <summary>HGame.HippoFlyGame.RestorePersistentData (event)</summary>
         public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.RestorePersistentData"); }
-        /// <summary>HGame.HippoFlyGame.PostPersistentDataRestored (event)</summary>
-        public virtual void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PostPersistentDataRestored"); }
-        /// <summary>HGame.HippoFlyGame.GetLevelExitEventName</summary>
-        public virtual global::HP.Sim.Name GetLevelExitEventName() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetLevelExitEventName"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetGameScore</summary>
-        public virtual int GetGameScore() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetGameScore"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetGamePar</summary>
-        public virtual int GetGamePar() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetGamePar"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetTotalScore</summary>
-        public virtual int GetTotalScore() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetTotalScore"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetCurTrack</summary>
-        public virtual int GetCurTrack() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetCurTrack"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetTutorialPaused</summary>
-        public virtual int GetTutorialPaused() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetTutorialPaused"); return default; }
-        /// <summary>HGame.HippoFlyGame.GetStatsForMenu</summary>
-        public virtual void GetStatsForMenu(int TrackNumber, ref int HighScore, ref int LastScore, ref int Passed) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.GetStatsForMenu"); }
-        /// <summary>HGame.HippoFlyGame.SetStats</summary>
-        public virtual void SetStats(int TrackNumber, int Score) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.SetStats"); }
-        /// <summary>HGame.HippoFlyGame.IsActive</summary>
-        public virtual bool Global_IsActive() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.IsActive"); return default; }
-        /// <summary>HGame.HippoFlyGame.OpenMenu</summary>
-        public virtual void OpenMenu() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.OpenMenu"); }
-        /// <summary>HGame.HippoFlyGame.PlayTrack</summary>
-        public virtual void Global_PlayTrack(int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayTrack"); }
-        /// <summary>HGame.HippoFlyGame.InitTrack</summary>
-        public virtual void InitTrack(int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.InitTrack"); }
-        /// <summary>HGame.HippoFlyGame.AddScore</summary>
-        public virtual void Global_AddScore(float ScoreToAdd) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.AddScore"); }
-        /// <summary>HGame.HippoFlyGame.StartTimer</summary>
-        public virtual void StartTimer() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.StartTimer"); }
-        /// <summary>HGame.HippoFlyGame.ClosePopup</summary>
-        public virtual void ClosePopup() { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.ClosePopup"); }
-        /// <summary>HGame.HippoFlyGame.FormatTime</summary>
-        public virtual string FormatTime(int Seconds) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.FormatTime"); return default; }
         /// <summary>HGame.HippoFlyGame.SetUpEscKey: declared in states only, empty global body</summary>
         public virtual void Global_SetUpEscKey() { }
         /// <summary>HGame.HippoFlyGame.DisableEscKey: declared in states only, empty global body</summary>
@@ -129,64 +95,36 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class EnterLevel : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EnterLevel.IsActive"); return default; }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EnterLevel.BeginState"); }
-            public override void SetUpEscKey(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EnterLevel.SetUpEscKey"); }
         }
         /// <summary>state HGame.HippoFlyGame.Menu</summary>
         [global::HP.Sim.State]
         public partial class Menu : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.Menu.IsActive"); return default; }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.Menu.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.Menu.EndState"); }
         }
         /// <summary>state HGame.HippoFlyGame.WaitingForMiniGameStart</summary>
         [global::HP.Sim.State]
         public partial class WaitingForMiniGameStart : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.WaitingForMiniGameStart.IsActive"); return default; }
-            public override void PlayTrack(global::HP.Game.HP3.HGame.HippoFlyGame self, int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.WaitingForMiniGameStart.PlayTrack"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.WaitingForMiniGameStart.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.WaitingForMiniGameStart.Trigger"); }
         }
         /// <summary>state HGame.HippoFlyGame.PlayingMiniGame</summary>
         [global::HP.Sim.State]
         public partial class PlayingMiniGame : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayingMiniGame.IsActive"); return default; }
-            public override void PlayTrack(global::HP.Game.HP3.HGame.HippoFlyGame self, int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayingMiniGame.PlayTrack"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayingMiniGame.BeginState"); }
-            public override void AddScore(global::HP.Game.HP3.HGame.HippoFlyGame self, float ScoreToAdd) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayingMiniGame.AddScore"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PlayingMiniGame.Trigger"); }
         }
         /// <summary>state HGame.HippoFlyGame.EndMiniGame</summary>
         [global::HP.Sim.State]
         public partial class EndMiniGame : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EndMiniGame.IsActive"); return default; }
-            public override void DisableEscKey(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EndMiniGame.DisableEscKey"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EndMiniGame.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.EndMiniGame.Trigger"); }
         }
         /// <summary>state HGame.HippoFlyGame.PreTally</summary>
         [global::HP.Sim.State]
         public partial class PreTally : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PreTally.IsActive"); return default; }
-            public override void PlayTrack(global::HP.Game.HP3.HGame.HippoFlyGame self, int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PreTally.PlayTrack"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PreTally.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PreTally.EndState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PreTally.Trigger"); }
         }
         /// <summary>state HGame.HippoFlyGame.PostTally</summary>
         [global::HP.Sim.State]
         public partial class PostTally : global::HP.Game.HP3.HGame.HippoFlyGame.HippoFlyGameState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.HippoFlyGame self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PostTally.IsActive"); return default; }
-            public override void PlayTrack(global::HP.Game.HP3.HGame.HippoFlyGame self, int TrackNumber) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PostTally.PlayTrack"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PostTally.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.HippoFlyGame.PostTally.Trigger"); }
         }
     }
 }

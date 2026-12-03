@@ -194,10 +194,16 @@ namespace HP.Sim.Engine
         public Keypoint() { bStatic = true; bHidden = true; }
     }
 
-    /// <summary>Engine.NavigationPoint (navigation data not modelled).</summary>
+    /// <summary>Engine.NavigationPoint (UE1: navigation data not modelled; UE2: the PathList is
+    /// <see cref="World.Ue2PathLists"/>, hp3content3).</summary>
     public partial class NavigationPoint : Actor
     {
         public NavigationPoint() { bStatic = true; bHidden = true; bCollideWhenPlacing = true; }
+
+        /// <summary>Engine.NavigationPoint.ExtraCost (UE2): added to the cost of every path into this point.</summary>
+        [Ue2] public int ExtraCost;
+        /// <summary>Engine.NavigationPoint.bBlocked (UE2): no path search goes through this point.</summary>
+        [Ue2] public bool bBlocked;
     }
 
     /// <summary>Engine.PlayerStart.</summary>

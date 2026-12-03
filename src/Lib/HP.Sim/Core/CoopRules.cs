@@ -45,7 +45,7 @@ namespace HP.Sim
         int CountParty()
         {
             int n = 0;
-            foreach (var a in Actors) if (IsActivePartyMember(a)) n++;
+            for (int ai = 0; ai < Actors.Count; ai++) if (IsActivePartyMember(Actors[ai])) n++;   // PERF round 3: index loops in this file (IL2CPP enumerator write barrier)
             return n;
         }
 
@@ -61,13 +61,16 @@ namespace HP.Sim
             PlayerPawn lead = null;
             bool coop = false;
             int ue2Players = 0;
-            foreach (var a in Actors)
+            for (int ai = 0; ai < Actors.Count; ai++)
+            {
+                var a = Actors[ai];
                 if (a is PlayerPawn p && !p.bDeleteMe)
                 {
                     if (p.PlayerIndex == 0 && lead == null) lead = p;
                     else if (p.PlayerIndex >= 1) coop = true;
                 }
                 else if (IsUE2 && IsActivePartyMember(a)) ue2Players++;
+            }
             bool cut = lead != null && lead.CoopCutSceneRunning();
             Level.bCoopCutScene = cut;
             if (coop)
@@ -113,13 +116,13 @@ namespace HP.Sim
             if (!coop)
             {
                 // a partner left: whoever was frozen is free (one player is never held)
-                foreach (var a in Actors) if (a is PlayerPawn q && q.bCoopGatherFrozen) q.bCoopGatherFrozen = false;
+                for (int ai = 0; ai < Actors.Count; ai++) if (Actors[ai] is PlayerPawn q && q.bCoopGatherFrozen) q.bCoopGatherFrozen = false;
                 return;
             }
             bool party = CountParty() > 1;
-            foreach (var a in Actors)
+            for (int ai = 0; ai < Actors.Count; ai++)
             {
-                if (!(a is Pawn p) || p.bDeleteMe) continue;
+                if (!(Actors[ai] is Pawn p) || p.bDeleteMe) continue;
                 int slot = PartySlot(p);
                 if ((uint)slot >= 32) continue;
                 bool frozen = party && WaitingForParty(p);
@@ -153,8 +156,8 @@ namespace HP.Sim
         {
             if (!IsActivePartyMember(p) || GatherFrozen(p)) return null;
             Pawn best = null;
-            foreach (var a in Actors)
-                if (a is Pawn q && q != p && IsActivePartyMember(q) && GatherFrozen(q) && (best == null || PartySlot(q) < PartySlot(best))) best = q;
+            for (int ai = 0; ai < Actors.Count; ai++)
+                if (Actors[ai] is Pawn q && q != p && IsActivePartyMember(q) && GatherFrozen(q) && (best == null || PartySlot(q) < PartySlot(best))) best = q;
             return best;
         }
 
@@ -293,8 +296,9 @@ namespace HP.Sim
         /// <summary>Every active party member touches <paramref name="gate"/> or stands within the margin of its cylinder.</summary>
         public bool PartyPresent(Actor gate)
         {
-            foreach (var a in Actors)
+            for (int ai = 0; ai < Actors.Count; ai++)
             {
+                var a = Actors[ai];
                 if (!IsActivePartyMember(a)) continue;
                 bool touching = false;
                 for (int i = 0; i < 4; i++) if (gate.Touching[i] == a) touching = true;

@@ -214,70 +214,6 @@ namespace HP.Game.HP3.HGame
         public void ProcessFalling(float dtime) => ((AviforPawnState)StateNode).ProcessFalling(this, dtime);
         public void ProcessFalling_old(float dtime) => ((AviforPawnState)StateNode).ProcessFalling_old(this, dtime);
         public void ProcessFlameShoot(float dtime) => ((AviforPawnState)StateNode).ProcessFlameShoot(this, dtime);
-        /// <summary>HGame.AviforPawn.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PreBeginPlay"); }
-        /// <summary>HGame.AviforPawn.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PostBeginPlay"); }
-        /// <summary>HGame.AviforPawn.TakeDamage (overrides HP.Sim)</summary>
-        public override void Global_TakeDamage(int Damage, global::HP.Sim.Engine.Pawn EventInstigator, global::HP.Sim.Vector HitLocation, global::HP.Sim.Vector Momentum, global::HP.Sim.Name DamageType) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.TakeDamage"); }
-        /// <summary>HGame.AviforPawn.IsGoingActiveOrIsActive (overrides HGame.ControlCreature.IsGoingActiveOrIsActive)</summary>
-        public override bool Global_IsGoingActiveOrIsActive() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.IsGoingActiveOrIsActive"); return default; }
-        /// <summary>HGame.AviforPawn.SetupMotionFX</summary>
-        public virtual void SetupMotionFX() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.SetupMotionFX"); }
-        /// <summary>HGame.AviforPawn.AllowEndPossess (overrides HGame.HPPawn.AllowEndPossess)</summary>
-        public override bool Global_AllowEndPossess(bool bUserIsTryingToEnd) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.AllowEndPossess"); return default; }
-        /// <summary>HGame.AviforPawn.SetMotionFXLength</summary>
-        public virtual void SetMotionFXLength(float Scale) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.SetMotionFXLength"); }
-        /// <summary>HGame.AviforPawn.RandomlyChangeAtts (overrides HGame.Creatures.RandomlyChangeAtts)</summary>
-        public override void RandomlyChangeAtts(float randSeed) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.RandomlyChangeAtts"); }
-        /// <summary>HGame.AviforPawn.Trigger (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.Trigger"); }
-        /// <summary>HGame.AviforPawn.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.OnEvent"); }
-        /// <summary>HGame.AviforPawn.OnTelepitTouch (overrides kwGame.KWPawn.OnTelepitTouch)</summary>
-        public override bool OnTelepitTouch(global::HP.Game.HP3.kwGame.TelePit tp) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.OnTelepitTouch"); return default; }
-        /// <summary>HGame.AviforPawn.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.OnHandleSpell"); return default; }
-        /// <summary>HGame.AviforPawn.EndPossess (overrides HGame.Creatures.EndPossess)</summary>
-        public override void Global_EndPossess(bool bEndNow, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.EndPossess"); }
-        /// <summary>HGame.AviforPawn.SwitchControlToSavedActor (overrides HGame.ControlCreature.SwitchControlToSavedActor)</summary>
-        public override void SwitchControlToSavedActor() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.SwitchControlToSavedActor"); }
-        /// <summary>HGame.AviforPawn.PossessedBy (overrides kwGame.KWPawn.PossessedBy)</summary>
-        public override void Global_PossessedBy(global::HP.Sim.Engine.Controller C) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PossessedBy"); }
-        /// <summary>HGame.AviforPawn.PreCutPossess (overrides kwGame.KWPawn.PreCutPossess)</summary>
-        public override void Global_PreCutPossess() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PreCutPossess"); }
-        /// <summary>HGame.AviforPawn.PostCutUnPossess (overrides kwGame.KWPawn.PostCutUnPossess)</summary>
-        public override void Global_PostCutUnPossess() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PostCutUnPossess"); }
-        /// <summary>HGame.AviforPawn.JumpOffPawn</summary>
-        public virtual void JumpOffPawn() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.JumpOffPawn"); }
-        /// <summary>HGame.AviforPawn.PlayPossessedSound</summary>
-        public virtual void PlayPossessedSound() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PlayPossessedSound"); }
-        /// <summary>HGame.AviforPawn.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.Tick"); }
-        /// <summary>HGame.AviforPawn.Touch (event) (overrides HP.Sim)</summary>
-        public override void Global_Touch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.Touch"); }
-        /// <summary>HGame.AviforPawn.Bump (event) (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.Bump"); }
-        /// <summary>HGame.AviforPawn.HitWall (event) (overrides HP.Sim)</summary>
-        public override void Global_HitWall(global::HP.Sim.Vector HitNormal, global::HP.Sim.Engine.Actor Wall) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.HitWall"); }
-        /// <summary>HGame.AviforPawn.PlayHitSomething</summary>
-        public virtual void PlayHitSomething(global::HP.Sim.Engine.Actor hitAct) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PlayHitSomething"); }
-        /// <summary>HGame.AviforPawn.UnTouch (event) (overrides HP.Sim)</summary>
-        public override void Global_UnTouch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.UnTouch"); }
-        /// <summary>HGame.AviforPawn.CanPickupInventory</summary>
-        public virtual bool CanPickupInventory(global::HP.Game.HP3.Engine.Pickup aPickup) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.CanPickupInventory"); return default; }
-        /// <summary>HGame.AviforPawn.GetAlternatePickupActor</summary>
-        public virtual global::HP.Sim.Engine.Pawn GetAlternatePickupActor() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.GetAlternatePickupActor"); return default; }
-        /// <summary>HGame.AviforPawn.PressedFire (overrides kwGame.KWPawn.PressedFire)</summary>
-        public override void Global_PressedFire() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PressedFire"); }
-        /// <summary>HGame.AviforPawn.PlayFlameShoot</summary>
-        public virtual void Global_PlayFlameShoot() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.PlayFlameShoot"); }
-        /// <summary>HGame.AviforPawn.RemindToFlap</summary>
-        public virtual void RemindToFlap() { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.RemindToFlap"); }
-        /// <summary>HGame.AviforPawn.DoJump (overrides kwGame.KWPawn.DoJump)</summary>
-        public override bool Global_DoJump(bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.DoJump"); return default; }
-        /// <summary>HGame.AviforPawn.BoostSpeed</summary>
-        public virtual void BoostSpeed(float Amount) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.BoostSpeed"); }
         /// <summary>HGame.AviforPawn.DrawLines: declared in states only, empty global body</summary>
         public virtual void Global_DrawLines(global::HP.Game.HP3.Engine.HUD HUD) { }
         /// <summary>HGame.AviforPawn.ProcessWalking: declared in states only, empty global body</summary>
@@ -301,34 +237,12 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class StateActive : global::HP.Game.HP3.HGame.AviforPawn.AviforPawnState
         {
-            public override void WingFlap(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.WingFlap"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.Timer"); }
-            public override void FaceRotation(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Rotator NewRotation, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.FaceRotation"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.Tick"); }
-            public override void DrawLines(global::HP.Game.HP3.HGame.AviforPawn self, global::HP.Game.HP3.Engine.HUD HUD) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.DrawLines"); }
-            public override void ProcessWalking(global::HP.Game.HP3.HGame.AviforPawn self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.ProcessWalking"); }
-            public override void PlaySmallFlap(global::HP.Game.HP3.HGame.AviforPawn self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.PlaySmallFlap"); }
-            public override void PlayFlap(global::HP.Game.HP3.HGame.AviforPawn self, float Speed, float tween) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.PlayFlap"); }
-            public override void ProcessFalling(global::HP.Game.HP3.HGame.AviforPawn self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.ProcessFalling"); }
-            public override void ModifyVelocity(global::HP.Game.HP3.kwGame.KWPawn self, float DeltaTime, global::HP.Sim.Vector OldVelocity) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.ModifyVelocity"); }
-            public override void ProcessFalling_old(global::HP.Game.HP3.HGame.AviforPawn self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.ProcessFalling_old"); }
-            public override void ProcessFlameShoot(global::HP.Game.HP3.HGame.AviforPawn self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.ProcessFlameShoot"); }
-            public override void PlayFlameShoot(global::HP.Game.HP3.HGame.AviforPawn self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.PlayFlameShoot"); }
-            public override void Landed(global::HP.Sim.Engine.Actor self, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.Landed"); }
-            public override bool CanPlayFidgets(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.CanPlayFidgets"); return default; }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.AnimEnd"); }
-            public override void Falling(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateActive.Falling"); }
         }
         /// <summary>state HGame.AviforPawn.StateFlameshoot extends AviforPawn.StateActive (has state code: not generated)</summary>
         [global::HP.Sim.State]
         // Not modelled: extends AviforPawn.StateActive (a state of another class); unoverridden functions fall back to the global ones.
         public partial class StateFlameshoot : global::HP.Game.HP3.HGame.AviforPawn.AviforPawnState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateFlameshoot.Tick"); }
-            public override void WingFlap(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateFlameshoot.WingFlap"); }
-            public override bool AllowEndPossess(global::HP.Game.HP3.HGame.HPPawn self, bool bUserIsTryingToEnd) { global::HP.Game.HP3.Unported.Call("HGame.AviforPawn.StateFlameshoot.AllowEndPossess"); return default; }
         }
     }
 }

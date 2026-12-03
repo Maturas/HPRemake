@@ -11,9 +11,10 @@ namespace HPRemake.EditorTools
     ///   Unity -batchmode -projectPath src\Unity\HPRemake -executeMethod HPRemake.EditorTools.M3Batch.BuildPlayer -quit
     ///     [-buildBackend il2cpp|mono]  (default il2cpp: owner's decision 2026-11-13, M4.11; mono only for comparisons)
     ///     [-buildOut work\build\m3_mono] (default work\build\m3)
+    ///     [-il2cppConfig master|release] (default master: link-time optimisation, PERF round 3; release builds faster)
     ///     non-development Windows player (release script code) at work\build\m3\HPRemake.exe for the online-client test
     ///     (host + client side by side, always windowed and silent: -mute -screen-fullscreen 0 -screen-width 960 -screen-height 540).
-    /// The release player uses IL2CPP (Release C++ configuration); this needs the MSVC C++ build tools (VS 2022
+    /// The release player uses IL2CPP (Master C++ configuration since PERF round 3); this needs the MSVC C++ build tools (VS 2022
     /// "Desktop development with C++": MSVC v143 x64/x86 + a Windows 10/11 SDK). A mono build switches the project setting
     /// for the build only and restores IL2CPP afterwards, so ProjectSettings keeps IL2CPP.
     /// </summary>
@@ -59,7 +60,12 @@ namespace HPRemake.EditorTools
 
             var target = NamedBuildTarget.Standalone;
             PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
-            PlayerSettings.SetIl2CppCompilerConfiguration(target, Il2CppCompilerConfiguration.Release);
+            // PERF round 3: the release player is built with IL2CPP's Master configuration (whole-program link-time
+            // optimisation: Grandstaircase_hub's simulation step −17 to −21 %, presentation −10 %; the build takes ~20 instead
+            // of ~7 min). -il2cppConfig release for quicker test builds. Same C++ float model (/fp:precise, SSE2) either way.
+            var config = Il2CppCompilerConfiguration.Master;
+            if (string.Equals(Arg("-il2cppConfig"), "release", StringComparison.OrdinalIgnoreCase)) config = Il2CppCompilerConfiguration.Release;
+            PlayerSettings.SetIl2CppCompilerConfiguration(target, config);
             if (mono) PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.Mono2x);
             var opts = new BuildPlayerOptions
             {
@@ -70,7 +76,12 @@ namespace HPRemake.EditorTools
             };
             UnityEditor.Build.Reporting.BuildReport report;
             try { report = BuildPipeline.BuildPlayer(opts); }
-            finally { if (mono) PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP); AssetDatabase.SaveAssets(); }
+            finally
+            {
+                if (mono) PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
+                if (config != Il2CppCompilerConfiguration.Release) PlayerSettings.SetIl2CppCompilerConfiguration(target, Il2CppCompilerConfiguration.Release);
+                AssetDatabase.SaveAssets();
+            }
             // Not the original (launcher, owner 2026-11-13): the launcher's art (game tiles, logos) is copyrighted and never in
             // the repository or Assets: the build folder gets a copy of work\launcher_art\final\ as LauncherArt\ (missing →
             // the launcher draws procedural fallbacks). -launcherArtFrom <dir> overrides the source.

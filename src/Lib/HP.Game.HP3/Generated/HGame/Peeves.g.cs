@@ -136,52 +136,6 @@ namespace HP.Game.HP3.HGame
         }
         public void VulnerableUpdateWave() => ((PeevesState)StateNode).VulnerableUpdateWave(this);
         public void BustOffPiece(global::HP.Game.HP3.HGame.HPDecoration A) => ((PeevesState)StateNode).BustOffPiece(this, A);
-        /// <summary>HGame.Peeves.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PostBeginPlay"); }
-        /// <summary>HGame.Peeves.AddAnimNotifys (overrides HGame.HPPawn.AddAnimNotifys)</summary>
-        public override void AddAnimNotifys() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.AddAnimNotifys"); }
-        /// <summary>HGame.Peeves.SavePersistentData (event)</summary>
-        public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.SavePersistentData"); }
-        /// <summary>HGame.Peeves.RestorePersistentData (event)</summary>
-        public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.RestorePersistentData"); }
-        /// <summary>HGame.Peeves.PostLoadGame (overrides kwGame.KWPawn.PostLoadGame)</summary>
-        public override void Global_PostLoadGame(bool bLoadFromSaveGame) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PostLoadGame"); }
-        /// <summary>HGame.Peeves.SpawnArmor</summary>
-        public virtual void SpawnArmor() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.SpawnArmor"); }
-        /// <summary>HGame.Peeves.SpawnArmorToBone</summary>
-        public virtual global::HP.Game.HP3.HGame.HPDecoration SpawnArmorToBone(string meshname, global::HP.Sim.Name BoneName) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.SpawnArmorToBone"); return default; }
-        /// <summary>HGame.Peeves.SpawnScroll</summary>
-        public virtual void SpawnScroll() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.SpawnScroll"); }
-        /// <summary>HGame.Peeves.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.Tick"); }
-        /// <summary>HGame.Peeves.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.OnHandleSpell"); return default; }
-        /// <summary>HGame.Peeves.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.OnEvent"); }
-        /// <summary>HGame.Peeves.GetHealth (overrides kwGame.KWPawn.GetHealth)</summary>
-        public override float GetHealth() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.GetHealth"); return default; }
-        /// <summary>HGame.Peeves.SetTimerDialog</summary>
-        public virtual void SetTimerDialog(float Time, global::HP.Sim.Name type, bool bIsInterruptable) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.SetTimerDialog"); }
-        /// <summary>HGame.Peeves.Timer (overrides HP.Sim)</summary>
-        public override void Global_Timer() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.Timer"); }
-        /// <summary>HGame.Peeves.PlayMoveStartAnim (overrides HGame.Poxie.PlayMoveStartAnim)</summary>
-        public override void PlayMoveStartAnim() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayMoveStartAnim"); }
-        /// <summary>HGame.Peeves.PlayStartupSound (overrides HGame.Poxie.PlayStartupSound)</summary>
-        public override void PlayStartupSound(bool bPlayQuiet) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayStartupSound"); }
-        /// <summary>HGame.Peeves.PlayAttackSound (overrides HGame.Poxie.PlayAttackSound)</summary>
-        public override void PlayAttackSound() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayAttackSound"); }
-        /// <summary>HGame.Peeves.PlayTalkSound (overrides HGame.Poxie.PlayTalkSound)</summary>
-        public override void PlayTalkSound() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayTalkSound"); }
-        /// <summary>HGame.Peeves.PlayHitByCompanionCastSound</summary>
-        public virtual void PlayHitByCompanionCastSound() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayHitByCompanionCastSound"); }
-        /// <summary>HGame.Peeves.PlayOuchSound (overrides HGame.Poxie.PlayOuchSound)</summary>
-        public override void PlayOuchSound() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.PlayOuchSound"); }
-        /// <summary>HGame.Peeves.ShouldDoAttack (overrides HGame.Poxie.ShouldDoAttack)</summary>
-        public override bool ShouldDoAttack() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.ShouldDoAttack"); return default; }
-        /// <summary>HGame.Peeves.TurnToTarget (overrides HGame.Poxie.TurnToTarget)</summary>
-        public override void TurnToTarget(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.TurnToTarget"); }
-        /// <summary>HGame.Peeves.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.Peeves.Destroyed"); }
         /// <summary>HGame.Peeves.VulnerableUpdateWave: declared in states only, empty global body</summary>
         public virtual void Global_VulnerableUpdateWave() { }
         /// <summary>HGame.Peeves.BustOffPiece: declared in states only, empty global body</summary>
@@ -190,11 +144,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class stateVulnerable : global::HP.Game.HP3.HGame.Peeves.PeevesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateVulnerable.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateVulnerable.EndState"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateVulnerable.OnHandleSpell"); return default; }
-            public override void VulnerableUpdateWave(global::HP.Game.HP3.HGame.Peeves self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateVulnerable.VulnerableUpdateWave"); }
-            public override void BustOffPiece(global::HP.Game.HP3.HGame.Peeves self, global::HP.Game.HP3.HGame.HPDecoration A) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateVulnerable.BustOffPiece"); }
         }
         /// <summary>state HGame.Peeves.stateRecover extends Peeves.stateVulnerable (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -206,26 +155,16 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class stateLoseArmor : global::HP.Game.HP3.HGame.Peeves.PeevesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateLoseArmor.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateLoseArmor.EndState"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateLoseArmor.OnHandleSpell"); return default; }
         }
         /// <summary>state HGame.Peeves.stateAttack (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public new partial class stateAttack : global::HP.Game.HP3.HGame.Peeves.PeevesState
         {
-            public override void ThrowRock(global::HP.Game.HP3.HGame.Poxie self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateAttack.ThrowRock"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateAttack.Tick"); }
         }
         /// <summary>state HGame.Peeves.stateDefeated (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateDefeated : global::HP.Game.HP3.HGame.Peeves.PeevesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateDefeated.BeginState"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateDefeated.OnHandleSpell"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateDefeated.Tick"); }
-            public override void PreCutPossess(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateDefeated.PreCutPossess"); }
-            public override void PostCutUnPossess(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.Peeves.stateDefeated.PostCutUnPossess"); }
         }
     }
 }

@@ -84,12 +84,8 @@ namespace HP.Game.HP3.HGame
         public virtual void GiveMostWC() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.GiveMostWC"); }
         /// <summary>HGame.HPHeroController.EndHippo (exec)</summary>
         public virtual void EndHippo(float Score) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndHippo"); }
-        /// <summary>HGame.HPHeroController.WingFlap (exec)</summary>
-        public virtual void WingFlap() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.WingFlap"); }
         /// <summary>HGame.HPHeroController.EndCreaturePossess (exec)</summary>
         public virtual void Global_EndCreaturePossess() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndCreaturePossess"); }
-        /// <summary>HGame.HPHeroController.OnEndCreaturePossess</summary>
-        public virtual void OnEndCreaturePossess() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.OnEndCreaturePossess"); }
         /// <summary>HGame.HPHeroController.EndCOMCPopup (exec)</summary>
         public virtual void EndCOMCPopup() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndCOMCPopup"); }
         /// <summary>HGame.HPHeroController.DoRestartLevel</summary>
@@ -184,12 +180,6 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends KWGame.KWHeroController.PlayerWalking (a state of another class); unoverridden functions fall back to the global ones.
         public partial class PlayerFlapping : global::HP.Game.HP3.HGame.HPHeroController.HPHeroControllerState
         {
-            public override void Fire(global::HP.Sim.Engine.PlayerController self, float F) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.Fire"); }
-            public override bool InvertMouse(global::HP.Game.HP3.kwGame.KWHeroController self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.InvertMouse"); return default; }
-            public override bool ArrowKeysPitch(global::HP.Game.HP3.kwGame.KWHeroController self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.ArrowKeysPitch"); return default; }
-            public override void PlayerMove(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.PlayerMove"); }
-            public override void PlayerTick(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.PlayerTick"); }
-            public override bool SetPause(global::HP.Game.HP3.HGame.HPHeroController self, bool bPause) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlapping.SetPause"); return default; }
         }
         /// <summary>state HGame.HPHeroController.PlayerFlappingHippo extends HPHeroController.PlayerFlapping</summary>
         [global::HP.Sim.State]
@@ -209,9 +199,6 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends KWGame.KWHeroController.PlayerWalking (a state of another class); unoverridden functions fall back to the global ones.
         public partial class PlayerHopping : global::HP.Game.HP3.HGame.HPHeroController.HPHeroControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerHopping.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerHopping.EndState"); }
-            public override void PlayerTick(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerHopping.PlayerTick"); }
         }
     }
 }

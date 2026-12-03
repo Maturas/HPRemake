@@ -203,7 +203,12 @@ namespace HP.Sim.Engine
         public ClassStates States => ClassStates.For(GetType());
 
         /// <summary>UnrealScript class name (the C# type name).</summary>
-        public string ClassName => ScriptClass.IsNone ? GetType().Name : ScriptClass.Text;
+        public string ClassName => ScriptClass.IsNone ? TypeNameOf(GetType()) : ScriptClass.Text;
+
+        // PERF round 3: Type.Name builds a new string on every call under IL2CPP (the actor read asks it of every actor every
+        // tick); the same text, cached per type.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, string> _typeNames = new System.Collections.Concurrent.ConcurrentDictionary<Type, string>();
+        static string TypeNameOf(Type t) => _typeNames.TryGetValue(t, out var s) ? s : _typeNames.GetOrAdd(t, t.Name);
 
         /// <summary>UnrealScript IsA('Name'): the class or any superclass has this name.</summary>
         public bool IsA(Name className)

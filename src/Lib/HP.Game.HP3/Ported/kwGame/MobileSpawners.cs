@@ -488,7 +488,8 @@ namespace HP.Game.HP3.kwGame
             bInsideDecideMoveTarget = true;
             if (GoalTarget != null)
             {
-                MoveTarget = moveStraightIfReachable ? GoalTarget : null;   // FindPathToward: not ported
+                // actorReachable: taken as true (see the file note); else the UE2 path search (Navigation.cs).
+                MoveTarget = moveStraightIfReachable ? GoalTarget : Hp3Game.FindPathToward(this, GoalTarget);
                 if (MoveTarget == null) FindPathFailed();
             }
             else if (!GoalPoint.IsZero())

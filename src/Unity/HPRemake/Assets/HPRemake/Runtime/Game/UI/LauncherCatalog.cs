@@ -300,6 +300,9 @@ namespace HPRemake.Game
             ["HP3_GroundsDada"] = (LevelState.Partly, "the first visit plays to the Carpe Retractum challenge"),
             ["HP3_Ch1CarpeRetractum"] = (LevelState.Playable, "plays from the intro to Part B with all six shields; some cut scenes skipped"),
             ["HP3_Ch1CarpeRetractumB"] = (LevelState.Playable, "plays to the win, the bean bonus round and back to the castle; some cut scenes skipped"),
+            ["HP3_InsideHub"] = (LevelState.Partly, "the first visit plays from Fred's task up the moving stairs to the shop, Peeves and out to the grounds; the visit after Care of Magical Creatures plays through Peeves' second fight to the transfiguration challenge; other visits not yet"),
+            ["HP3_Ch2Draconifors"] = (LevelState.Partly, "map A plays from the intro through all seven parts to Part B (Part B and the final win not yet): the rabbit rooms, the garden well and tunnel, the Draconifors torches, the rotating bridge, the Spongify pad, the statue turntable and the three hammers; the stars DLS02 and DLS06 are not yet collected by the verified route"),
+            ["HP3_COMC"] = (LevelState.Playable, "the lesson plays: Buckbeak's tutorial flight through the rings, a loss flies again, the win goes back to the castle; the free-flight track menu of later visits not yet"),
         };
 
         /// <summary>UI1: the play state of an HP3 map (Preview when the milestones have no gameplay evidence) and its short note.</summary>

@@ -167,16 +167,40 @@ namespace HP.Sim
             if (++_gridStamp == int.MaxValue) { Array.Clear(_gridMark, 0, _gridMark.Length); _gridStamp = 1; }
             int stamp = _gridStamp;
             int count = 0;
-            foreach (int i in _gridAlways) AddGridCandidate(i, stamp, ref count);
-            foreach (int i in _gridMoved) AddGridCandidate(i, stamp, ref count);
+            for (int k = 0; k < _gridAlways.Count; k++) AddGridCandidate(_gridAlways[k], stamp, ref count);
+            for (int k = 0; k < _gridMoved.Count; k++) AddGridCandidate(_gridMoved[k], stamp, ref count);
             for (long x = x0; x <= x1; x++)
                 for (long y = y0; y <= y1; y++)
                     for (long z = z0; z <= z1; z++)
                         if (_gridHead.TryGetValue(CellKey(x, y, z), out int e))
                             for (; e >= 0; e = _gridNext[e]) AddGridCandidate(_gridIdx[e], stamp, ref count);
             // The hit cap and equal-time ties depend on collider-list order.
-            Array.Sort(_gridCandidates, 0, count);
+            SortCandidates(count, cols.Length, stamp);
             return count;
+        }
+
+        /// <summary>
+        /// PERF round 3: the candidates in ascending list order, as Array.Sort put them (they are distinct, so the order is
+        /// the same) — without it: IL2CPP's generic sort went through Comparer&lt;int&gt;.Default with an allocation per call
+        /// (~4 % of the player's main thread in Grandstaircase_hub). Few candidates: insertion sort; many: one pass over
+        /// the marks of this query in list order.
+        /// </summary>
+        void SortCandidates(int count, int listLength, int stamp)
+        {
+            if (count <= 1) return;
+            var c = _gridCandidates;
+            if ((long)count * count > 4L * listLength)
+            {
+                int k = 0;
+                for (int i = 0; i < listLength && k < count; i++) if (_gridMark[i] == stamp) c[k++] = i;
+                return;
+            }
+            for (int i = 1; i < count; i++)
+            {
+                int x = c[i], j = i - 1;
+                while (j >= 0 && c[j] > x) { c[j + 1] = c[j]; j--; }
+                c[j + 1] = x;
+            }
         }
 
         void AddGridCandidate(int index, int stamp, ref int count)

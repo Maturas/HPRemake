@@ -53,4 +53,56 @@ public class Hp2PawnCacheTests
         Assert.NotNull(host.PlayerPawnOf(0));
         AssertSame(host);
     }
+
+    /// <summary>PERF round 4: the player index (PawnOf / ControllerOf outside the cache) gives the plain scans' answers.</summary>
+    static void AssertIndexIsScan(SimHost host)
+    {
+        for (int s = -1; s < 4; s++)
+        {
+            Assert.Same(host.PawnOfScan(s), host.PawnOf(s));
+            Assert.Same(host.ControllerOfScan(s), host.ControllerOf(s));
+        }
+    }
+
+    [SkippableFact]
+    public void Hp2PlayerIndexIsThePlainScan_JoinLeaveAndTicks()
+    {
+        int rebuilds = 0;
+        var r = H24TransitionTests.Leg("Grandstaircase_hub", new Dictionary<string, object> { ["CurrentGameState"] = "GSTATE020" }, 0, 240,
+            null, players: 2,
+            beforeEach: (run, f) =>
+            {
+                AssertIndexIsScan(run.Host);
+                if (f == 60) run.Host.RemovePlayer(1);   // a partner leaves (pawn destroyed)
+                if (f == 120) run.Host.AddPlayer(1);     // and joins again (spawn + possess)
+                if (f == 180) run.Host.AddPlayer(2);
+                AssertIndexIsScan(run.Host);
+            },
+            each: (run, f) => { AssertIndexIsScan(run.Host); rebuilds = run.Host.PlayerIndexRebuilds; });
+        Assert.NotNull(r.Host.PawnOf(1));
+        Assert.NotNull(r.Host.PawnOf(2));
+        _o.WriteLine($"index rebuilds over 240 ticks: {rebuilds}");
+        // Restoring a snapshot replaces every actor: the index must follow.
+        var snap = Snapshot.Save(r.World);
+        r.Host.RemovePlayer(2);
+        AssertIndexIsScan(r.Host);
+        Snapshot.Restore(r.World, snap);
+        AssertIndexIsScan(r.Host);
+        Assert.NotNull(r.Host.PawnOf(2));
+    }
+
+    [SkippableFact]
+    public void Hp3PlayerIndexIsThePlainScan()
+    {
+        var w = Hp3CutSceneTests.Load("HP3_Ch1CarpeRetractumB", out var host, players: 2);
+        AssertIndexIsScan(host);
+        for (int t = 0; t < 120; t++)
+        {
+            if (t == 40) host.RemovePlayer(1);
+            if (t == 80) host.AddPlayer(1);
+            host.Step(host.Tick, null);
+            AssertIndexIsScan(host);
+        }
+        Assert.NotNull(host.ControllerOf(1));
+    }
 }

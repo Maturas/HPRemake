@@ -12,12 +12,25 @@ namespace HP.Game.HP3.HGame
     /// </summary>
     public partial class HPPawn
     {
-        /// <summary>HGame.HPPawn.PostBeginPlay: Super; the embedded companion spell trigger (bEmbedCompanionCastTarget,
-        /// spells H3.3) is not ported.</summary>
+        /// <summary>HGame.HPPawn.PostBeginPlay: Super; with bEmbedCompanionCastTarget (Peeves, charmed skeletons) a
+        /// CompanionSpellTrigger trailing the pawn takes its vulnerability (the heroes' combined cast; hp3content3).</summary>
         public override void Global_PostBeginPlay()
         {
             base.Global_PostBeginPlay();
-            if (bEmbedCompanionCastTarget) Unported.Call("HGame.HPPawn.PostBeginPlay(CompanionSpellTrigger)");
+            if (bEmbedCompanionCastTarget) EmbedCompanionCastTarget(vulnerableToClass);
+        }
+
+        /// <summary>HPPawn.PostBeginPlay's embedded companion target: a CompanionSpellTrigger owned by the pawn, trailing
+        /// it, vulnerable to <paramref name="vulnerability"/>; the pawn itself no longer is.</summary>
+        public void EmbedCompanionCastTarget(System.Type vulnerability)
+        {
+            aCompanionSpellTrigger = Spawn(typeof(CompanionSpellTrigger), this) as CompanionSpellTrigger;
+            if (aCompanionSpellTrigger != null)
+            {
+                aCompanionSpellTrigger.SetPhysics(EPhysics.PHYS_Trailer);
+                aCompanionSpellTrigger.vulnerableToClass = vulnerability;
+            }
+            vulnerableToClass = null;
         }
 
         /// <summary>HGame.HPPawn.Landed: Super; AirControl back to the class default.</summary>

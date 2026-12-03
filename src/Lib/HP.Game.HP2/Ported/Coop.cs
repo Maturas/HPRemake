@@ -231,7 +231,12 @@ namespace HP.Game.HP2.hgame
             if (best != null) PlayerHarry = best;
         }
 
-        sealed class PartyCache { public object Tick; public readonly System.Collections.Generic.List<harry> List = new System.Collections.Generic.List<harry>(); }
+        sealed class PartyCache
+        {
+            // PERF round 3: the tick key as plain fields (before: a boxed tuple per call, every creature every tick).
+            public bool Valid, Ticked; public float Time; public int Count;
+            public readonly System.Collections.Generic.List<harry> List = new System.Collections.Generic.List<harry>();
+        }
         static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, PartyCache> _party = new System.Runtime.CompilerServices.ConditionalWeakTable<World, PartyCache>();
 
         /// <summary>
@@ -241,13 +246,14 @@ namespace HP.Game.HP2.hgame
         static System.Collections.Generic.List<harry> CoopPartyThisTick(World w)
         {
             var c = _party.GetOrCreateValue(w);
-            object tick = (w.Ticked, w.Level?.TimeSeconds ?? 0f, w.Actors.Count);
-            if (Equals(c.Tick, tick)) return c.List;
-            c.Tick = tick;
+            bool ticked = w.Ticked; float time = w.Level?.TimeSeconds ?? 0f; int count = w.Actors.Count;
+            if (c.Valid && c.Ticked == ticked && c.Time.Equals(time) && c.Count == count) return c.List;
+            c.Valid = true; c.Ticked = ticked; c.Time = time; c.Count = count;
             c.List.Clear();
             var bySlot = new harry[4];
-            foreach (var a in w.Actors)
-                if (a is harry h && !h.bDeleteMe && h.PlayerIndex >= 0 && h.PlayerIndex < 4 && bySlot[h.PlayerIndex] == null) bySlot[h.PlayerIndex] = h;
+            var actors = w.Actors;
+            for (int i = 0; i < actors.Count; i++)   // PERF round 3: index loop (IL2CPP enumerator write barrier)
+                if (actors[i] is harry h && !h.bDeleteMe && h.PlayerIndex >= 0 && h.PlayerIndex < 4 && bySlot[h.PlayerIndex] == null) bySlot[h.PlayerIndex] = h;
             for (int s = 0; s < 4; s++)
                 if (bySlot[s] != null && (s == 0 || World.IsActivePartyMember(bySlot[s]))) c.List.Add(bySlot[s]);
             return c.List;

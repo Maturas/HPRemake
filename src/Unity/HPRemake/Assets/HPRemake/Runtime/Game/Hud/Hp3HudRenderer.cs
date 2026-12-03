@@ -25,8 +25,9 @@ namespace HPRemake.Game
     /// wide; items left of the centre keep their 800×600 place from the left edge, the others from the right edge (the
     /// original stretches the 800×600 layout over the whole screen). DrawShadowText's shadow is drawn 2 px down-right in
     /// the same colour (**uncertain**: the UE2 native's offset). The cut-scene text (KWCutTextController: borders,
-    /// subtitle, comment) is drawn here after the items (KWHud.PostRender's order), so captures show it; the version item (HudItems[17], a debug command) and the hippogriff/countdown
-    /// items are not drawn. The bean bonus timer (HudItemTimer) is drawn since H3.12.
+    /// subtitle, comment) is drawn here after the items (KWHud.PostRender's order), so captures show it; the version item (HudItems[17], a debug command) and the hippogriff score panel
+    /// (HudItemHippoScore, the free-flight menu's tally) are not drawn. The bean bonus timer (HudItemTimer) is drawn since
+    /// H3.12, the flight's ring counter (HudItemHippoRing) and the 3-2-1 countdown (HudItemCountdown) since H3.14.
     /// </summary>
     public static class Hp3HudRenderer
     {
@@ -101,6 +102,8 @@ namespace HPRemake.Game
                     c.DrawColor = new UColor { R = (byte)f, G = (byte)f, B = (byte)f, A = (byte)f };
                     if (it is HudItemHealth h) { DrawHealth(c, h); drawn.Append($"health {Portraits(h)} | "); }
                     else if (it is HudItemTimer tm) { if (DrawTimer(c, tm)) drawn.Append($"timer {tm.Current:0.0}/{tm.Length:0} | "); }
+                    else if (it is HudItemHippoRing hr) { if (DrawHippoRing(c, hr)) drawn.Append($"hipporing {hr.GameManager.GetGameScore()}/{hr.GameManager.GetGamePar()} | "); }
+                    else if (it is HudItemCountdown cd) { DrawCountdown(c, cd); drawn.Append($"countdown {cd.CurImage} | "); }
                     else if (it is KWHudItemHealthBoss b && IconOf(b) is ObjRef bi) { DrawBoss(c, b, bi); drawn.Append($"boss {b.GetType().Name} {1f - b.Damage:0.00} | "); }
                     else if (IconOf(it) is ObjRef icon) { DrawCounter(c, it, icon); drawn.Append($"{Short(it)} {it.CountText} | "); }
                 }
@@ -269,6 +272,62 @@ namespace HPRemake.Game
             c.SetPos(tx, ty);
             c.DrawText(text);
             c.DrawColor = save;
+        }
+
+        static readonly ObjRef HoopIcon = new ObjRef("HP3_Menu.A_HUD.Hoop_HUD");
+
+        /// <summary>
+        /// hp3content4: HGame.HudItemHippoRing.RenderHud — KWHudItemFade's icon (HP3_Menu.A_HUD.Hoop_HUD at TextureLeft/Top)
+        /// and the game manager's ring score centred at (nCountMiddleX, nCountMiddleY) and the par (pass score) 28 above it,
+        /// HPHud.GetHudTextFont/GetHudTextColor with the shadow. Nothing without a game manager (the original reads None).
+        /// </summary>
+        static bool DrawHippoRing(Canvas c, HudItemHippoRing hr)
+        {
+            if (hr.GameManager == null) return false;
+            float s = S(c);
+            float x = X(c, hr.TextureLeft), y = hr.TextureTop * c.SizeY;
+            c.SetPos(x, y);
+            int u = c.USize(HoopIcon), v = c.VSize(HoopIcon);
+            if (u > 0) c.DrawTile(HoopIcon, u * s, v * s, 0, 0, u, v);
+            c.Font = c.SizeX > 1024 ? BigFont : MedFont;
+            var save = c.DrawColor;
+            c.DrawColor = new UColor { R = 102, G = 51, B = 0, A = 255 };
+            void Centred(string text, float cy)
+            {
+                float xl = 0, yl = 0;
+                c.TextSize(text, ref xl, ref yl);
+                float tx = x + hr.nCountMiddleX * s - xl / 2f, ty = cy * s - yl / 2f;
+                c.SetPos(tx + 2, ty + 2); c.DrawText(text);
+                c.SetPos(tx, ty); c.DrawText(text);
+            }
+            Centred(hr.GameManager.GetGameScore().ToString(), hr.nCountMiddleY);
+            Centred(hr.GameManager.GetGamePar().ToString(), hr.nCountMiddleY - 28);
+            c.DrawColor = save;
+            return true;
+        }
+
+        static readonly ObjRef[,] CountIcons =
+        {
+            { new ObjRef("HP3_Menu.A_Misc.3_Off"), new ObjRef("HP3_Menu.A_Misc.3_On") },
+            { new ObjRef("HP3_Menu.A_Misc.2_Off"), new ObjRef("HP3_Menu.A_Misc.2_On") },
+            { new ObjRef("HP3_Menu.A_Misc.1_Off"), new ObjRef("HP3_Menu.A_Misc.1_On") },
+        };
+
+        /// <summary>
+        /// hp3content4: HGame.HudItemCountdown.RenderHud/Render — the three icons (3, 2, 1; off or lit by Icon[i].CurFrame)
+        /// at 0.17/0.42/0.67 of the width, 0.3933 of the height, 0.16 × 0.21333 of the screen (source 128×128). The glow
+        /// (DoGlow.Render) is not drawn. **Not the original (labelled):** placed on the 600-high canvas as the class remarks.
+        /// </summary>
+        static void DrawCountdown(Canvas c, HudItemCountdown cd)
+        {
+            float[] L = { 0.17f, 0.42f, 0.67f };
+            float W = BaseX * S(c);
+            float x0 = (c.SizeX - W) / 2f;
+            for (int i = 0; i < 3; i++)
+            {
+                c.SetPos(x0 + L[i] * W, 0.39333335f * c.SizeY);
+                c.DrawTile(CountIcons[i, cd.Icon[i].CurFrame == 1 ? 1 : 0], 0.16f * W, 0.21333f * c.SizeY, 0, 0, 128, 128);
+            }
         }
 
         static readonly ObjRef TimerIcon = new ObjRef("HP3_Menu.A_Misc.Timer"), TimerEmpty = new ObjRef("HP3_Menu.A_Misc.Timer_Empty");

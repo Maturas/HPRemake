@@ -63,9 +63,10 @@ namespace HPRemake.Simulation
         public void ReadParticleSystems(List<ParticleSource> into)
         {
             _particleSeen.Clear();
-            foreach (var a in World.Actors)
+            var actors = World.Actors;   // PERF round 3: index loop (IL2CPP's List enumerator: a GC write barrier per element)
+            for (int ai = 0; ai < actors.Count; ai++)
             {
-                if (!(a is ParticleFX fx) || fx.bDeleteMe) continue;
+                if (!(actors[ai] is ParticleFX fx) || fx.bDeleteMe) continue;
                 if (!_particleSources.TryGetValue(fx.ActorId, out var src)) _particleSources[fx.ActorId] = src = new ParticleSource { ActorId = fx.ActorId };
                 src.Desc = fx.Describe(src.Desc);
                 for (int i = 0; i < src.Textures.Length; i++) src.Textures[i] = fx.Textures != null && i < fx.Textures.Length ? fx.Textures[i].Path : null;

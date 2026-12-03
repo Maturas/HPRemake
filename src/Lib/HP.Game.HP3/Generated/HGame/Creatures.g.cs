@@ -200,8 +200,6 @@ namespace HP.Game.HP3.HGame
         public virtual bool Hated(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Hated"); return default; }
         /// <summary>HGame.Creatures.Liked</summary>
         public virtual bool Liked(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Liked"); return default; }
-        /// <summary>HGame.Creatures.MakeDecision</summary>
-        public virtual void Global_MakeDecision(float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.MakeDecision"); }
         /// <summary>HGame.Creatures.FindRetreatLocation</summary>
         public virtual global::HP.Sim.Vector FindRetreatLocation(global::HP.Sim.Vector vFearedSpot) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.FindRetreatLocation"); return default; }
         /// <summary>HGame.Creatures.FindSafeZ</summary>

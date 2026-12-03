@@ -493,13 +493,10 @@ namespace HP.Game.HP3.HGame
                         if (E != null)
                         {
                             self.vTemp2 = E.Location + HP.Sim.UScript.Rot(aside, self.vTargetDir.Rotation()).SafeNormal() * (2f * self.ftemp * E.CollisionRadius);
-                            // Deviation (engine): the original solves with the gravity the spell falls with (the
-                            // PhysicsVolume's, −800). The simulation's non-pawn PHYS_Falling integrates the zone's
-                            // ZoneGravity (−512 on Ch1) instead, so the lob is solved with that to land where the
-                            // original's does (HP.Sim ActorPhysics.NewFallVelocity; reported, not changed here).
+                            // Pawn.ComputeTrajectoryByAngle(Pawn.Location, vTemp2, 45): the crab's PhysicsVolume
+                            // gravity (the spell falls with its volume's gravity: HP.Sim Ue2PhysFallingActor).
                             var spell = self.smallSpell;
-                            float gz = spell?.Region.Zone != null ? spell.Region.Zone.ZoneGravity.Z
-                                     : P.PhysicsVolume != null ? P.PhysicsVolume.Gravity.Z : -800f;
+                            float gz = P.PhysicsVolume != null ? P.PhysicsVolume.Gravity.Z : -800f;
                             self.vTemp = Hp3Game.ComputeTrajectoryByAngle(P.Location, self.vTemp2, 45f, gz);
                             if (spell != null && !spell.bDeleteMe && !float.IsNaN(self.vTemp.X) && !float.IsNaN(self.vTemp.Y) && !float.IsNaN(self.vTemp.Z))
                             {

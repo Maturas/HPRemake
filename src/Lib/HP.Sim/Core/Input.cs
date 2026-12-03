@@ -43,6 +43,10 @@ namespace HP.Sim
         // HP3 (KW-UE2) input variables of kwGame.KWHeroController (var input float aArrowUp, aArrowRight; bound to the
         // arrow keys in HP3 defuser.ini). H3.2.
         public float aArrowUp, aArrowRight;
+        /// <summary>HP3: HGame.HPHeroController's `input byte bFlap` — defuser.ini binds RightMouse/Ctrl/Space to
+        /// "Jump | WingFlap | bWingFlap" and bWingFlap is "Button bFlap | AltFire", so it is held while the jump key is
+        /// (Buckbeak's flight flaps while it is held: AviforPawn.bHoldButtonToFlap). hp3content4.</summary>
+        public byte bFlap;
 
         public static readonly InputFrame Empty = default;
     }

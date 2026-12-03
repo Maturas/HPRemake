@@ -340,8 +340,11 @@ namespace HPRemake.Simulation
 
         public void ReadAmbientSounds(List<AmbientSoundState> into)
         {
-            foreach (var a in World.Actors)
+            // PERF round 3: index loop (IL2CPP's List enumerator: a GC write barrier per element)
+            var actors = World.Actors;
+            for (int ai = 0; ai < actors.Count; ai++)
             {
+                var a = actors[ai];
                 if (a == null || a.bDeleteMe || a.AmbientSound.IsNone) continue;
                 into.Add(new AmbientSoundState
                 {

@@ -87,10 +87,6 @@ namespace HP.Game.HP3.HGame
             { if (Super is HudItemCountdownState s) s.Render(self, C); else self.Global_Render(C); }
         }
         public void Render(global::HP.Game.HP3.Engine.Canvas C) => ((HudItemCountdownState)StateNode).Render(this, C);
-        /// <summary>HGame.HudItemCountdown.PreBeginPlay (event) (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.PreBeginPlay"); }
-        /// <summary>HGame.HudItemCountdown.StartCountdown</summary>
-        public virtual void StartCountdown(int timerID, float Time) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.StartCountdown"); }
         /// <summary>HGame.HudItemCountdown.SetDrawPositions</summary>
         public virtual void SetDrawPositions(global::HP.Game.HP3.Engine.Canvas C) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.SetDrawPositions"); }
         /// <summary>HGame.HudItemCountdown.RenderHud (overrides kwGame.KWHudItem.RenderHud)</summary>
@@ -103,22 +99,17 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public new partial class FadeIn : global::HP.Game.HP3.HGame.HudItemCountdown.HudItemCountdownState
         {
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.FadeIn.EndState"); }
         }
         /// <summary>state HGame.HudItemCountdown.DoGlow</summary>
         [global::HP.Sim.State]
         public partial class DoGlow : global::HP.Game.HP3.HGame.HudItemCountdown.HudItemCountdownState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.DoGlow.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.DoGlow.Timer"); }
             public override void Render(global::HP.Game.HP3.HGame.HudItemCountdown self, global::HP.Game.HP3.Engine.Canvas C) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.DoGlow.Render"); }
         }
         /// <summary>state HGame.HudItemCountdown.DoCountdown</summary>
         [global::HP.Sim.State]
         public partial class DoCountdown : global::HP.Game.HP3.HGame.HudItemCountdown.HudItemCountdownState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.DoCountdown.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HudItemCountdown.DoCountdown.Timer"); }
         }
     }
 }

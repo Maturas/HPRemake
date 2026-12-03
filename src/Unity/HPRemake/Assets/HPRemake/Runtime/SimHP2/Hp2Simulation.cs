@@ -252,6 +252,11 @@ namespace HPRemake.Simulation
         public void ReadActors(List<SimActorState> into)
         {
             int read = 0;
+            // PERF round 4: the ids of the states read and the indices of the step-smoothing candidates (pawns, view
+            // cameras) are noted here, so the camera flag and SmoothSteps no longer copy every ~200-byte state again
+            // (two extra passes over ~1,450 states per tick in Grandstaircase_hub). Same states, same order.
+            _readIds.Clear();
+            _smoothIdx.Clear();
             var actors = World.Actors;
             for (int i = 0; i < actors.Count; i++)
             {
@@ -297,18 +302,30 @@ namespace HPRemake.Simulation
                     }
                     FillModern(ref s, a);
                 }
+                if (s.PlayerSlot >= 0) _smoothIdx.Add(into.Count);
                 into.Add(s);
+                _readIds.Add(s.Id);
                 if (s.CameraId != 0) _cameraIds.Add(s.CameraId);
                 read++;
             }
+            int first = into.Count - read;
             if (_cameraIds.Count > 0)
             {
-                for (int k = into.Count - read; k < into.Count; k++)
-                    if (_cameraIds.Contains(into[k].Id)) { var c = into[k]; c.IsViewCamera = true; into[k] = c; }
+                bool any = false;
+                for (int j = 0; j < _readIds.Count; j++)
+                    if (_cameraIds.Contains(_readIds[j]))
+                    {
+                        int k = first + j;
+                        var c = into[k]; c.IsViewCamera = true; into[k] = c;
+                        if (c.PlayerSlot < 0) { _smoothIdx.Add(k); any = true; }
+                    }
+                if (any) _smoothIdx.Sort();
                 _cameraIds.Clear();
             }
-            SmoothSteps(into, into.Count - read);
+            SmoothSteps(into, _smoothIdx);
         }
+
+        readonly List<int> _readIds = new List<int>(), _smoothIdx = new List<int>();
 
         readonly Dictionary<int, string[]> _skins = new Dictionary<int, string[]>();
 
@@ -332,12 +349,15 @@ namespace HPRemake.Simulation
         /// (the simulation is unchanged; like UE1's own eye-height smoothing after a step, which HP2's BaseCam does not
         /// get). Only walking pawns and only per-tick changes between <see cref="StepMinZ"/> and <see cref="StepMaxZ"/>.
         /// </summary>
-        void SmoothSteps(List<SimActorState> list, int first)
+        /// <param name="candidates">Ascending indices of the states that can be smoothed (PlayerSlot ≥ 0 or a view
+        /// camera); the others were skipped by the test below anyway.</param>
+        void SmoothSteps(List<SimActorState> list, List<int> candidates)
         {
             bool newTick = Tick != _stepTick;
             _stepTick = Tick;
-            for (int k = first; k < list.Count; k++)
+            for (int c = 0; c < candidates.Count; c++)
             {
+                int k = candidates[c];
                 var st = list[k];
                 bool pawn = st.PlayerSlot >= 0 && st.Physics == (byte)EPhysics.PHYS_Walking;
                 if (!pawn && !st.IsViewCamera) continue;
@@ -543,8 +563,11 @@ namespace HPRemake.Simulation
 
         public void ReadAmbientSounds(List<AmbientSoundState> into)
         {
-            foreach (var a in World.Actors)
+            // PERF round 3: index loops here and in ReadParticleSystems (IL2CPP's List enumerator: a GC write barrier per element)
+            var actors = World.Actors;
+            for (int ai = 0; ai < actors.Count; ai++)
             {
+                var a = actors[ai];
                 if (a == null || a.bDeleteMe || a.AmbientSound.IsNone) continue;
                 into.Add(new AmbientSoundState
                 {
@@ -674,9 +697,10 @@ namespace HPRemake.Simulation
         public void ReadParticleSystems(List<ParticleSource> into)
         {
             _particleSeen.Clear();
-            foreach (var a in World.Actors)
+            var actors = World.Actors;
+            for (int ai = 0; ai < actors.Count; ai++)
             {
-                if (!(a is HP.Game.HP2.Engine.ParticleFX fx) || fx.bDeleteMe) continue;
+                if (!(actors[ai] is HP.Game.HP2.Engine.ParticleFX fx) || fx.bDeleteMe) continue;
                 if (!_particleSources.TryGetValue(fx.ActorId, out var src)) _particleSources[fx.ActorId] = src = new ParticleSource { ActorId = fx.ActorId };
                 src.Desc = Describe(fx, src.Desc);
                 for (int i = 0; i < src.Textures.Length; i++) src.Textures[i] = fx.Textures != null && i < fx.Textures.Length ? fx.Textures[i].Path : null;

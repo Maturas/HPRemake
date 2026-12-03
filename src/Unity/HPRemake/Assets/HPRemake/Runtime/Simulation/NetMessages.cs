@@ -181,14 +181,59 @@ namespace HPRemake.Simulation
             int n = (int)r.VarU();
             if (n > 64) throw new FormatException("too many snapshot sections");
             var bas = baseline != null && SnapshotSections.IsSectioned(baseline) ? SnapshotSections.Ranges(baseline) : null;
-            var cur = new byte[n][];
+            if (!Pooled)
+            {
+                var cur = new byte[n][];
+                for (int i = 0; i < n; i++)
+                {
+                    bool hasBase = bas != null && i < bas.Length;
+                    cur[i] = SnapshotDelta.Decode(hasBase ? baseline : null, hasBase ? bas[i].offset : 0, hasBase ? bas[i].count : 0, r);
+                }
+                snapshot = SnapshotSections.Join(cur);
+                return true;
+            }
+            // PERF round 3: the sections are decoded straight into one joined buffer — the one the history is about to
+            // evict for this tick when there is one (before: each section a new array, then a new joined copy, ~2 × 250 KB
+            // per Grandstaircase_hub snapshot on a guest). Same bytes as Join(sections); the buffer may be longer than them.
+            int start = r.Position;
+            var lens = _lens ??= new int[64];
+            int header = 4 + VarLen((uint)n), total = 0;
+            for (int i = 0; i < n; i++) { lens[i] = SnapshotDelta.Skip(r); header += VarLen((uint)lens[i]); total += lens[i]; }
+            int end = r.Position;
+            var buf = history.TakeOlderSlot(tick);
+            if (buf == null || ReferenceEquals(buf, baseline) || buf.Length < header + total) buf = new byte[header + total + (header + total) / 8 + 64];
+            int p = 0;
+            int magic = 0x53535048;
+            buf[p++] = (byte)magic; buf[p++] = (byte)(magic >> 8); buf[p++] = (byte)(magic >> 16); buf[p++] = (byte)(magic >> 24);
+            p = PutVar(buf, p, (uint)n);
+            for (int i = 0; i < n; i++) p = PutVar(buf, p, (uint)lens[i]);
+            r.Seek(start);
             for (int i = 0; i < n; i++)
             {
                 bool hasBase = bas != null && i < bas.Length;
-                cur[i] = SnapshotDelta.Decode(hasBase ? baseline : null, hasBase ? bas[i].offset : 0, hasBase ? bas[i].count : 0, r);
+                p += SnapshotDelta.DecodeInto(hasBase ? baseline : null, hasBase ? bas[i].offset : 0, hasBase ? bas[i].count : 0, r, buf, p);
             }
-            snapshot = SnapshotSections.Join(cur);
+            if (r.Position != end) throw new FormatException("snapshot sections decoded inconsistently");
+            snapshot = buf;
             return true;
+        }
+
+        /// <summary>
+        /// PERF round 3: sectioned snapshots are decoded into reused buffers (<see cref="SnapshotHistory.TakeOlderSlot"/>),
+        /// which can be longer than the snapshot — readers go by the section header (<see cref="SnapshotSections.Ranges"/>).
+        /// Off: a new exactly sized array per snapshot (as before).
+        /// </summary>
+        public static bool Pooled = true;
+
+        [ThreadStatic] static int[] _lens;
+
+        static int VarLen(uint v) { int n = 1; while (v >= 0x80) { v >>= 7; n++; } return n; }
+
+        static int PutVar(byte[] b, int p, uint v)
+        {
+            while (v >= 0x80) { b[p++] = (byte)(v | 0x80); v >>= 7; }
+            b[p++] = (byte)v;
+            return p;
         }
     }
 
@@ -284,6 +329,22 @@ namespace HPRemake.Simulation
                 if (res[i].Item2 < 0 || pos + res[i].Item2 > blob.Length) throw new FormatException("payload truncated");
                 res[i].Item1 = pos;
                 pos += res[i].Item2;
+            }
+            return res;
+        }
+
+        /// <summary>
+        /// PERF round 3: <see cref="Split"/> that copies only sections <paramref name="first"/>.. (the entries before it are
+        /// null; a guest reads the large actor section in place, <see cref="Ranges"/>).
+        /// </summary>
+        public static byte[][] SplitFrom(byte[] blob, int first, (int offset, int count)[] ranges)
+        {
+            var res = new byte[ranges.Length][];
+            for (int i = first; i < ranges.Length; i++)
+            {
+                var a = new byte[ranges[i].count];
+                Buffer.BlockCopy(blob, ranges[i].offset, a, 0, a.Length);
+                res[i] = a;
             }
             return res;
         }
@@ -599,6 +660,17 @@ namespace HPRemake.Simulation
             _ticks[i] = -1;
             _data[i] = null;
             return d;
+        }
+
+        /// <summary>
+        /// PERF round 3 (client): <see cref="TakeSlot"/> only when the slot holds an older tick than <paramref name="tick"/>
+        /// (a late or duplicate snapshot never takes a newer baseline's buffer).
+        /// </summary>
+        public byte[] TakeOlderSlot(int tick)
+        {
+            int i = (int)((uint)tick % (uint)_ticks.Length);
+            if (_data[i] == null || _ticks[i] >= tick) return null;
+            return TakeSlot(tick);
         }
 
         public bool TryGet(int tick, out byte[] data)

@@ -320,14 +320,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void Global_DisplayDebug(global::HP.Game.HP3.Engine.Canvas Canvas, ref float YL, ref float YPos) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.DisplayDebug"); }
         /// <summary>kwGame.KWAIController.NotifyEventDoJumpUp</summary>
         public virtual bool Global_NotifyEventDoJumpUp(global::HP.Sim.Vector vJumpDir) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.NotifyEventDoJumpUp"); return default; }
-        /// <summary>kwGame.KWAIController.LeadActor</summary>
-        public virtual void LeadActor(global::HP.Sim.Engine.Actor ActorToLead, global::HP.Game.HP3.kwGame.Route aRoute, string in_LeadSpeechBumpSet = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.LeadActor"); }
-        /// <summary>kwGame.KWAIController.CheckForOKToDoLeadActorReminderLine</summary>
-        public virtual bool CheckForOKToDoLeadActorReminderLine() { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.CheckForOKToDoLeadActorReminderLine"); return default; }
-        /// <summary>kwGame.KWAIController.OKToDoLeadActorReminderLine</summary>
-        public virtual bool Global_OKToDoLeadActorReminderLine() { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.OKToDoLeadActorReminderLine"); return default; }
-        /// <summary>kwGame.KWAIController.LeadActor_ShouldMoveToNextPatrolPoint</summary>
-        public virtual bool LeadActor_ShouldMoveToNextPatrolPoint(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.LeadActor_ShouldMoveToNextPatrolPoint"); return default; }
         /// <summary>kwGame.KWAIController.DoMoveTo</summary>
         public virtual void DoMoveTo(global::HP.Sim.Engine.Actor A, global::HP.Sim.Vector V = default, global::HP.Sim.Engine.Actor FocusActor = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.DoMoveTo"); }
         /// <summary>kwGame.KWAIController.MoveToDone</summary>
@@ -436,19 +428,11 @@ namespace HP.Game.HP3.kwGame
         // Not modelled: extends KWAIController.StateRouting (a state of another class); unoverridden functions fall back to the global ones.
         public partial class stateLeadingActor : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override bool StateMoving_MoveStraightToGoalIfReachable(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActor.StateMoving_MoveStraightToGoalIfReachable"); return default; }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActor.BeginState"); }
-            public override void MoveToFailed(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActor.MoveToFailed"); }
-            public override void DecideGoalTarget(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActor.DecideGoalTarget"); }
         }
         /// <summary>state kwGame.KWAIController.stateLeadingActorPause (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateLeadingActorPause : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActorPause.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActorPause.EndState"); }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActorPause.AnimEnd"); }
-            public override bool PlayLeadActorAttractAnim(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateLeadingActorPause.PlayLeadActorAttractAnim"); return default; }
         }
         /// <summary>state kwGame.KWAIController.DoingBumpLine (has state code: not generated)</summary>
         [global::HP.Sim.State]

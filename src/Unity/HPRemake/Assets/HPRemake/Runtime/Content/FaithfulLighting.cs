@@ -610,13 +610,24 @@ namespace HPRemake.Content
             return true;
         }
 
-        /// <summary>Drops the lit mesh copy of a renderer that is going away (spawned visuals).</summary>
+        /// <summary>
+        /// Drops the lit mesh copy of a renderer that is going away (spawned visuals). PERF round 3: a renderer that is still
+        /// alive gets its original mesh back first — before, a renderer that outlived the call kept the destroyed copy
+        /// (sharedMesh == null: drawn as nothing, and the level relight threw in Instantiate every frame; PERF.md round 3).
+        /// </summary>
         public static void ForgetRenderer(LevelInstance level, Renderer r)
         {
             var d = level != null ? level.GetComponent<Data>() : null;
             if (d == null) return;
             for (int i = d.MeshCopies.Count - 1; i >= 0; i--)
-                if (d.MeshCopies[i].r == r || d.MeshCopies[i].r == null) { UnityObjects.Destroy(d.MeshCopies[i].copy); d.MeshCopies.RemoveAt(i); }
+            {
+                var (cr, original, copy) = d.MeshCopies[i];
+                if (cr != r && cr != null) continue;
+                if (cr is SkinnedMeshRenderer smr && smr != null && original != null && smr.sharedMesh == copy) smr.sharedMesh = original;
+                else if (cr != null && original != null && cr.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh == copy) mf.sharedMesh = original;
+                UnityObjects.Destroy(copy);
+                d.MeshCopies.RemoveAt(i);
+            }
         }
 
         // PERF round 2 (docs/milestones/PERF.md): one scratch mesh for the skinned bake and reused vertex/normal/colour
@@ -638,9 +649,11 @@ namespace HPRemake.Content
                 original = smr.sharedMesh;
                 // Lead fix 2026-12-03: a skinned renderer without a (live) mesh has nothing to light. The spread relight
                 // (PERF round 2) reached one every frame on UE1 levels and threw in Instantiate ~270 times a second.
+                // Cause (PERF round 3): ActorPresenter.Release forgot a hidden level actor's renderer (the placed player
+                // pawn after possession), destroying the lit copy it still drew; fixed there and in ForgetRenderer. Kept as a guard.
                 if (original == null)
                 {
-                    if (!_nullMeshLogged) { _nullMeshLogged = true; Debug.LogWarning($"[FaithfulLighting] skinned renderer without a mesh skipped: {r.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")})"); }
+                    if (!_nullMeshLogged) { _nullMeshLogged = true; Debug.LogWarning($"[FaithfulLighting] skinned renderer without a mesh skipped: {r.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}, actor {(r.GetComponentInParent<ActorView>(true) is ActorView av ? av.name : "-")})"); }
                     return;
                 }
                 if (_baked == null) _baked = new UnityEngine.Mesh { name = "FaithfulLighting bake" };

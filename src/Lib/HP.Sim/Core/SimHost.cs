@@ -142,9 +142,11 @@ namespace HP.Sim
                 // left-mouse/Alt/right-trigger button AltFire after HP1's DefUser.ini (HP1 casts with AltFire), so in
                 // HP3 that button is bFire; the device Fire button (F / right shoulder) stays Fire too. No HP3 key holds
                 // Button bAltFire; RightMouse/Ctrl/Space run "Jump | WingFlap | bWingFlap", whose bWingFlap alias is
-                // "Button bFlap | AltFire" — the AltFire exec on the jump press (bFlap itself is not modelled).
+                // "Button bFlap | AltFire" — the AltFire exec on the jump press and bFlap held with the jump key
+                // (hp3content4: Buckbeak's flight).
                 bFire = (byte)((d.Buttons & (DeviceButtons.Fire | DeviceButtons.AltFire)) != 0 ? 1 : 0),
                 bAltFire = 0,
+                bFlap = (byte)((d.Buttons & DeviceButtons.Jump) != 0 ? 1 : 0),
                 ExecJump = (d.Pressed & DeviceButtons.Jump) != 0,
                 ExecFire = (d.Pressed & (DeviceButtons.Fire | DeviceButtons.AltFire)) != 0,
                 ExecAltFire = (d.Pressed & DeviceButtons.Jump) != 0,
@@ -252,7 +254,78 @@ namespace HP.Sim
         public PlayerPawn PawnOf(int slot)
         {
             if (_pawnCacheDepth > 0 && slot >= 0 && slot < MaxPlayers) return _pawnCache[slot];
-            foreach (var a in World.Actors) if (a is PlayerPawn p && !p.bDeleteMe && p.PlayerIndex == slot) return p;
+            var r = PawnOfIndexed(slot);
+            if (VerifyPlayerIndex && !ReferenceEquals(r, PawnOfScan(slot))) throw new InvalidOperationException($"player index: PawnOf({slot}) differs from the scan");
+            return r;
+        }
+
+        /// <summary>The plain scan PawnOf answered before round 4 (tests compare the index with it).</summary>
+        public PlayerPawn PawnOfScan(int slot)
+        {
+            // PERF round 3: index loops over the actor list (here and in the other per-tick scans): the same visits, but
+            // IL2CPP's List enumerator stores each element through the incremental GC's write barrier (~8 % of the
+            // player's main thread in Grandstaircase_hub went to GC_end_stubborn_change, most of it from these loops).
+            var actors = World.Actors;
+            for (int i = 0; i < actors.Count; i++) if (actors[i] is PlayerPawn p && !p.bDeleteMe && p.PlayerIndex == slot) return p;
+            return null;
+        }
+
+        /// <summary>The plain scan ControllerOf answered before round 4 (tests).</summary>
+        public PlayerController ControllerOfScan(int slot)
+        {
+            if (!World.IsUE2) return null;
+            var actors = World.Actors;
+            for (int i = 0; i < actors.Count; i++) if (actors[i] is PlayerController c && !c.bDeleteMe && c.PlayerIndex == slot) return c;
+            return null;
+        }
+
+        // PERF round 4 (not the original; no effect on the simulation): PawnOf/ControllerOf were still ~1.5 % of a
+        // Grandstaircase_hub frame outside the pawn cache (~20 scans of 3,759 actors per frame). The index keeps every
+        // PlayerPawn and PlayerController of World.Actors in list order; an answer evaluates the scan's own test
+        // (!bDeleteMe && PlayerIndex == slot, read now) over that sub-list in the same order, so it is the scan's answer
+        // as long as the list's membership and order are those the index was built from. Those change only with the
+        // list itself: the index is rebuilt when World.ActorListStamp or the list's count differs (or the world was
+        // replaced). PlayerIndex / bDeleteMe changes (possession, destroy, actor-set restores) need no rebuild.
+        /// <summary>Tests: every PawnOf/ControllerOf outside the pawn cache also runs the plain scan and throws when
+        /// the answers differ.</summary>
+        public static bool VerifyPlayerIndex = Environment.GetEnvironmentVariable("HP_VERIFY_PLAYER_INDEX") == "1";
+        readonly List<PlayerPawn> _idxPawns = new List<PlayerPawn>();
+        readonly List<PlayerController> _idxControllers = new List<PlayerController>();
+        World _idxWorld;
+        int _idxStamp, _idxCount = -1;
+        /// <summary>Times the player index was rebuilt (tests, diagnostics).</summary>
+        public int PlayerIndexRebuilds { get; private set; }
+
+        void EnsurePlayerIndex()
+        {
+            var w = World;
+            var actors = w.Actors;
+            if (ReferenceEquals(_idxWorld, w) && _idxStamp == w.ActorListStamp && _idxCount == actors.Count) return;
+            _idxPawns.Clear();
+            _idxControllers.Clear();
+            for (int i = 0; i < actors.Count; i++)
+            {
+                var a = actors[i];
+                if (a is PlayerPawn p) _idxPawns.Add(p);
+                if (a is PlayerController c) _idxControllers.Add(c);
+            }
+            _idxWorld = w; _idxStamp = w.ActorListStamp; _idxCount = actors.Count;
+            PlayerIndexRebuilds++;
+        }
+
+        PlayerPawn PawnOfIndexed(int slot)
+        {
+            EnsurePlayerIndex();
+            var l = _idxPawns;
+            for (int i = 0; i < l.Count; i++) { var p = l[i]; if (!p.bDeleteMe && p.PlayerIndex == slot) return p; }
+            return null;
+        }
+
+        PlayerController ControllerOfIndexed(int slot)
+        {
+            EnsurePlayerIndex();
+            var l = _idxControllers;
+            for (int i = 0; i < l.Count; i++) { var c = l[i]; if (!c.bDeleteMe && c.PlayerIndex == slot) return c; }
             return null;
         }
 
@@ -272,8 +345,10 @@ namespace HP.Sim
             Array.Clear(_pawnCache, 0, MaxPlayers);
             Array.Clear(_controllerCache, 0, MaxPlayers);
             bool ue2 = World.IsUE2;
-            foreach (var a in World.Actors)
+            var actors = World.Actors;
+            for (int i = 0; i < actors.Count; i++)
             {
+                var a = actors[i];
                 if (a is PlayerPawn p && !p.bDeleteMe && p.PlayerIndex >= 0 && p.PlayerIndex < MaxPlayers && _pawnCache[p.PlayerIndex] == null)
                     _pawnCache[p.PlayerIndex] = p;
                 else if (ue2 && a is PlayerController c && !c.bDeleteMe && c.PlayerIndex >= 0 && c.PlayerIndex < MaxPlayers && _controllerCache[c.PlayerIndex] == null)
@@ -293,8 +368,9 @@ namespace HP.Sim
         {
             if (!World.IsUE2) return null;
             if (_pawnCacheDepth > 0 && slot >= 0 && slot < MaxPlayers) return _controllerCache[slot];
-            foreach (var a in World.Actors) if (a is PlayerController c && !c.bDeleteMe && c.PlayerIndex == slot) return c;
-            return null;
+            var r = ControllerOfIndexed(slot);
+            if (VerifyPlayerIndex && !ReferenceEquals(r, ControllerOfScan(slot))) throw new InvalidOperationException($"player index: ControllerOf({slot}) differs from the scan");
+            return r;
         }
 
         /// <summary>The pawn a slot plays: its PlayerPawn (UE1) or its controller's pawn (UE2).</summary>

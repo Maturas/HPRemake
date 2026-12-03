@@ -462,7 +462,7 @@ namespace HP.Game.HP3.kwGame
         }
 
         /// <summary>Engine.PlayerController.PlayerWalking's node as seen from this class (Super(PlayerController) calls).</summary>
-        PlayerControllerState EnginePlayerWalking
+        internal PlayerControllerState EnginePlayerWalking
         {
             get
             {

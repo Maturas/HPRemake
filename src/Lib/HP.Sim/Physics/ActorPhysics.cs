@@ -358,11 +358,27 @@ namespace HP.Sim.Engine
         /// <summary>AActor::SetCollision (Engine.dll!0x79b20).</summary>
         public void SetCollision(bool NewColActors, bool NewBlockActors, bool NewBlockPlayers)
         {
+            bool wasColliding = bCollideActors;
+            // hp3content5, UE2 (HP3 AActor::SetCollision Engine.dll!0x103e5e00): turning actor collision off ends every touch,
+            // turning it on touches every actor it now overlaps. **Not the original (scope, labelled):** applied only to
+            // actors that opt in (Ue2SetCollisionTouches: HP3's spells — the Draconifors flame launched on the bird's beak
+            // touching the torch in front of it). For every actor it changes the chapter 1 routes (the spell cursor's and
+            // the poxies' touches when their collision turns on: Hp3Ch1Tests.Ch1_PlaysFromTheSecondBlockThroughTheFireCrabRooms
+            // fails) — to be verified before it is widened.
+            bool ue2 = XLevel != null && XLevel.IsUE2 && Ue2SetCollisionTouches;
+            if (ue2 && wasColliding && !NewColActors)
+                for (int i = 0; i < Touching.Length; i++)
+                    if (Touching[i] != null) EndTouch(Touching[i], false);
             if (bCollideActors != NewColActors) XLevel?.InvalidateColliders();
             bCollideActors = NewColActors;
             bBlockActors = NewBlockActors;
             bBlockPlayers = NewBlockPlayers;
+            // ... (not itself, what it is joined to, its owner, nor what blocks it).
+            if (ue2 && NewColActors && !wasColliding) XLevel.Ue2SetCollisionTouches(this);
         }
+
+        /// <summary>hp3content5: this actor's SetCollision touches/untouches as UE2's does (see SetCollision; opt-in).</summary>
+        [Ue2] public virtual bool Ue2SetCollisionTouches => false;
 
         /// <summary>AActor::SetCollisionSize (Engine.dll!0x79c40); the script version also sets CollisionWidth.</summary>
         public bool SetCollisionSize(float NewRadius, float NewHeight, float NewWidth = 0f)
@@ -647,6 +663,8 @@ namespace HP.Sim.Engine
         public void physFalling(float deltaTime, int Iterations)
         {
             var pawn = this as Pawn;
+            // hp3content3: UE2 (HP3) non-pawns fall with the UE2 rules (the physics volume's gravity, 0.05 s steps).
+            if (pawn == null && XLevel != null && XLevel.IsUE2) { Ue2PhysFallingActor(deltaTime, Iterations); return; }
             if (OutsideWorld())
             {
                 FellOutOfWorld();

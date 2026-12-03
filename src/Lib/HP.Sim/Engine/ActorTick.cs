@@ -378,5 +378,24 @@ namespace HP.Sim.Engine
         /// <summary>GetAnimGroup(Sequence) (execGetAnimGroup !0x109fc0): the sequence's group, None if unknown.</summary>
         public Name GetAnimGroup(Name Sequence) => FindSeq(Sequence)?.Group ?? Name.None;
         public bool HasAnim(Name Sequence) => FindSeq(Sequence) != null;
+
+        /// <summary>UE2 GetAnimFrame() for the main channel (HP3 AActor::execGetAnimFrame !0x104d04e0 →
+        /// USkeletalMeshInstance::GetAnimFrame !0x104e9020): the channel's frame fraction × the sequence's NumFrames
+        /// (0 without a sequence).</summary>
+        [Ue2] public float Ue2GetAnimFrame()
+        {
+            var seq = FindSeq(AnimSequence);
+            return seq == null ? 0f : seq.NumFrames * AnimFrame;
+        }
+
+        /// <summary>UE2 SetAnimFrame(frame) for the main channel in frames (UnitFlag 0; HP3 AActor::execSetAnimFrame
+        /// !0x104d0220 → USkeletalMeshInstance::SetAnimFrame !0x104e8ee0): the fraction is frame / (NumFrames − 1) when
+        /// NumFrames ≥ 1, else the frame itself (note the asymmetry with GetAnimFrame's × NumFrames).</summary>
+        [Ue2] public void Ue2SetAnimFrame(float frame)
+        {
+            var seq = FindSeq(AnimSequence);
+            float n = seq?.NumFrames ?? 0;
+            AnimFrame = n >= 1f ? frame / (n - 1f) : frame;
+        }
     }
 }

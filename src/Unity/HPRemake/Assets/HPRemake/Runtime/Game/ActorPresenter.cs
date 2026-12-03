@@ -152,6 +152,11 @@ namespace HPRemake.Game
             public Vector3 XfPos;
             public Quaternion XfRot;
             public bool XfValid, ActiveKnown, ActiveNow;
+            /// <summary>PERF round 3: the last FindSequence lookup of DriveAnimation (sequence string, animation sets, answer).</summary>
+            public string SeqName;
+            public object SeqAnimAsset, SeqAsset;
+            public int SeqIndex;
+            public bool SeqExact, SeqValid;
             public float AppX, AppY, AppZ, AppOffZ, AppPPX, AppPPY, AppPPZ;
             public int AppP, AppYw, AppR;
             public bool AppValid;
@@ -1328,7 +1333,17 @@ namespace HPRemake.Game
                 return;
             }
             bool exact = false;
-            int seq = v.Hp2Char != null ? -1 : FindSequence(anim, s.AnimSequence, out exact);
+            int seq;
+            if (v.Hp2Char != null) seq = -1;
+            // PERF round 3: the last lookup is kept per visual (the same sequence string object on the same animation set:
+            // the same answer); the case-insensitive name lookup cost ~1 % of a Grandstaircase_hub frame.
+            else if (v.SeqValid && ReferenceEquals(v.SeqName, s.AnimSequence) && ReferenceEquals(v.SeqAnimAsset, anim.AnimAsset) && ReferenceEquals(v.SeqAsset, anim.Asset))
+            { seq = v.SeqIndex; exact = v.SeqExact; }
+            else
+            {
+                seq = FindSequence(anim, s.AnimSequence, out exact);
+                v.SeqValid = true; v.SeqName = s.AnimSequence; v.SeqAnimAsset = anim.AnimAsset; v.SeqAsset = anim.Asset; v.SeqIndex = seq; v.SeqExact = exact;
+            }
             if (seq >= 0)
             {
                 // Sim-driven: AnimFrame is the position in the sequence (0..1, UE1 AActor::AnimFrame).
@@ -2002,7 +2017,11 @@ namespace HPRemake.Game
 
         void Release(Visual v, bool stillExists)
         {
-            if (v.LitRenderer != null) { FaithfulLighting.ForgetRenderer(_level, v.LitRenderer); Ue2MeshShading.Forget(v.LitRenderer); }
+            // PERF round 3: a level visual's LitRenderer (cached since round 2) is the placed actor's own renderer, which
+            // outlives the visual (hidden below) and is relit by the level's periodic relight with the same lit copy — it is
+            // not forgotten. Round 2 forgot it: the copy was destroyed under the hidden renderer (sharedMesh == null), and the
+            // spread relight threw at it every frame and never got past it (PERF.md round 3, lead fix fe29b379).
+            if (v.LitRenderer != null && v.Kind != Kind.Level) { FaithfulLighting.ForgetRenderer(_level, v.LitRenderer); Ue2MeshShading.Forget(v.LitRenderer); }
             if (v.HeldRenderer != null) FaithfulLighting.ForgetRenderer(_level, v.HeldRenderer);
             if (v.Kind == Kind.Level)
             {

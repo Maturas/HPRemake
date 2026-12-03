@@ -83,6 +83,7 @@ namespace HP.Sim
             li.Level = li;
             Level = li;
             Actors.Insert(0, li);
+            ActorListStamp++; // PERF round 4 (SimHost player index)
             return li;
         }
 
@@ -500,6 +501,7 @@ namespace HP.Sim
             for (int i = head; i < src.Length; i++) if (src[i] != null && !src[i].bStatic) res.Add(src[i]);
             Actors.Clear();
             Actors.AddRange(res);
+            ActorListStamp++; // PERF round 4 (SimHost player index)
         }
     }
 }

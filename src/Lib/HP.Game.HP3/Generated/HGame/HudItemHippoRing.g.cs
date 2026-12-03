@@ -24,15 +24,11 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HudItemHippoRing.PreBeginPlay (event) (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.HudItemHippoRing.PreBeginPlay"); }
         /// <summary>HGame.HudItemHippoRing.SetDrawPositions</summary>
         public virtual void SetDrawPositions(global::HP.Game.HP3.Engine.Canvas C) { global::HP.Game.HP3.Unported.Call("HGame.HudItemHippoRing.SetDrawPositions"); }
         /// <summary>HGame.HudItemHippoRing.RenderHud (overrides kwGame.KWHudItem.RenderHud)</summary>
         public override void Global_RenderHud(global::HP.Game.HP3.Engine.Canvas Canvas) { global::HP.Game.HP3.Unported.Call("HGame.HudItemHippoRing.RenderHud"); }
         /// <summary>HGame.HudItemHippoRing.GetTextCenter</summary>
         public virtual void GetTextCenter(global::HP.Game.HP3.Engine.Canvas C, string Str, float cX, float cY, global::HP.Sim.ObjRef dstFont, ref float posX, ref float posY) { global::HP.Game.HP3.Unported.Call("HGame.HudItemHippoRing.GetTextCenter"); }
-        /// <summary>HGame.HudItemHippoRing.GetCount (overrides kwGame.KWHudItem.GetCount)</summary>
-        public override int GetCount() { global::HP.Game.HP3.Unported.Call("HGame.HudItemHippoRing.GetCount"); return default; }
     }
 }

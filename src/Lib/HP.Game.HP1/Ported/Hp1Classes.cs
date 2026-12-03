@@ -10,6 +10,10 @@ namespace HP.Game.HP1
     /// </summary>
     public static class Hp1Classes
     {
+        // PERF round 4: the generated snapshot codecs of the HP1 classes (Codecs/SnapshotCodecs.g.cs; no reflection
+        // codec under IL2CPP for HP1 prediction sets and saves).
+        static Hp1Classes() => Hp1SnapshotCodecs.Register();
+
         /// <summary>
         /// A resolver that maps every UnrealScript class name to its HP.Game.HP1 class (generated skeleton, with the
         /// hand-ported members where they exist; stand-ins for unported Engine classes) and falls back to HP.Sim's

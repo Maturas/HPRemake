@@ -23,30 +23,20 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.LapiforDirtMound.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.Destroyed"); }
-        /// <summary>HGame.LapiforDirtMound.CanDigMe (overrides HGame.LapiforDigableObject.CanDigMe)</summary>
-        public override bool CanDigMe(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.CanDigMe"); return default; }
-        /// <summary>HGame.LapiforDirtMound.CanYaDigIt (overrides HGame.LapiforDigableObject.CanYaDigIt)</summary>
-        public override bool CanYaDigIt() { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.CanYaDigIt"); return default; }
         /// <summary>state HGame.LapiforDirtMound.StateIdle</summary>
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.HPPawn.HPPawnState
         {
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.StateIdle.OnEvent"); }
         }
         /// <summary>state HGame.LapiforDirtMound.stateDig (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateDig : global::HP.Game.HP3.HGame.HPPawn.HPPawnState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.stateDig.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.stateDig.EndState"); }
         }
         /// <summary>state HGame.LapiforDirtMound.stateDug</summary>
         [global::HP.Sim.State]
         public partial class stateDug : global::HP.Game.HP3.HGame.HPPawn.HPPawnState
         {
-            public override void PostLoadGame(global::HP.Game.HP3.kwGame.KWPawn self, bool bLoadFromSaveGame) { global::HP.Game.HP3.Unported.Call("HGame.LapiforDirtMound.stateDug.PostLoadGame"); }
         }
     }
 }

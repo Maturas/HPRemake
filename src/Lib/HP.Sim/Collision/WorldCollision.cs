@@ -20,17 +20,46 @@ namespace HP.Sim
         bool _collidersDirty = true;
 
         /// <summary>Marks the collider list stale (actor list or collision flags changed).</summary>
-        public void InvalidateColliders() => _collidersDirty = true;
+        public void InvalidateColliders() { _collidersDirty = true; ActorListStamp++; }
+
+        /// <summary>
+        /// PERF round 4 (not the original; no effect on the simulation): changes whenever <see cref="Actors"/> may have
+        /// changed membership or order — every such change calls <see cref="InvalidateColliders"/> (spawn, destroy,
+        /// compaction, restore); <see cref="SortActorList"/> and <see cref="CreateLevelInfo"/> bump it themselves (without
+        /// marking the colliders dirty, as before). SimHost's player index (PawnOf/ControllerOf) is rebuilt when it or the
+        /// list's count changes.
+        /// </summary>
+        public int ActorListStamp { get; private set; }
 
         /// <summary>Actors with bCollideActors, in actor-list order (may contain actors deleted since the rebuild).</summary>
         public Actor[] Colliders()
         {
             if (!_collidersDirty) return _colliders;
+            // PERF round 3: index loops (IL2CPP's List enumerator pays a GC write barrier per element), and an unchanged
+            // list keeps its array (before: a new ~7 KB array every tick in Grandstaircase_hub). The array is only reused
+            // when every entry is the same, so callers still iterating it see no change; the collider grid is rebuilt as
+            // before (ColliderGrid.cs: once per new list — forced here, since the array object stays).
+            var actors = Actors;
             int n = 0;
-            foreach (var a in Actors) if (a != null && !a.bDeleteMe && a.bCollideActors) n++;
-            var arr = new Actor[n];
-            n = 0;
-            foreach (var a in Actors) if (a != null && !a.bDeleteMe && a.bCollideActors) arr[n++] = a;
+            for (int i = 0; i < actors.Count; i++) { var a = actors[i]; if (a != null && !a.bDeleteMe && a.bCollideActors) n++; }
+            var arr = _colliders;
+            bool same = arr.Length == n;
+            if (same)
+            {
+                int k = 0;
+                for (int i = 0; i < actors.Count && same; i++)
+                {
+                    var a = actors[i];
+                    if (a != null && !a.bDeleteMe && a.bCollideActors && !ReferenceEquals(arr[k++], a)) same = false;
+                }
+            }
+            if (same) _gridFor = null;
+            else
+            {
+                arr = new Actor[n];
+                n = 0;
+                for (int i = 0; i < actors.Count; i++) { var a = actors[i]; if (a != null && !a.bDeleteMe && a.bCollideActors) arr[n++] = a; }
+            }
             _colliders = arr;
             _collidersDirty = false;
             // H3.1b (UE2): the PhysicsVolumes among them, in the same order (GetPhysicsVolume).
@@ -231,7 +260,7 @@ namespace HP.Sim
             double reach = extRad == 0 ? 0 : Math.Ceiling((extRad + 1.0) / 8.0) * 8.0;
             if (!_brushBoxes.TryGetValue(a, out var list)) _brushBoxes[a] = list = new List<BrushBox>(2);
             BrushBox c = null;
-            foreach (var e in list) if (e.Reach == reach) { c = e; break; }
+            for (int k = 0; k < list.Count; k++) if (list[k].Reach == reach) { c = list[k]; break; }   // PERF round 3: no enumerator (IL2CPP write barrier)
             if (c == null) list.Add(c = new BrushBox { Reach = reach });
             if (c.Model != bm || c.Location != a.Location || c.Rotation != a.Rotation || c.PrePivot != a.PrePivot)
             {
@@ -323,7 +352,9 @@ namespace HP.Sim
             return true;
         }
 
-        readonly Dictionary<Actor, (BspModel Model, Vector PrePivot, FScale Main, FScale Post, double R)> _brushBounds = new Dictionary<Actor, (BspModel, Vector, FScale, FScale, double)>();
+        // PERF round 3: keyed by reference explicitly (Actor has no Equals/GetHashCode of its own, so the same lookups; IL2CPP
+        // went through EqualityComparer<Actor>.Default with a memory barrier per lookup).
+        readonly Dictionary<Actor, (BspModel Model, Vector PrePivot, FScale Main, FScale Post, double R)> _brushBounds = new Dictionary<Actor, (BspModel, Vector, FScale, FScale, double)>(RefEq.Instance);
 
         /// <summary>
         /// Radius around Location that holds a brush primitive (−1: unknown, always check): the farthest model point from
@@ -872,6 +903,23 @@ namespace HP.Sim
         /// the actor itself whose cylinder the actor's primitive contains at the test placement (brush point check at
         /// that Location/Rotation, else the actor's cylinder). Results carry the primitive's push-out Location.
         /// </summary>
+        /// <summary>
+        /// hp3content5: the touch part of HP3's AActor::SetCollision (Engine.dll!0x103e5e00) when actor collision is turned
+        /// on: the hash's overlap query at the actor's place (here the encroachment check's overlap test) → BeginTouch with
+        /// every actor that is not this one, not joined to it (based on it either way: IsJoinedTo), not its Owner and not
+        /// blocking it.
+        /// </summary>
+        internal void Ue2SetCollisionTouches(Actor a)
+        {
+            foreach (var h in ActorEncroachmentCheck(a, a.Location, a.Rotation))
+            {
+                var other = h.Actor;
+                if (other == null || other == a || other == Level || other.bDeleteMe) continue;
+                if (a.IsBasedOn(other) || other.IsBasedOn(a) || other == a.Owner || a.IsBlockedBy(other)) continue;
+                a.BeginTouch(other);
+            }
+        }
+
         List<CheckResult> ActorEncroachmentCheck(Actor a, Vector testLocation, Rotator testRotation)
         {
             var list = new List<CheckResult>();

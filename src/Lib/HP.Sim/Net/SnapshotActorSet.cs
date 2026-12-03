@@ -22,9 +22,14 @@ namespace HP.Sim
         public static byte[] SaveActorSet(World w, IReadOnlyList<Actor> set)
         {
             // Id order: the same on the host and on a client's mirror even where their actor lists differ.
-            var actors = new List<Actor>(set);
-            actors.Sort((x, y) => (x?.ActorId ?? 0).CompareTo(y?.ActorId ?? 0));
-            var wr = new SnapWriter(4096 * Math.Max(1, actors.Count)) { RefsById = true };
+            // PERF round 4: the sort list and the writer are reused per thread (one result array per call; same bytes).
+            var actors = _setSort ??= new List<Actor>();
+            actors.Clear();
+            actors.AddRange(set);
+            actors.Sort(ByActorId);
+            var wr = _setWriter ??= new SnapWriter(4096 * Math.Max(1, actors.Count));
+            wr.Reset();
+            wr.RefsById = true;
             wr.I64(w.TimeFixed);
             wr.I64(w.FrameCount);
             wr.Bool(w.Ticked);
@@ -43,20 +48,34 @@ namespace HP.Sim
                 Codec.For(a.GetType()).Write(a, wr);
                 SaveFrame(wr, a);
             }
-            var ms = new MemoryStream(wr.Length + wr.StringBytesEstimate + 32);
-            var bw = new BinaryWriter(ms, Encoding.UTF8);
-            bw.Write(ActorSetMagic);
-            bw.Write(ActorSetVersion);
-            bw.Write(wr.Strings.Count);
-            foreach (var s in wr.Strings)
+            // Magic, version, string table (count, then per string its UTF-8 length and bytes), body — as BinaryWriter wrote it.
+            int size = 12 + wr.Length;
+            for (int i = 0; i < wr.Strings.Count; i++) size += 4 + Encoding.UTF8.GetByteCount(wr.Strings[i]);
+            var outp = new byte[size];
+            int p = 0;
+            PutI32(outp, ref p, unchecked((int)ActorSetMagic));
+            PutI32(outp, ref p, ActorSetVersion);
+            PutI32(outp, ref p, wr.Strings.Count);
+            for (int i = 0; i < wr.Strings.Count; i++)
             {
-                var b = Encoding.UTF8.GetBytes(s);
-                bw.Write(b.Length);
-                bw.Write(b);
+                var str = wr.Strings[i];
+                int len = Encoding.UTF8.GetBytes(str, 0, str.Length, outp, p + 4);
+                PutI32(outp, ref p, len);
+                p += len;
             }
-            bw.Write(wr.Buffer, 0, wr.Length);
-            bw.Flush();
-            return ms.ToArray();
+            Buffer.BlockCopy(wr.Buffer, 0, outp, p, wr.Length);
+            actors.Clear();
+            return outp;
+        }
+
+        [ThreadStatic] static List<Actor> _setSort;
+        [ThreadStatic] static SnapWriter _setWriter;
+        static readonly Comparison<Actor> ByActorId = (x, y) => (x?.ActorId ?? 0).CompareTo(y?.ActorId ?? 0);
+
+        static void PutI32(byte[] b, ref int p, int v)
+        {
+            b[p] = (byte)v; b[p + 1] = (byte)(v >> 8); b[p + 2] = (byte)(v >> 16); b[p + 3] = (byte)(v >> 24);
+            p += 4;
         }
 
         /// <summary>The world clock stored in an actor-set state (host tick count, fixed-point time, tick parity).</summary>

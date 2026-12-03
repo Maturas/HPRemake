@@ -359,8 +359,13 @@ namespace HP.Sim.Levels
         {
             lock (LevelLoader.LoadLock)
             {
-                if (!mesh.IsNone && _tried.Add(mesh)) Load(mesh);
-                if (!_boxes.TryGetValue(mesh, out var b)) { min = max = Vector.Zero; return false; }
+                // PERF round 3: a mesh with a box was loaded already (the "tried" set is consulted only on a miss: one
+                // case-insensitive hash per call instead of two; same answers).
+                if (!_boxes.TryGetValue(mesh, out var b))
+                {
+                    if (!mesh.IsNone && _tried.Add(mesh)) Load(mesh);
+                    if (!_boxes.TryGetValue(mesh, out b)) { min = max = Vector.Zero; return false; }
+                }
                 float F(float v, float o, float sc) => (float)(((double)v - o) * drawScale * sc);
                 min = new Vector(F(b.Min.X, b.Origin.X, b.Scale.X), F(b.Min.Y, b.Origin.Y, b.Scale.Y), F(b.Min.Z, b.Origin.Z, b.Scale.Z));
                 max = new Vector(F(b.Max.X, b.Origin.X, b.Scale.X), F(b.Max.Y, b.Origin.Y, b.Scale.Y), F(b.Max.Z, b.Origin.Z, b.Scale.Z));
@@ -633,6 +638,8 @@ namespace HP.Sim.Levels
 
             // H3.1b: UE2 static-mesh and terrain collision data.
             if (w.IsUE2) LoadUe2Collision(w, set, reg, map, placed.Select(p => (p.pa, p.a, p.sc)).ToList());
+            // hp3content3: the UE2 navigation network (NavigationPoint.PathList's ReachSpec objects).
+            if (w.IsUE2) LoadUe2Paths(w, reg, map.Package, byRef, placed.Select(p => (p.pa, p.a, p.sc)).ToList());
 
             // Zones of the BSP.
             if (w.Model != null)
@@ -751,6 +758,56 @@ namespace HP.Sim.Levels
         {
             "Level", "XLevel", "Region", "Touching", "Deleted", "Class", "Name", "Outer",
         };
+
+        /// <summary>
+        /// hp3content3: a UE2 map's navigation network. Each placed NavigationPoint's PathList (array of ReachSpec
+        /// objects, exports of the map) is read into <see cref="World.Ue2PathLists"/>: Start/End as nav point object
+        /// names, Distance, CollisionRadius/Height, reachFlags, MaxLandingVelocity, bPruned, bForced (tagged properties
+        /// of each ReachSpec export). Unreadable specs are skipped.
+        /// </summary>
+        static void LoadUe2Paths(World w, ClassRegistry reg, Package pkg, Dictionary<int, Actor> byRef, List<(PlacedActor pa, Actor a, ScriptClass sc)> placed)
+        {
+            var rsClass = reg.FindClass("ReachSpec");
+            if (rsClass == null) return;
+            foreach (var (pa, a, sc) in placed)
+            {
+                if (!(a is NavigationPoint) || pa.Properties == null || sc == null) continue;
+                DecodedProperty pathList = null;
+                try { pathList = reg.Decode(pkg, pa.Properties, sc).Items.FirstOrDefault(dp => string.Equals(dp.Name, "PathList", StringComparison.OrdinalIgnoreCase)); }
+                catch (Exception) { }
+                if (!(pathList?.Value is ArrayValue av)) continue;
+                var list = new List<Ue2ReachSpec>();
+                foreach (var item in av.Items)
+                {
+                    if (!(item is ObjectValue ov) || ov.Ref <= 0 || ov.Ref > pkg.Exports.Count) continue;
+                    try
+                    {
+                        var e = pkg.Exports[ov.Ref - 1];
+                        var props = ObjectReader.ReadObject(pkg, e, out _);
+                        var spec = new Ue2ReachSpec();
+                        foreach (var dp in reg.Decode(pkg, props, rsClass).Items)
+                        {
+                            switch (dp.Name.ToLowerInvariant())
+                            {
+                                case "start": spec.Start = dp.Value is ObjectValue s && byRef.TryGetValue(s.Ref, out var sa) ? sa.ObjectName : Name.None; break;
+                                case "end": spec.End = dp.Value is ObjectValue en && byRef.TryGetValue(en.Ref, out var ea) ? ea.ObjectName : Name.None; break;
+                                case "distance": spec.Distance = I(dp.Value); break;
+                                case "collisionradius": spec.CollisionRadius = I(dp.Value); break;
+                                case "collisionheight": spec.CollisionHeight = I(dp.Value); break;
+                                case "reachflags": spec.ReachFlags = I(dp.Value); break;
+                                case "maxlandingvelocity": spec.MaxLandingVelocity = I(dp.Value); break;
+                                case "bpruned": spec.bPruned = dp.Value is ByteValue b ? b.Value : (byte)I(dp.Value); break;
+                                case "bforced": spec.bForced = dp.Value is BoolValue bf && bf.Value; break;
+                            }
+                        }
+                        if (spec.Start.IsNone) spec.Start = a.ObjectName;
+                        if (!spec.End.IsNone) list.Add(spec);
+                    }
+                    catch (Exception) { }
+                }
+                if (list.Count > 0) w.Ue2PathLists[a.ObjectName] = list;
+            }
+        }
 
         /// <summary>
         /// H3.5 (hp3dev7): UE2 inline subobjects. A placed actor's object property may reference a non-actor export of the

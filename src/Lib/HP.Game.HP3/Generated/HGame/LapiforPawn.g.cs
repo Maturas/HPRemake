@@ -103,116 +103,45 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.LapiforPawn.TakeDamage (overrides HP.Sim)</summary>
-        public override void Global_TakeDamage(int Damage, global::HP.Sim.Engine.Pawn EventInstigator, global::HP.Sim.Vector HitLocation, global::HP.Sim.Vector Momentum, global::HP.Sim.Name DamageType) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.TakeDamage"); }
-        /// <summary>HGame.LapiforPawn.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.OnHandleSpell"); return default; }
-        /// <summary>HGame.LapiforPawn.IsGoingActiveOrIsActive (overrides HGame.ControlCreature.IsGoingActiveOrIsActive)</summary>
-        public override bool Global_IsGoingActiveOrIsActive() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.IsGoingActiveOrIsActive"); return default; }
-        /// <summary>HGame.LapiforPawn.SwitchControlToSavedActor (overrides HGame.ControlCreature.SwitchControlToSavedActor)</summary>
-        public override void SwitchControlToSavedActor() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.SwitchControlToSavedActor"); }
-        /// <summary>HGame.LapiforPawn.EndPossess (overrides HGame.Creatures.EndPossess)</summary>
-        public override void Global_EndPossess(bool bEndNow, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.EndPossess"); }
-        /// <summary>HGame.LapiforPawn.CanEndCreaturePossess</summary>
-        public virtual bool CanEndCreaturePossess() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.CanEndCreaturePossess"); return default; }
-        /// <summary>HGame.LapiforPawn.OnTelepitTouch (overrides kwGame.KWPawn.OnTelepitTouch)</summary>
-        public override bool OnTelepitTouch(global::HP.Game.HP3.kwGame.TelePit tp) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.OnTelepitTouch"); return default; }
-        /// <summary>HGame.LapiforPawn.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.OnEvent"); }
-        /// <summary>HGame.LapiforPawn.PossessedBy (overrides kwGame.KWPawn.PossessedBy)</summary>
-        public override void Global_PossessedBy(global::HP.Sim.Engine.Controller C) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.PossessedBy"); }
-        /// <summary>HGame.LapiforPawn.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.Tick"); }
-        /// <summary>HGame.LapiforPawn.CanPickupInventory</summary>
-        public virtual bool CanPickupInventory(global::HP.Game.HP3.Engine.Pickup aPickup) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.CanPickupInventory"); return default; }
-        /// <summary>HGame.LapiforPawn.GetAlternatePickupActor</summary>
-        public virtual global::HP.Sim.Engine.Pawn GetAlternatePickupActor() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.GetAlternatePickupActor"); return default; }
-        /// <summary>HGame.LapiforPawn.PressedFire (overrides kwGame.KWPawn.PressedFire)</summary>
-        public override void Global_PressedFire() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.PressedFire"); }
-        /// <summary>HGame.LapiforPawn.HandlePressedFire</summary>
-        public virtual void HandlePressedFire() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.HandlePressedFire"); }
-        /// <summary>HGame.LapiforPawn.ChangeAnimation (event) (overrides kwGame.KWPawn.ChangeAnimation)</summary>
-        public override void Global_ChangeAnimation() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.ChangeAnimation"); }
-        /// <summary>HGame.LapiforPawn.Landed (overrides HP.Sim)</summary>
-        public override void Global_Landed(global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.Landed"); }
-        /// <summary>HGame.LapiforPawn.PlayLanded (event, simulated) (overrides HP.Sim)</summary>
-        public override void Global_PlayLanded(float impactVel) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.PlayLanded"); }
-        /// <summary>HGame.LapiforPawn.DoJump (overrides kwGame.KWPawn.DoJump)</summary>
-        public override bool Global_DoJump(bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.DoJump"); return default; }
-        /// <summary>HGame.LapiforPawn.SetJumpVars (overrides kwGame.KWPawn.SetJumpVars)</summary>
-        public override void SetJumpVars() { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.SetJumpVars"); }
-        /// <summary>HGame.LapiforPawn.DoDoubleJump (overrides kwGame.KWPawn.DoDoubleJump)</summary>
-        public override void Global_DoDoubleJump(bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.DoDoubleJump"); }
         /// <summary>state HGame.LapiforPawn.stateFadeIn</summary>
         [global::HP.Sim.State]
         public partial class stateFadeIn : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeIn.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeIn.Tick"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeIn.EndState"); }
-            public override void EndPossess(global::HP.Game.HP3.HGame.Creatures self, bool bEndNow, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeIn.EndPossess"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeIn.Timer"); }
         }
         /// <summary>state HGame.LapiforPawn.stateFadeOut</summary>
         [global::HP.Sim.State]
         public partial class stateFadeOut : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeOut.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeOut.EndState"); }
-            public override bool DoJump(global::HP.Game.HP3.kwGame.KWPawn self, bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeOut.DoJump"); return default; }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateFadeOut.Timer"); }
         }
         /// <summary>state HGame.LapiforPawn.StateInactive</summary>
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateInactive : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override bool IsGoingActiveOrIsActive(global::HP.Game.HP3.HGame.ControlCreature self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateInactive.IsGoingActiveOrIsActive"); return default; }
         }
         /// <summary>state HGame.LapiforPawn.StateIdle (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateIdle.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateIdle.EndState"); }
-            public override bool DoJump(global::HP.Game.HP3.kwGame.KWPawn self, bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateIdle.DoJump"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateIdle.Tick"); }
-            public override void PressedFire(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateIdle.PressedFire"); }
         }
         /// <summary>state HGame.LapiforPawn.stateMove</summary>
         [global::HP.Sim.State]
         public partial class stateMove : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateMove.BeginState"); }
-            public override bool DoJump(global::HP.Game.HP3.kwGame.KWPawn self, bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateMove.DoJump"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateMove.Tick"); }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateMove.AnimEnd"); }
-            public override void PressedFire(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateMove.PressedFire"); }
         }
         /// <summary>state HGame.LapiforPawn.StateMoveBackwards</summary>
         [global::HP.Sim.State]
         public partial class StateMoveBackwards : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateMoveBackwards.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateMoveBackwards.Tick"); }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.StateMoveBackwards.AnimEnd"); }
         }
         /// <summary>state HGame.LapiforPawn.stateJump (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateJump : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateJump.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateJump.Tick"); }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateJump.AnimEnd"); }
         }
         /// <summary>state HGame.LapiforPawn.stateDig (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateDig : global::HP.Game.HP3.HGame.ControlCreature.ControlCreatureState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateDig.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateDig.EndState"); }
-            public override bool DoJump(global::HP.Game.HP3.kwGame.KWPawn self, bool bUpdating) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateDig.DoJump"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateDig.Tick"); }
-            public override bool AllowEndPossess(global::HP.Game.HP3.HGame.HPPawn self, bool bUserIsTryingToEnd) { global::HP.Game.HP3.Unported.Call("HGame.LapiforPawn.stateDig.AllowEndPossess"); return default; }
         }
     }
 }

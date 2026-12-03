@@ -26,28 +26,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.LapiforGrassWall.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.Destroyed"); }
-        /// <summary>HGame.LapiforGrassWall.OnGrassEaten</summary>
-        public virtual void OnGrassEaten() { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.OnGrassEaten"); }
-        /// <summary>HGame.LapiforGrassWall.CanDigMe (overrides HGame.LapiforDigableObject.CanDigMe)</summary>
-        public override bool CanDigMe(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.CanDigMe"); return default; }
-        /// <summary>HGame.LapiforGrassWall.CanYaDigIt (overrides HGame.LapiforDigableObject.CanYaDigIt)</summary>
-        public override bool CanYaDigIt() { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.CanYaDigIt"); return default; }
         /// <summary>state HGame.LapiforGrassWall.StateIdle</summary>
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.HPPawn.HPPawnState
         {
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.StateIdle.OnEvent"); }
         }
         /// <summary>state HGame.LapiforGrassWall.stateDig</summary>
         [global::HP.Sim.State]
         public partial class stateDig : global::HP.Game.HP3.HGame.HPPawn.HPPawnState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.stateDig.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.stateDig.EndState"); }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.stateDig.OnEvent"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.LapiforGrassWall.stateDig.Timer"); }
         }
     }
 }

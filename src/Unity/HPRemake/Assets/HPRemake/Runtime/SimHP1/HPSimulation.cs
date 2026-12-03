@@ -299,6 +299,7 @@ namespace HPRemake.Simulation
         public void ReadActors(List<SimActorState> into)
         {
             _views.Clear();
+            _readIds.Clear();
             Host.ReadActors(_views);
             // SimHost.ReadActors walks World.Actors skipping null/deleted actors: walk it the same way for the
             // fields ActorView does not carry (object name, mesh, camera link, bStatic).
@@ -346,21 +347,26 @@ namespace HPRemake.Simulation
                     }
                 }
                 into.Add(s);
+                _readIds.Add(s.Id);
                 if (s.CameraId != 0) _cameraIds.Add(s.CameraId);
                 read++;
             }
             // Flag the view cameras (they may come before or after their players in the actor list).
+            // PERF round 4: over the ids noted above, not by copying every state again (same result).
             if (_cameraIds.Count > 0)
             {
-                for (int k = into.Count - read; k < into.Count; k++)
-                    if (_cameraIds.Contains(into[k].Id)) { var c = into[k]; c.IsViewCamera = true; into[k] = c; }
+                int first = into.Count - read;
+                for (int j = 0; j < _readIds.Count; j++)
+                    if (_cameraIds.Contains(_readIds[j])) { int k = first + j; var c = into[k]; c.IsViewCamera = true; into[k] = c; }
                 _cameraIds.Clear();
             }
+            _readIds.Clear();
             LastReadCount = read;
             LastStaticSkipped = skipped;
         }
 
         readonly HashSet<int> _cameraIds = new HashSet<int>();
+        readonly List<int> _readIds = new List<int>();
 
         /// <summary>
         /// Not the original (modern controls, owner 2026-11-13; docs/specs/modern-controls.md §2.7): the presentation

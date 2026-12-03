@@ -395,6 +395,7 @@ namespace HPRemake.Game
         {
             public Mesh Mesh;
             public Material Material;
+            public Texture Tex; // PERF round 4: for ProceduralTextures.MarkDrawn
             public readonly List<Vector3> Pos = new List<Vector3>();
             public readonly List<Vector2> Uv = new List<Vector2>();
             public readonly List<Vector2> Corner = new List<Vector2>();
@@ -510,6 +511,7 @@ namespace HPRemake.Game
                 b.Mesh.SetColors(b.Col);
                 b.Mesh.SetTriangles(b.Idx, 0);
                 b.Mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+                ProceduralTextures.MarkDrawn(b.Tex); // PERF round 4: an animated texture steps only while drawn
                 Graphics.RenderMesh(new RenderParams(b.Material) { layer = gameObject.layer }, b.Mesh, 0, Matrix4x4.identity);
             }
         }
@@ -527,6 +529,7 @@ namespace HPRemake.Game
             if (_shader == null) return b;
             b.Material = new Material(_shader) { name = $"ue2 particles {tex} style {style}" };
             b.Material.SetTexture("_MainTex", t.Texture);
+            b.Tex = t.Texture;
             BlendMode src, dst;
             switch (style)
             {

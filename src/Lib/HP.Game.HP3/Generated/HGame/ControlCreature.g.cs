@@ -28,13 +28,5 @@ namespace HP.Game.HP3.HGame
             { if (Super is ControlCreatureState s) return s.IsGoingActiveOrIsActive(self); else return self.Global_IsGoingActiveOrIsActive(); }
         }
         public bool IsGoingActiveOrIsActive() => ((ControlCreatureState)StateNode).IsGoingActiveOrIsActive(this);
-        /// <summary>HGame.ControlCreature.IsGoingActiveOrIsActive</summary>
-        public virtual bool Global_IsGoingActiveOrIsActive() { global::HP.Game.HP3.Unported.Call("HGame.ControlCreature.IsGoingActiveOrIsActive"); return default; }
-        /// <summary>HGame.ControlCreature.EndPossess (overrides HGame.Creatures.EndPossess)</summary>
-        public override void Global_EndPossess(bool bEndNow, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.ControlCreature.EndPossess"); }
-        /// <summary>HGame.ControlCreature.SaveOnTouchingSavePoint (overrides kwGame.KWPawn.SaveOnTouchingSavePoint)</summary>
-        public override bool Global_SaveOnTouchingSavePoint() { global::HP.Game.HP3.Unported.Call("HGame.ControlCreature.SaveOnTouchingSavePoint"); return default; }
-        /// <summary>HGame.ControlCreature.SwitchControlToSavedActor</summary>
-        public virtual void SwitchControlToSavedActor() { global::HP.Game.HP3.Unported.Call("HGame.ControlCreature.SwitchControlToSavedActor"); }
     }
 }

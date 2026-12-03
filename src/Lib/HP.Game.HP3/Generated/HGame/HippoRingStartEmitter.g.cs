@@ -16,13 +16,10 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HippoRingStartEmitter.SetColor (overrides HGame.HippoRingEmitter.SetColor)</summary>
-        public override void SetColor(global::HP.Game.HP3.Core.Object.Color Start, global::HP.Game.HP3.Core.Object.Color End) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingStartEmitter.SetColor"); }
         /// <summary>state HGame.HippoRingStartEmitter.Active</summary>
         [global::HP.Sim.State]
         public new partial class Active : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingStartEmitter.Active.Tick"); }
         }
     }
 }

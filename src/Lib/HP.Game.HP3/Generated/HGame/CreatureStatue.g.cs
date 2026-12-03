@@ -20,15 +20,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.CreatureStatue.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.CreatureStatue.PostBeginPlay"); }
-        /// <summary>HGame.CreatureStatue.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.CreatureStatue.OnHandleSpell"); return default; }
-        /// <summary>HGame.CreatureStatue.CanSpawnControlCreature</summary>
-        public virtual bool CanSpawnControlCreature() { global::HP.Game.HP3.Unported.Call("HGame.CreatureStatue.CanSpawnControlCreature"); return default; }
-        /// <summary>HGame.CreatureStatue.ShowFX</summary>
-        public virtual void ShowFX(bool bShow) { global::HP.Game.HP3.Unported.Call("HGame.CreatureStatue.ShowFX"); }
-        /// <summary>HGame.CreatureStatue.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.CreatureStatue.OnEvent"); }
     }
 }

@@ -25,6 +25,10 @@ namespace HPRemake.Tests
         {
             var src = GameContentSource.Shared;
             if (src == null) { Assert.Ignore("HP1 data not present"); yield break; }
+            // PERF round 4: no renderer draws these textures here, so step them all (the drawn-only rule is off).
+            ProceduralTextures.OnlyDrawn = false;
+            try
+            {
             string dir = Path.Combine(HPRemake.Tour.TourRunner.DefaultOutDir("m4_5"), "checks");
             Directory.CreateDirectory(dir);
             var log = new System.Text.StringBuilder();
@@ -46,6 +50,8 @@ namespace HPRemake.Tests
                 log.AppendLine($"{path}: {a.Texture.width}x{a.Texture.height} {a.Data.Procedural.Kind}, steps {s0}→{s1}");
             }
             File.WriteAllText(Path.Combine(dir, "procedural.txt"), log.ToString());
+            }
+            finally { ProceduralTextures.OnlyDrawn = true; }
         }
 
         /// <summary>

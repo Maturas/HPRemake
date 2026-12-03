@@ -104,5 +104,50 @@ namespace HPRemake.Simulation
             }
             return cur;
         }
+
+        /// <summary>PERF round 3: reads past one encoded delta and returns the length of the snapshot it decodes to.</summary>
+        public static int Skip(ByteReader r)
+        {
+            int n = (int)r.VarU();
+            if (n < 0 || n > 64 << 20) throw new FormatException("snapshot length out of range");
+            int i = 0;
+            while (i < n)
+            {
+                int zeros = (int)r.VarU();
+                int lits = (int)r.VarU();
+                i += zeros;
+                if (i + lits > n) throw new FormatException("delta overruns the snapshot");
+                r.Skip(lits);
+                i += lits;
+                if (lits == 0) break;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// PERF round 3: <see cref="Decode(byte[], int, int, ByteReader)"/> into <paramref name="dst"/>[<paramref name="offset"/>, +n)
+        /// instead of a new array (the same bytes); returns n. <paramref name="dst"/> must not be <paramref name="baseline"/>.
+        /// </summary>
+        public static int DecodeInto(byte[] baseline, int bo, int bl, ByteReader r, byte[] dst, int offset)
+        {
+            int n = (int)r.VarU();
+            if (n < 0 || n > 64 << 20) throw new FormatException("snapshot length out of range");
+            if (offset < 0 || offset + n > dst.Length) throw new FormatException("snapshot does not fit its buffer");
+            if (baseline == null) bl = 0;
+            int copied = Math.Min(Math.Max(bl, 0), n);
+            if (copied > 0) Buffer.BlockCopy(baseline, bo, dst, offset, copied);
+            if (n > copied) Array.Clear(dst, offset + copied, n - copied);
+            int i = 0;
+            while (i < n)
+            {
+                int zeros = (int)r.VarU();
+                int lits = (int)r.VarU();
+                i += zeros;
+                if (i + lits > n) throw new FormatException("delta overruns the snapshot");
+                for (int k = 0; k < lits; k++, i++) dst[offset + i] ^= r.U8();
+                if (lits == 0) break;
+            }
+            return n;
+        }
     }
 }

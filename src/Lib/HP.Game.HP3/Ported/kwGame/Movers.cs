@@ -87,6 +87,24 @@ namespace HP.Game.HP3.kwGame
 
         float StepTime() => bUseTriggerMoveTime ? MoveTimeInterval : MoveTime;
 
+        /// <summary>
+        /// hp3content6: the events ElevatorTriggerGradual overrides — KeyFrameReached (TriggerEvent KeyEvent[KeyNum]) and
+        /// InterpolateEnd (nothing) — dispatched to the state (HP.Sim declares them as plain methods, so the generated
+        /// state could not; without this, Engine.Mover.InterpolateEnd chained on to the next key and the HP3_Ch2Draconifors
+        /// statue turntable EV1-4 ran past its target key to key 7).
+        /// </summary>
+        public override void KeyFrameReached()
+        {
+            if (StateNode is ElevatorTriggerGradual g) { g.KeyFrameReached(this); return; }
+            base.KeyFrameReached();
+        }
+
+        public override void InterpolateEnd(Actor Other)
+        {
+            if (StateNode is ElevatorTriggerGradual g) { g.InterpolateEnd(this, Other); return; }
+            base.InterpolateEnd(Other);
+        }
+
         /// <summary>ElevatorMover.DoOpen: one key up (bGoStraight: straight to NextKeyNum).</summary>
         public override void DoOpen()
         {

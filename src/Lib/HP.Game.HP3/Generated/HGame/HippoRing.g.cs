@@ -66,38 +66,18 @@ namespace HP.Game.HP3.HGame
             { if (Super is HippoRingState s) s.OnEvent(self, inEvent); else self.Global_OnEvent(inEvent); }
         }
         public void OnEvent(global::HP.Sim.Name inEvent) => ((HippoRingState)StateNode).OnEvent(this, inEvent);
-        /// <summary>HGame.HippoRing.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.PostBeginPlay"); }
         /// <summary>HGame.HippoRing.LineExp</summary>
         public virtual global::HP.Sim.Coords LineExp(float Alpha) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.LineExp"); return default; }
-        /// <summary>HGame.HippoRing.Setup</summary>
-        public virtual void Setup() { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.Setup"); }
-        /// <summary>HGame.HippoRing.PlayHit</summary>
-        public virtual void PlayHit() { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.PlayHit"); }
-        /// <summary>HGame.HippoRing.DoHippoTouch</summary>
-        public virtual void DoHippoTouch(global::HP.Game.HP3.HGame.AviforPawn Other) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.DoHippoTouch"); }
-        /// <summary>HGame.HippoRing.OnEvent</summary>
-        public virtual void Global_OnEvent(global::HP.Sim.Name inEvent) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.OnEvent"); }
-        /// <summary>HGame.HippoRing.TurnOn</summary>
-        public virtual void TurnOn(global::HP.Sim.Name NewPathName) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.TurnOn"); }
-        /// <summary>HGame.HippoRing.TurnOff</summary>
-        public virtual void TurnOff() { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.TurnOff"); }
-        /// <summary>HGame.HippoRing.Touch (overrides HP.Sim)</summary>
-        public override void Global_Touch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.Touch"); }
         /// <summary>state HGame.HippoRing.StateInactive (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class StateInactive : global::HP.Game.HP3.HGame.HippoRing.HippoRingState
         {
-            public override void OnEvent(global::HP.Game.HP3.HGame.HippoRing self, global::HP.Sim.Name inEvent) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.StateInactive.OnEvent"); }
         }
         /// <summary>state HGame.HippoRing.StateActive extends HippoRing.StateInactive</summary>
         [global::HP.Sim.State]
         // Not modelled: extends HippoRing.StateInactive (a state of another class); unoverridden functions fall back to the global ones.
         public partial class StateActive : global::HP.Game.HP3.HGame.HippoRing.HippoRingState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.StateActive.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.StateActive.EndState"); }
-            public override void Touch(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HippoRing.StateActive.Touch"); }
         }
     }
 }

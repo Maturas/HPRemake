@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using Unity.IL2CPP.CompilerServices;
 
 namespace HPRemake.Simulation
 {
@@ -31,8 +32,12 @@ namespace HPRemake.Simulation
         /// per-value capacity check (the caller must not write more than it reserved).
         /// </summary>
         public void Reserve(int n) => Ensure(n);
+        // PERF round 3: no IL2CPP array bounds checks in the Raw writers (the caller reserved the room; Mono/.NET unchanged).
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public void RawU8(byte v) { _buf[_len++] = v; }
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public void RawU16(ushort v) { var b = _buf; int i = _len; b[i] = (byte)v; b[i + 1] = (byte)(v >> 8); _len = i + 2; }
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public void RawI32(int v) { var b = _buf; int i = _len; b[i] = (byte)v; b[i + 1] = (byte)(v >> 8); b[i + 2] = (byte)(v >> 16); b[i + 3] = (byte)(v >> 24); _len = i + 4; }
         public void RawF32(float v) => RawI32(BitConverter.SingleToInt32Bits(v));
 
@@ -85,17 +90,28 @@ namespace HPRemake.Simulation
         int _pos;
 
         public ByteReader(byte[] buf) : this(buf, 0, buf.Length) { }
-        public ByteReader(byte[] buf, int offset, int count) { _buf = buf; _pos = offset; _end = offset + count; }
+        public ByteReader(byte[] buf, int offset, int count)
+        {
+            // PERF round 3: the window must lie inside the array (the readers below skip IL2CPP's bounds checks).
+            if (buf == null) throw new ArgumentNullException(nameof(buf));
+            if (offset < 0 || count < 0 || offset > buf.Length - count) throw new FormatException("payload window out of range");
+            _buf = buf; _pos = offset; _end = offset + count;
+        }
 
         public int Position => _pos;
         public int Remaining => _end - _pos;
 
-        void Need(int n) { if (_pos + n > _end) throw new FormatException("payload truncated"); }
+        void Need(int n) { if (n < 0 || n > _end - _pos) throw new FormatException("payload truncated"); }
 
+        // PERF round 3: Need() checks every read against the window, which lies inside the array (constructor), so IL2CPP's
+        // own array bounds checks are off here (Mono/.NET unchanged).
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public byte U8() { Need(1); return _buf[_pos++]; }
         public bool Bool() => U8() != 0;
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public ushort U16() { Need(2); ushort v = (ushort)(_buf[_pos] | _buf[_pos + 1] << 8); _pos += 2; return v; }
         public short I16() => (short)U16();
+        [Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public int I32()
         {
             Need(4);
@@ -142,6 +158,64 @@ namespace HPRemake.Simulation
             var s = Encoding.UTF8.GetString(_buf, _pos, len);
             _pos += len;
             return s;
+        }
+
+        /// <summary>
+        /// PERF round 3: <see cref="Str"/> through <paramref name="cache"/> — the same string content as <see cref="Str"/>,
+        /// but a string seen before is returned as the same object instead of a new one (a guest decoded ~60 actor-state
+        /// string tables a second, each string a new object).
+        /// </summary>
+        public string Str(Utf8StringCache cache)
+        {
+            uint n = VarU();
+            if (n == 0) return null;
+            int len = (int)n - 1;
+            Need(len);
+            var s = cache.Get(_buf, _pos, len);
+            _pos += len;
+            return s;
+        }
+
+        /// <summary>Skips <paramref name="count"/> bytes.</summary>
+        public void Skip(int count) { Need(count); _pos += count; }
+
+        /// <summary>Moves back (or forward) to <paramref name="position"/>, a value <see cref="Position"/> returned before.</summary>
+        public void Seek(int position)
+        {
+            if (position < 0 || position > _end) throw new FormatException("seek out of range");
+            _pos = position;
+        }
+    }
+
+    /// <summary>
+    /// PERF round 3: UTF-8 bytes → string, remembering the strings it made by content (ordinal), so decoding the same
+    /// names again allocates nothing. Bounded: forgets everything past <see cref="MaxEntries"/> distinct strings.
+    /// </summary>
+    public sealed class Utf8StringCache
+    {
+        sealed class Entry { public byte[] Utf8; public string Value; public Entry Next; }
+
+        public const int MaxEntries = 16384;
+        readonly System.Collections.Generic.Dictionary<int, Entry> _byHash = new System.Collections.Generic.Dictionary<int, Entry>();
+        int _count;
+
+        public int Count => _count;
+
+        public string Get(byte[] buf, int offset, int count)
+        {
+            uint h = 2166136261;
+            for (int i = 0; i < count; i++) h = (h ^ buf[offset + i]) * 16777619;
+            int key = (int)h;
+            _byHash.TryGetValue(key, out var head);
+            for (var e = head; e != null; e = e.Next)
+                if (e.Utf8.Length == count && new ReadOnlySpan<byte>(e.Utf8).SequenceEqual(new ReadOnlySpan<byte>(buf, offset, count))) return e.Value;
+            if (_count >= MaxEntries) { _byHash.Clear(); _count = 0; head = null; }
+            var utf8 = new byte[count];
+            System.Buffer.BlockCopy(buf, offset, utf8, 0, count);
+            var ne = new Entry { Utf8 = utf8, Value = Encoding.UTF8.GetString(buf, offset, count), Next = head };
+            _byHash[key] = ne;
+            _count++;
+            return ne.Value;
         }
     }
 }

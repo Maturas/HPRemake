@@ -78,10 +78,6 @@ namespace HP.Game.HP3.HGame
         public bool AllowEndPossess(bool bUserIsTryingToEnd) => ((HPPawnState)StateNode).AllowEndPossess(this, bUserIsTryingToEnd);
         /// <summary>HGame.HPPawn.Destroyed (overrides HP.Sim)</summary>
         public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.Destroyed"); }
-        /// <summary>HGame.HPPawn.SpawnSpell</summary>
-        public virtual global::HP.Game.HP3.HGame.baseSpell SpawnSpell(global::System.Type spellClass, global::HP.Sim.Engine.Actor aTarget = default) { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.SpawnSpell"); return default; }
-        /// <summary>HGame.HPPawn.SpawnSpellEx</summary>
-        public virtual global::HP.Game.HP3.HGame.baseSpell SpawnSpellEx(global::System.Type spellClass, global::HP.Sim.Vector Loc, global::HP.Sim.Rotator Rot, global::HP.Sim.Engine.Actor aTarget = default) { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.SpawnSpellEx"); return default; }
         /// <summary>HGame.HPPawn.AllowEndPossess</summary>
         public virtual bool Global_AllowEndPossess(bool bUserIsTryingToEnd) { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.AllowEndPossess"); return default; }
         /// <summary>HGame.HPPawn.CannotReachLastRouteGoal (overrides kwGame.KWPawn.CannotReachLastRouteGoal)</summary>

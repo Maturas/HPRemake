@@ -198,6 +198,17 @@ namespace HP.Sim
             internal readonly Dictionary<Actor, int> ActorIndex = new Dictionary<Actor, int>(ReferenceEqualityComparer.Instance);
             public int StringBytesEstimate;
 
+            /// <summary>PERF round 4: empties the writer for reuse (keeps its buffer).</summary>
+            public void Reset()
+            {
+                Length = 0;
+                Strings.Clear();
+                _strIndex.Clear();
+                ActorIndex.Clear();
+                StringBytesEstimate = 0;
+                RefsById = false;
+            }
+
             void Ensure(int n)
             {
                 if (Length + n <= Buffer.Length) return;
@@ -421,6 +432,11 @@ namespace HP.Sim
 
             public static Codec For(Type t)
             {
+                if (UseGeneratedCodecs)
+                {
+                    var g = GeneratedFor(t);
+                    if (g != null) return g;
+                }
                 bool compiled = UseCompiledCodecs && !_compileFailed;
                 var cache = compiled ? Compiled : Reflected;
                 lock (cache)

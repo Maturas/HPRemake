@@ -781,9 +781,11 @@ namespace HPRemake.Game
                 _mirrorRead.Clear();
                 if (SnapshotSections.IsSectioned(snapshot))
                 {
-                    var sec = SnapshotSections.Split(snapshot);
-                    ActorStateCodec.Decode(sec[0], _mirrorRead);
-                    Remote.Store(tick, sec, 1);
+                    // PERF round 3: the actor section is decoded in place (the snapshot buffer is reused, NetSession); only
+                    // the presentation sections, which Remote keeps, are copied out.
+                    var ranges = SnapshotSections.Ranges(snapshot);
+                    if (ranges.Length > 0) ActorStateCodec.Decode(snapshot, ranges[0].offset, ranges[0].count, _mirrorRead);
+                    Remote.Store(tick, SnapshotSections.SplitFrom(snapshot, 1, ranges), 1);
                 }
                 else ActorStateCodec.Decode(snapshot, _mirrorRead);
                 ClientPoses.Buffer.Add(tick, _mirrorRead);

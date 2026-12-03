@@ -819,8 +819,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void PlayFlyOffTrackSideSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayFlyOffTrackSideSound"); }
         /// <summary>kwGame.KWPawn.TickSliding</summary>
         public virtual void TickSliding(float dtime) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.TickSliding"); }
-        /// <summary>kwGame.KWPawn.ModifyVelocity (event)</summary>
-        public virtual void Global_ModifyVelocity(float DeltaTime, global::HP.Sim.Vector OldVelocity) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.ModifyVelocity"); }
         /// <summary>kwGame.KWPawn.LoopIfNeeded (simulated)</summary>
         public virtual void LoopIfNeeded(global::HP.Sim.Name NewAnim, float NewRate, float BlendIn, int Channel) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.LoopIfNeeded"); }
         /// <summary>kwGame.KWPawn.EventDoJumpUp</summary>
@@ -891,8 +889,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void DeliverSpecificPawnLeadActorBumpLine() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.DeliverSpecificPawnLeadActorBumpLine"); }
         /// <summary>kwGame.KWPawn.OnlyOneTrailingChar</summary>
         public virtual bool OnlyOneTrailingChar() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.OnlyOneTrailingChar"); return default; }
-        /// <summary>kwGame.KWPawn.PickRandomCompanion</summary>
-        public virtual global::HP.Game.HP3.kwGame.KWPawn PickRandomCompanion() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PickRandomCompanion"); return default; }
         /// <summary>kwGame.KWPawn.MakeDebugTargetLocators</summary>
         public virtual void MakeDebugTargetLocators() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.MakeDebugTargetLocators"); }
         /// <summary>kwGame.KWPawn.AddTrailingCharExtraInit</summary>
@@ -907,8 +903,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void UnTouchedClimbBoundary(global::HP.Game.HP3.kwGame.CompanionClimbBoundaryKeyPoint ccbkp) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.UnTouchedClimbBoundary"); }
         /// <summary>kwGame.KWPawn.DebugRelocateTrailingCharsToLeadCharPosition</summary>
         public virtual void DebugRelocateTrailingCharsToLeadCharPosition() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.DebugRelocateTrailingCharsToLeadCharPosition"); }
-        /// <summary>kwGame.KWPawn.GetKwPawnFromTag</summary>
-        public virtual global::HP.Game.HP3.kwGame.KWPawn GetKwPawnFromTag(global::HP.Sim.Name kid) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.GetKwPawnFromTag"); return default; }
         /// <summary>kwGame.KWPawn.KWWorldToScreen</summary>
         public virtual global::HP.Sim.Vector KWWorldToScreen(global::HP.Sim.Vector WorldLoc, float ScreenWidth, float ScreenHeight, float FOV, global::HP.Sim.Vector CamLoc, global::HP.Sim.Rotator CamRot) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.KWWorldToScreen"); return default; }
         /// <summary>kwGame.KWPawn.KWScreenToWorld</summary>

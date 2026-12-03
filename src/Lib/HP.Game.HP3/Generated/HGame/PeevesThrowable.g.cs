@@ -26,9 +26,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.PeevesThrowable.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.PeevesThrowable.PostBeginPlay"); }
-        /// <summary>HGame.PeevesThrowable.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.PeevesThrowable.Tick"); }
     }
 }

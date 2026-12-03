@@ -18,11 +18,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HPAction_StartCountdown.InitActionFor (overrides kwGame.KWScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("HGame.HPAction_StartCountdown.InitActionFor"); return default; }
-        /// <summary>HGame.HPAction_StartCountdown.SerializeFrom (overrides kwGame.KWScriptedAction.SerializeFrom)</summary>
-        public override void SerializeFrom(string arg) { global::HP.Game.HP3.Unported.Call("HGame.HPAction_StartCountdown.SerializeFrom"); }
-        /// <summary>HGame.HPAction_StartCountdown.GetActionString (overrides kwGame.KWScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("HGame.HPAction_StartCountdown.GetActionString"); return default; }
     }
 }

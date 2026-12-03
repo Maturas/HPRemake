@@ -38,29 +38,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.PathManager.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.PostBeginPlay"); }
-        /// <summary>kwGame.PathManager.Trigger (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.Trigger"); }
-        /// <summary>kwGame.PathManager.SetActiveProps</summary>
-        public virtual void SetActiveProps() { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.SetActiveProps"); }
-        /// <summary>kwGame.PathManager.ActorPathInfo</summary>
-        public virtual global::HP.Game.HP3.kwGame.PathManager.PathActorInfo ActorPathInfo(global::HP.Sim.Engine.Actor toAdd, global::HP.Game.HP3.kwGame.PathMarker startMarker = default) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.ActorPathInfo"); return default; }
-        /// <summary>kwGame.PathManager.GetNodeByActor</summary>
-        public virtual global::HP.Game.HP3.kwGame.PathMarker GetNodeByActor(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.GetNodeByActor"); return default; }
-        /// <summary>kwGame.PathManager.GetClosestPathMarker</summary>
-        public virtual global::HP.Game.HP3.kwGame.PathMarker GetClosestPathMarker(global::HP.Sim.Vector queryPoint) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.GetClosestPathMarker"); return default; }
-        /// <summary>kwGame.PathManager.OnPath</summary>
-        public virtual bool OnPath(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.OnPath"); return default; }
-        /// <summary>kwGame.PathManager.GetPctOfPathByActor</summary>
-        public virtual float GetPctOfPathByActor(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.GetPctOfPathByActor"); return default; }
-        /// <summary>kwGame.PathManager.ClosestPointOnPath</summary>
-        public virtual global::HP.Sim.Vector ClosestPointOnPath(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.ClosestPointOnPath"); return default; }
-        /// <summary>kwGame.PathManager.GetDirByActor</summary>
-        public virtual global::HP.Sim.Vector GetDirByActor(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.GetDirByActor"); return default; }
-        /// <summary>kwGame.PathManager.NearestPointOnPerimeter</summary>
-        public virtual global::HP.Sim.Vector NearestPointOnPerimeter(global::HP.Sim.Engine.Actor requestor) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.NearestPointOnPerimeter"); return default; }
-        /// <summary>kwGame.PathManager.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.PathManager.Tick"); }
     }
 }

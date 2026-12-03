@@ -27,18 +27,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HippoRingEmitter.Setup (overrides Engine.Emitter.Setup)</summary>
-        public override void Setup() { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.Setup"); }
-        /// <summary>HGame.HippoRingEmitter.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.Tick"); }
-        /// <summary>HGame.HippoRingEmitter.Touch (overrides HP.Sim)</summary>
-        public override void Global_Touch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.Touch"); }
-        /// <summary>HGame.HippoRingEmitter.UnTouch (overrides HP.Sim)</summary>
-        public override void Global_UnTouch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.UnTouch"); }
-        /// <summary>HGame.HippoRingEmitter.SetColor</summary>
-        public virtual void SetColor(global::HP.Game.HP3.Core.Object.Color Start, global::HP.Game.HP3.Core.Object.Color End) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.SetColor"); }
-        /// <summary>HGame.HippoRingEmitter.SetRadius</summary>
-        public virtual void SetRadius(float Radius) { global::HP.Game.HP3.Unported.Call("HGame.HippoRingEmitter.SetRadius"); }
         /// <summary>state HGame.HippoRingEmitter.Active</summary>
         [global::HP.Sim.State]
         public partial class Active : global::HP.Sim.Engine.Actor.ActorState

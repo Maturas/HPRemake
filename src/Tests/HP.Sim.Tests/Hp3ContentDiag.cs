@@ -114,13 +114,13 @@ public class Hp3ContentDiag
 
     /// <summary>The <see cref="Reach"/> flood fill from <paramref name="start"/> (or Ron's location) written to
     /// work\logs\sim\<paramref name="file"/>; usable from a route test while exploring.</summary>
-    internal static void ReachMap(Pawn ron, float[] box, Vector? start = null, string file = "hp3_reach.txt")
+    internal static void ReachMap(Pawn ron, float[] box, Vector? start = null, string file = "hp3_reach.txt", float up = 24f)
     {
         var s0 = start ?? ron.Location;
         var at = new[] { s0.X, s0.Y, s0.Z };
         string map = "";
         var ext = new Vector(ron.CollisionRadius, ron.CollisionRadius, ron.CollisionHeight);
-        float step = box[4], up = 24f;
+        float step = box[4];
         int nx = (int)((box[2] - box[0]) / step) + 1, ny = (int)((box[3] - box[1]) / step) + 1;
         var best = new float?[nx, ny];
         var seen = new System.Collections.Generic.HashSet<(int, int, int)>();

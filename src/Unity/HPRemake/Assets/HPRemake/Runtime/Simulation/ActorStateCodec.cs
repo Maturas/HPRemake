@@ -87,6 +87,7 @@ namespace HPRemake.Simulation
         }
 
         [ThreadStatic] static StringTable _strings;
+        [ThreadStatic] static List<int> _overrideIdx;
 
         /// <summary>Bytes of one actor record (the fixed part written per state).</summary>
         const int RecordBytes = 152;
@@ -100,6 +101,10 @@ namespace HPRemake.Simulation
             w.I32(tick);
             w.I32(states.Count);
             int overrides = 0;
+            // PERF round 4: the records with material overrides are remembered here instead of a second pass copying
+            // every state again (same bytes, same order).
+            var oi = _overrideIdx ??= new List<int>();
+            oi.Clear();
             // PERF round 2: room for all fixed records at once, then unchecked writes (same bytes as the checked writers).
             w.Reserve(states.Count * RecordBytes);
             for (int k = 0; k < states.Count; k++)
@@ -137,6 +142,7 @@ namespace HPRemake.Simulation
                 w.RawF32(s.ModernShoulder); w.RawF32(s.ModernCamClear);
                 if (!s.Unlit && s.Skin == null && s.Skins == null) continue;
                 overrides++;
+                oi.Add(k);
                 st.Of(s.Skin);
                 if (s.Skins != null)
                     for (int slot = 0; slot < Math.Min(s.Skins.Length, SkinSlots); slot++) st.Of(s.Skins[slot]);
@@ -144,10 +150,10 @@ namespace HPRemake.Simulation
             st.WriteTable(w);
             w.VarU((uint)overrides);
             if (overrides == 0) return;
-            for (int k = 0; k < states.Count; k++)
+            for (int o = 0; o < oi.Count; o++)
             {
+                int k = oi[o];
                 var s = states[k];
-                if (!s.Unlit && s.Skin == null && s.Skins == null) continue;
                 w.VarU((uint)k);
                 w.Bool(s.Unlit);
                 w.U16(st.Of(s.Skin));
@@ -157,17 +163,39 @@ namespace HPRemake.Simulation
             }
         }
 
-        public static int Decode(byte[] data, List<SimActorState> into)
+        public static int Decode(byte[] data, List<SimActorState> into) => Decode(data, 0, data.Length, into);
+
+        /// <summary>
+        /// PERF round 3: per-thread scratch of <see cref="Decode(byte[], int, int, List{SimActorState})"/> — the record and
+        /// string-index arrays and the string cache are reused (before: ~2,000 records (~400 KB), their index array and every
+        /// table string new per Grandstaircase_hub snapshot, ~60 a second on a guest: its GC ran ~1.6 times a second).
+        /// The decoded states are the same (strings equal by content; a repeated name is the same object).
+        /// </summary>
+        sealed class DecodeScratch
         {
-            var r = new ByteReader(data);
+            public SimActorState[] Recs = new SimActorState[0];
+            public ushort[] StrIdx = new ushort[0];
+            public string[] Table = new string[0];
+            public readonly Utf8StringCache Strings = new Utf8StringCache();
+        }
+
+        [ThreadStatic] static DecodeScratch _decode;
+
+        /// <summary>Decodes the actor-state snapshot in <paramref name="data"/>[<paramref name="offset"/>, +<paramref name="length"/>).</summary>
+        public static int Decode(byte[] data, int offset, int length, List<SimActorState> into)
+        {
+            var r = new ByteReader(data, offset, length);
             if (r.U16() != Magic) throw new FormatException("not an actor-state snapshot");
             byte v = r.U8();
             if (v != Version) throw new FormatException($"actor-state snapshot version {v}, expected {Version}");
             int tick = r.I32();
             int n = r.I32();
             if (n < 0 || n > 1 << 20) throw new FormatException("actor count out of range");
-            var recs = new SimActorState[n];
-            var strIdx = new ushort[n * 7];
+            var sc = _decode ??= new DecodeScratch();
+            if (sc.Recs.Length < n) sc.Recs = new SimActorState[n + n / 4 + 16];
+            if (sc.StrIdx.Length < n * 7) sc.StrIdx = new ushort[sc.Recs.Length * 7];
+            var recs = sc.Recs;
+            var strIdx = sc.StrIdx;
             for (int k = 0; k < n; k++)
             {
                 var s = new SimActorState();
@@ -207,8 +235,10 @@ namespace HPRemake.Simulation
                 recs[k] = s;
             }
             int m = (int)r.VarU();
-            var table = new string[m];
-            for (int i = 0; i < m; i++) table[i] = r.Str();
+            if (m < 0 || m > 1 << 20) throw new FormatException("string table out of range");
+            if (sc.Table.Length < m) sc.Table = new string[m + m / 4 + 16];
+            var table = sc.Table;
+            for (int i = 0; i < m; i++) table[i] = r.Str(sc.Strings);
             string T(ushort i) => i == NullString ? null : (i < m ? table[i] : throw new FormatException("string index out of range"));
             uint overrides = r.VarU();
             if (overrides > n) throw new FormatException("too many material overrides");

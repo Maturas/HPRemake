@@ -142,6 +142,21 @@ namespace HPRemake.Game
             new GameObject("HP Remake Game").AddComponent<GameApp>();
         }
 
+        static int _staleCodecsLogged;
+
+        /// <summary>PERF round 4: names a generated snapshot codec found stale (its class's fields changed since it was
+        /// generated: the class uses the compiled/reflection codec) once, with the class's field list.</summary>
+        static void LogStaleCodecs()
+        {
+            var stale = HP.Sim.Snapshot.StaleGeneratedCodecs;
+            for (; _staleCodecsLogged < stale.Count; _staleCodecsLogged++)
+            {
+                var t = stale[_staleCodecsLogged];
+                Debug.LogWarning($"[Snapshot] generated codec of {t.FullName} is stale (regenerate SnapshotCodecs.g.cs); fields: " +
+                    string.Join(" ", HP.Sim.Snapshot.LayoutFields(t).Select(f => f.DeclaringType.Name + "." + f.Name + ":" + f.FieldType.Name)));
+            }
+        }
+
         static string Arg(string[] a, string name)
         {
             for (int i = 0; i < a.Length; i++)
@@ -197,7 +212,10 @@ namespace HPRemake.Game
             HP.Sim.Snapshot.UseCompiledCodecs = false;
 #endif
             if (Arg(a, "-snapcodec") is string sc && sc.Length > 0) HP.Sim.Snapshot.UseCompiledCodecs = !sc.Equals("reflect", StringComparison.OrdinalIgnoreCase);
-            Debug.Log($"[GameApp] snapshot codecs: {(HP.Sim.Snapshot.UseCompiledCodecs ? "compiled" : "reflection")}");
+            // PERF round 4: the generated per-class codecs (HP.Sim, HP1) come first wherever they exist; -nogencodecs turns
+            // them off (measurement, the pre-round-4 path).
+            if (Array.IndexOf(a, "-nogencodecs") >= 0) HP.Sim.Snapshot.UseGeneratedCodecs = false;
+            Debug.Log($"[GameApp] snapshot codecs: {(HP.Sim.Snapshot.UseGeneratedCodecs ? "generated where present, else " : "")}{(HP.Sim.Snapshot.UseCompiledCodecs ? "compiled" : "reflection")}");
             Ui = GameUi.Create(transform, _capture, CaptureW, CaptureH);
             Ui.DebugOverlay = Arg(a, "-debughud") != null;
             Ui.PlayLocal = () => StartSession(new SessionOptions { Map = Map });
@@ -248,6 +266,8 @@ namespace HPRemake.Game
 
             Map = Arg(a, "-map") is string m && m.Length > 0 ? m : Map;
             _statusLog = Arg(a, "-statuslog");
+            // PERF round 4 (measurement): step every animated texture, drawn or not (the pre-round-4 behaviour).
+            if (Array.IndexOf(a, "-proctexall") >= 0) HPRemake.Content.ProceduralTextures.OnlyDrawn = false;
             // Test tooling (hp1net, host camera jitter): one line per rendered frame and local view — the camera's
             // position (UU) and the followed pawn's — so per-frame vertical jitter can be measured in a two-process run.
             if (Arg(a, "-camlog") is string cl && cl.Length > 0) { _camLog = new StreamWriter(cl, false) { AutoFlush = false }; PlayerView.Placed += LogCamera; }
@@ -999,6 +1019,7 @@ namespace HPRemake.Game
             // O2 (tooling): an HP2 host's automation pads press HP2's own skip key while player 1 watches a scene.
             if (_autoSkipCuts && Session != null && Session.Role != NetRole.Client && Session.Hp2Sim != null) Session.AutoSkipHp2 = true;
             AutoReloadAndKill();
+            SimProfile();
             AutoProvoke();   // -provokeat (GameApp.Coop.cs, O2 round 3b)
             AutoLevitate();   // -levat (GameApp.Coop.cs)
             if (!_autoSkipCuts || Session == null || Session.Role == NetRole.Client || Session.HPSim == null) return;
@@ -1009,6 +1030,44 @@ namespace HPRemake.Game
 
         float _reloadAt = ArgFloat("-reloadafter");
         readonly List<(float at, int slot)> _killAt = ArgKills();
+
+        // PERF round 3 (diagnostics only; off unless -simprofile <seconds>): the level tick per actor class in this player
+        // (World.TickTimer, as PerfDiagTests.Hp2TickByClass in .NET), logged every <seconds> s ("[SimProfile]").
+        readonly float _simProfileEvery = ArgFloat("-simprofile");
+        float _simProfileNext = -1f;
+        readonly Dictionary<string, (long t, int n)> _simProfile = new Dictionary<string, (long, int)>();
+        Action<HP.Sim.Engine.Actor, long> _simProfileTimer;
+        HP.Sim.World _simProfileWorld;
+        long _simProfileTicks0;
+
+        void SimProfile()
+        {
+            if (_simProfileEvery <= 0 || Session == null || Session.Role == NetRole.Client) return;
+            var w = Session.Hp2Sim?.World ?? Session.HPSim?.World ?? Session.Hp3Sim?.World;
+            if (w == null) return;
+            _simProfileTimer ??= (a, t) =>
+            {
+                string k = a.GetType().Name;
+                _simProfile.TryGetValue(k, out var v);
+                _simProfile[k] = (v.t + t, v.n + 1);
+            };
+            if (w != _simProfileWorld) { _simProfileWorld = w; _simProfile.Clear(); _simProfileNext = Time.unscaledTime + _simProfileEvery; _simProfileTicks0 = w.FrameCount; }
+            if (w.TickTimer == null) w.TickTimer = _simProfileTimer;
+            if (Time.unscaledTime < _simProfileNext) return;
+            long ticks = Math.Max(1, w.FrameCount - _simProfileTicks0);
+            double total = 0;
+            foreach (var v in _simProfile.Values) total += v.t;
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"[SimProfile] {Session.Options.Map}: {ticks} ticks, actor ticks {total * 1000.0 / System.Diagnostics.Stopwatch.Frequency / ticks:0.000} ms/tick;");
+            var list = new List<KeyValuePair<string, (long t, int n)>>(_simProfile);
+            list.Sort((x, y) => y.Value.t.CompareTo(x.Value.t));
+            for (int i = 0; i < list.Count && i < 15; i++)
+                sb.Append($" {list[i].Key} {list[i].Value.t * 1000.0 / System.Diagnostics.Stopwatch.Frequency / ticks:0.000}/{list[i].Value.n / ticks}");
+            Debug.Log(sb.ToString());
+            _simProfile.Clear();
+            _simProfileTicks0 = w.FrameCount;
+            _simProfileNext = Time.unscaledTime + _simProfileEvery;
+        }
 
         static float ArgFloat(string name) =>
             Arg(Environment.GetCommandLineArgs(), name) is string s && float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : -1f;
@@ -1305,6 +1364,7 @@ namespace HPRemake.Game
                 catch (Exception e) { Debug.LogWarning($"[Game] status log: {e.Message}"); }
                 return;
             }
+            LogStaleCodecs();
             var sb = new StringBuilder();
             sb.Append(Time.unscaledTime.ToString("0.00", CultureInfo.InvariantCulture)).Append(',').Append(Session.Role).Append(',')
               .Append(Session.Poses?.CurrentTick ?? 0).Append(',').Append(Session.Net.Status.Replace(',', ';')).Append(',')
@@ -1334,6 +1394,10 @@ namespace HPRemake.Game
               .Append("cost=").Append(Session.Role == NetRole.Client ? "-" : Session.Cost.ToString().Replace(',', ';')).Append(',')
               .Append("frame=").Append(Session.Cost.FrameString().Replace(',', ';')).Append(',')
               .Append("perf=").Append(Session.Cost.DetailString().Replace(',', ';')).Append(',')   // PERF round 2
+              // PERF round 4: animated (procedural) textures — live / stepped per frame / uploads per frame / ms per frame
+              .Append("ptex=").Append(HPRemake.Content.ProceduralTextures.TakeStats()).Append(',')
+              // PERF round 4: generated snapshot codecs registered / found stale (ignored) so far
+              .Append("gcodec=").Append(HP.Sim.Snapshot.GeneratedCodecCount).Append('/').Append(HP.Sim.Snapshot.StaleGeneratedCodecs.Count).Append(',')
               // O2: the network tick of the poses below (host: its current net tick; client: the newest snapshot's), so
               // host and guest lines can be paired across level epochs
               .Append("nt=").Append(Session.Role == NetRole.Client ? (Session.Poses?.CurrentTick ?? 0) : Session.NetTick);

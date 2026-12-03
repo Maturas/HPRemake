@@ -15,13 +15,18 @@ namespace HP.Sim.Net
         public static void Build(World w, IReadOnlyList<int> slots, List<Actor> into, Func<Actor, bool> exclude = null)
         {
             into.Clear();
-            var mark = new HashSet<Actor>();
+            // PERF round 4: the sets are reused per thread (were two new HashSets per call, per snapshot on the host).
+            var mark = _mark ??= new HashSet<Actor>();
+            mark.Clear();
             // A view target another player also uses (co-op Harrys sharing the level's follow camera) belongs to the host.
-            var foreignViews = new HashSet<Actor>();
-            foreach (var a in w.Actors)
-                if (a is PlayerPawn o && !o.bDeleteMe && !Contains(slots, o.PlayerIndex) && o.ViewTarget != null) foreignViews.Add(o.ViewTarget);
-            foreach (var a in w.Actors)
-                if (a is PlayerPawn p && !p.bDeleteMe && Contains(slots, p.PlayerIndex))
+            var foreignViews = _foreignViews ??= new HashSet<Actor>();
+            foreignViews.Clear();
+            // (index loops: the same visits; IL2CPP's List enumerator pays a GC write barrier per element)
+            var actors = w.Actors;
+            for (int i = 0; i < actors.Count; i++)
+                if (actors[i] is PlayerPawn o && !o.bDeleteMe && !Contains(slots, o.PlayerIndex) && o.ViewTarget != null) foreignViews.Add(o.ViewTarget);
+            for (int i = 0; i < actors.Count; i++)
+                if (actors[i] is PlayerPawn p && !p.bDeleteMe && Contains(slots, p.PlayerIndex))
                 {
                     mark.Add(p);
                     var v = p.ViewTarget;
@@ -32,16 +37,21 @@ namespace HP.Sim.Net
             while (grew)
             {
                 grew = false;
-                foreach (var a in w.Actors)
+                for (int i = 0; i < actors.Count; i++)
                 {
+                    var a = actors[i];
                     if (a == null || a.bDeleteMe || mark.Contains(a) || a.Owner == null || !mark.Contains(a.Owner)) continue;
                     if (exclude != null && exclude(a)) continue;
                     mark.Add(a);
                     grew = true;
                 }
             }
-            foreach (var a in w.Actors) if (a != null && mark.Contains(a)) into.Add(a);
+            for (int i = 0; i < actors.Count; i++) { var a = actors[i]; if (a != null && mark.Contains(a)) into.Add(a); }
+            mark.Clear();
+            foreignViews.Clear();
         }
+
+        [ThreadStatic] static HashSet<Actor> _mark, _foreignViews;
 
         static bool Contains(IReadOnlyList<int> slots, int s) { for (int i = 0; i < slots.Count; i++) if (slots[i] == s) return true; return false; }
     }

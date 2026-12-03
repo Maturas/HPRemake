@@ -84,6 +84,7 @@ namespace HP.Game.HP3.kwGame
             // the cut-scene triggers get the event here, after every actor began play, before the first scene starts.
             foreach (var t in AllActors<CutSceneTrigger>()) t.PostPersistentDataRestored();
             foreach (var cs in AllActors<HP.Game.HP3.HGame.ChallengeStar>()) cs.PostPersistentDataRestored();
+            foreach (var hg in AllActors<HP.Game.HP3.HGame.HippoFlyGame>()) hg.PostPersistentDataRestored();   // hp3content4
             foreach (var s in AllActors<PlayerStart>())
             {
                 if (s.Event.IsNone || !s.bInCurrentGameState) continue;

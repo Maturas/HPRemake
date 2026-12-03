@@ -56,6 +56,8 @@ namespace HPRemake.Content
         public static void Forget(Renderer r)
         {
             if (r == null || !_copies.TryGetValue(r, out var c)) return;
+            // PERF round 3: a renderer that outlives this (a hidden level actor) gets its original mesh back, not a destroyed copy.
+            if (r is SkinnedMeshRenderer smr && c.original != null && smr.sharedMesh == c.copy) smr.sharedMesh = c.original;
             if (c.copy != null) Object.Destroy(c.copy);
             _copies.Remove(r);
         }

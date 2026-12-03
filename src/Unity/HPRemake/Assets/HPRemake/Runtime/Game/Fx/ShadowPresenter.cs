@@ -87,7 +87,10 @@ namespace HPRemake.Game
             for (int i = 0; i < subs.Count; i++) _mesh.SetTriangles(subs[i].idx, i);
             _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
             for (int i = 0; i < subs.Count; i++)
+            {
+                ProceduralTextures.MarkDrawn(subs[i].m.mainTexture); // PERF round 4: an animated texture steps only while drawn
                 Graphics.RenderMesh(new RenderParams(subs[i].m) { layer = gameObject.layer }, _mesh, i, Matrix4x4.identity);
+            }
         }
 
         Material MaterialFor(string tex)

@@ -71,6 +71,7 @@ namespace HPRemake.Game
         {
             public Mesh Mesh;
             public Material Material;
+            public Texture Tex; // PERF round 4: for ProceduralTextures.MarkDrawn
             public readonly List<Vector3> Pos = new List<Vector3>();
             public readonly List<Vector2> Uv = new List<Vector2>();
             public readonly List<Vector2> Corner = new List<Vector2>();
@@ -243,6 +244,7 @@ namespace HPRemake.Game
                 b.Mesh.SetColors(b.Col);
                 b.Mesh.SetTriangles(b.Idx, 0);
                 b.Mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+                ProceduralTextures.MarkDrawn(b.Tex); // PERF round 4: an animated texture steps only while drawn
                 Graphics.RenderMesh(new RenderParams(b.Material) { layer = gameObject.layer }, b.Mesh, 0, Matrix4x4.identity);
             }
         }
@@ -291,6 +293,7 @@ namespace HPRemake.Game
             if (_shader == null) return b;
             b.Material = new Material(_shader) { name = $"particles {tex} style {style}" };
             b.Material.SetTexture("_MainTex", t.Texture);
+            b.Tex = t.Texture;
             // ERenderStyle → PolyFlags: STY_Masked → PF_Masked, STY_Translucent → PF_Translucent, STY_Modulated → PF_Modulated.
             uint flags = style == 2 ? 2u : style == 3 ? 4u : style == 4 ? 0x40u : 0u;
             MaterialLibrary.ApplyDeviceState(b.Material, flags, SurfaceKind.Sprite);

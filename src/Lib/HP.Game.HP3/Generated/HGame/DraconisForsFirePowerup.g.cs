@@ -34,19 +34,10 @@ namespace HP.Game.HP3.HGame
             { if (Super is DraconisForsFirePowerupState s) return s.CanBeGrabbed(self); else return self.Global_CanBeGrabbed(); }
         }
         public bool CanBeGrabbed() => ((DraconisForsFirePowerupState)StateNode).CanBeGrabbed(this);
-        /// <summary>HGame.DraconisForsFirePowerup.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.DraconisForsFirePowerup.PostBeginPlay"); }
-        /// <summary>HGame.DraconisForsFirePowerup.SpawnEffect</summary>
-        public virtual void SpawnEffect() { global::HP.Game.HP3.Unported.Call("HGame.DraconisForsFirePowerup.SpawnEffect"); }
-        /// <summary>HGame.DraconisForsFirePowerup.CanBeGrabbed</summary>
-        public virtual bool Global_CanBeGrabbed() { global::HP.Game.HP3.Unported.Call("HGame.DraconisForsFirePowerup.CanBeGrabbed"); return default; }
-        /// <summary>HGame.DraconisForsFirePowerup.PickedUp</summary>
-        public virtual void PickedUp() { global::HP.Game.HP3.Unported.Call("HGame.DraconisForsFirePowerup.PickedUp"); }
         /// <summary>state HGame.DraconisForsFirePowerup.stateInactiveDelay (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateInactiveDelay : global::HP.Game.HP3.HGame.DraconisForsFirePowerup.DraconisForsFirePowerupState
         {
-            public override bool CanBeGrabbed(global::HP.Game.HP3.HGame.DraconisForsFirePowerup self) { global::HP.Game.HP3.Unported.Call("HGame.DraconisForsFirePowerup.stateInactiveDelay.CanBeGrabbed"); return default; }
         }
     }
 }

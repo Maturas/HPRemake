@@ -96,6 +96,7 @@ namespace HP.Sim
         internal void RelinkUe2Content(List<Actor> actors)
         {
             _terrainActors.Clear();
+            _navByName.Clear();
             foreach (var a in actors)
                 if (a != null && !a.ObjectName.IsNone && Terrains.TryGetValue(a.ObjectName.Text, out var t) && t.Owner == a.ObjectName.Text)
                     _terrainActors.Add(a);

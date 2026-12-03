@@ -111,7 +111,8 @@ namespace HP.Game.HP3.kwGame
         /// <summary>
         /// KWPawn.OnCutExitCommand: the OnExit commands — CompanionStates, Follow &lt;tag&gt; (trail that pawn),
         /// StopFollowing, WaitInCorral &lt;tag&gt;, SwitchControlToMe, GoHome (the hero camera transitions here over 1 s),
-        /// FightWithLeadChar (TrailingCharFightWithHero, H3.3 part 6), Trigger/TriggerActor &lt;event&gt;, OnEvent, LeadActor (routes: later).
+        /// FightWithLeadChar (TrailingCharFightWithHero, H3.3 part 6), Trigger/TriggerActor &lt;event&gt;, OnEvent, LeadActor
+        /// &lt;tag&gt; &lt;route tag&gt; [bump set] (KWAIController.LeadActor, LeadActor.cs).
         /// </summary>
         public virtual bool OnCutExitCommand(string Command, ref string sError)
         {
@@ -200,6 +201,24 @@ namespace HP.Game.HP3.kwGame
             {
                 s = KWHelper.ParseDelimitedString(Command, " ", i, false);
                 OnEvent(ToName(s));
+                return true;
+            }
+            if (EqI(s, "LeadActor"))
+            {
+                // hp3content3: LeadActor <actor tag> <route tag> [bump-line set] (KWPawn.uc 4695).
+                if (KWAIController == null) { sError = "OnCutExitCommand: pawn " + ObjectName + "'s controller isn't a kwaicontroller"; return false; }
+                s = KWHelper.ParseDelimitedString(Command, " ", i++, false);
+                var tag = ToName(s);
+                Actor A = null;
+                foreach (var a in AllActors<Actor>()) if (a.Tag == tag) { A = a; break; }
+                if (A == null) { sError = "OnCutExitCommand: couldn't find actor with Tag:" + s; return false; }
+                s = KWHelper.ParseDelimitedString(Command, " ", i++, false);
+                tag = ToName(s);
+                Route aRoute = null;
+                foreach (var r in AllActors<Route>()) if (r.Tag == tag) { aRoute = r; break; }
+                if (aRoute == null) { sError = "OnCutExitCommand: couldn't find route actor with Tag:" + s; return false; }
+                s = KWHelper.ParseDelimitedString(Command, " ", i++, false);
+                KWAIController.LeadActor(A, aRoute, s);
                 return true;
             }
             sError = "OnCutExitCommand: command not ported: " + Command;
