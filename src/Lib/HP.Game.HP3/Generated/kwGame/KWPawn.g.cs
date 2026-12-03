@@ -875,8 +875,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void HoldCarriedObject(global::HP.Game.HP3.Engine.CarriedObject O, global::HP.Sim.Name AttachmentBone) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.HoldCarriedObject"); }
         /// <summary>kwGame.KWPawn.SubtractFromInventoryCollection</summary>
         public virtual bool SubtractFromInventoryCollection(global::System.Type CollectionClass, int iNumItems) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.SubtractFromInventoryCollection"); return default; }
-        /// <summary>kwGame.KWPawn.Destroyed (event, simulated) (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.Destroyed"); }
         /// <summary>kwGame.KWPawn.PointOfView (simulated)</summary>
         public virtual bool PointOfView() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PointOfView"); return default; }
         /// <summary>kwGame.KWPawn.cutBypass</summary>

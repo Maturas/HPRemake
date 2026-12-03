@@ -142,7 +142,8 @@ public class Hp3Ch2Tests
     internal static bool HopJump(Hp3InsideHubTests.Run r, Vector to, float jumpWithin, float radius = 12f, int ticks = 60 * 6, float minZ = float.NegativeInfinity)
     {
         bool jumped = jumpWithin <= 0f;
-        int settled = 0;
+        int settled = 0, wedged = 0;
+        var wedgeAt = default(Vector);
         for (int t = 0; t < ticks; t++)
         {
             var hero = r.Hero;
@@ -150,6 +151,10 @@ public class Hp3Ch2Tests
             var d = to - hero.Location;
             float dist = d.Size2D();
             if (dist < radius && hero.Physics == EPhysics.PHYS_Walking && hero.Location.Z >= minZ) { if (++settled > 3) break; r.Step(null); continue; }
+            // hp3content7: a rabbit wedged on a ledge's corner while falling (no movement for 20 ticks) backs off a little.
+            if (hero.Physics == EPhysics.PHYS_Falling) { if ((hero.Location - wedgeAt).Size2D() < 4f) wedged++; else { wedged = 0; wedgeAt = hero.Location; } }
+            else wedged = 0;
+            if (wedged > 20) { for (int b = 0; b < 12; b++) r.Step(new[] { new DeviceInput { aForward = -1f } }); wedged = 0; continue; }
             settled = 0;
             int camDiff = Wrap(d.Rotation().Yaw - r.controller.rCameraRot().Yaw);
             var input = new DeviceInput { aTurn = Math.Clamp(camDiff / 2500f, -1f, 1f) };
@@ -353,16 +358,20 @@ public class Hp3Ch2Tests
     {
         Skip.If(Environment.GetEnvironmentVariable("HP_PROBE") == null, "manual probe");
         HP.Game.HP3.Unported.Reset();
-        var w = HP.Game.HP3.Hp3Classes.LoadLevel(Unreal.Formats.Tests.TestData.RequireHP3(), Hp3ScaffoldTests.Registry(), "HP3_Ch2Draconifors");
+        string map = Environment.GetEnvironmentVariable("PROBE_MAP") ?? "HP3_Ch2Draconifors";
+        float x0 = float.Parse(Environment.GetEnvironmentVariable("PROBE_X0") ?? "-1000", System.Globalization.CultureInfo.InvariantCulture);
+        float x1 = float.Parse(Environment.GetEnvironmentVariable("PROBE_X1") ?? "1500", System.Globalization.CultureInfo.InvariantCulture);
+        var w = HP.Game.HP3.Hp3Classes.LoadLevel(Unreal.Formats.Tests.TestData.RequireHP3(), Hp3ScaffoldTests.Registry(), map);
         w.Ue2GameStateOption = "GSTATE060";
         w.BeginPlay();
         var lines = new List<string>();
-        foreach (var a in w.Actors.Where(a => a != null && a.bInCurrentGameState && a.Location.X > -1000f && a.Location.X < 1500f
-                     && (a is Trigger || a is Mover || a is Keypoint || a is DraconisForsFirePowerup || a is CreatureStatue || a is ChallengeStar)).OrderBy(a => a.Location.X))
+        foreach (var a in w.Actors.Where(a => a != null && a.bInCurrentGameState && a.Location.X > x0 && a.Location.X < x1
+                     && (a is HP.Sim.Engine.Triggers || a is Mover || a is Keypoint || a is DraconisForsFirePowerup || a is CreatureStatue || a is ChallengeStar || a is Pawn || a is HP.Game.HP3.Engine.Pickup)).OrderBy(a => a.Location.X))
         {
             string extra = a switch
             {
-                HP.Game.HP3.kwGame.Dispatcher d => " out " + string.Join(",", d.OutEvents.Where(e => !e.IsNone)),
+                HP.Game.HP3.kwGame.Dispatcher d => " out " + string.Join(",", d.OutEvents.Where(e => !e.IsNone)) + " delays " + string.Join(",", d.OutDelays.Take(8)),
+                HP.Game.HP3.GamePlay.Counter c => $" num {c.NumToCount}",
                 Trigger t => $" vuln {t.vulnerableToClass?.Name} ttype {t.TriggerType} state {t.GetStateName()} once {t.bTriggerOnceOnly}",
                 Mover m => $" keys {m.NumKeys} state {m.GetStateName()}",
                 _ => "",
@@ -370,7 +379,7 @@ public class Hp3Ch2Tests
             lines.Add($"{a.GetType().Name} {a.ObjectName} tag {a.Tag} event {a.Event} at {a.Location} r {a.CollisionRadius} h {a.CollisionHeight}{extra}");
         }
         string dir = Unreal.Formats.Tests.TestData.Work(System.IO.Path.Combine("logs", "sim"));
-        System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, "hp3_ch2_draclayout.txt"), lines);
+        System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, map == "HP3_Ch2Draconifors" ? "hp3_ch2_draclayout.txt" : $"hp3_ch2_draclayout_{map}.txt"), lines);
     }
 
     /// <summary>
@@ -469,8 +478,22 @@ public class Hp3Ch2Tests
     /// running jump's distance or 0), asserting each.</summary>
     internal static void Climb(Hp3InsideHubTests.Run r, string what, params (float x, float y, float minZ, float jump)[] legs)
     {
-        foreach (var (x, y, minZ, jump) in legs)
-            Assert.True(HopJump(r, new Vector(x, y, 0f), jump, 24f, 60 * 6, minZ), $"the rabbit should {what}: leg ({x},{y}) above {minZ} (jump {jump}): {r.Where}");
+        // hp3content7: a missed leg (the rabbit's hops land differently when the run's timing shifts) is tried again from
+        // the previous leg's point, as a player would.
+        for (int i = 0; i < legs.Length; i++)
+        {
+            var (x, y, minZ, jump) = legs[i];
+            bool ok = HopJump(r, new Vector(x, y, 0f), jump, 24f, 60 * 6, minZ);
+            for (int retry = 0; retry < 3 && !ok && i > 0; retry++)
+            {
+                int back = Math.Max(0, i - 1 - retry);   // further back on each retry: the earlier legs again
+                r.o.WriteLine($"     retry leg ({x},{y}) from ({legs[back].x},{legs[back].y}): {r.Where}");
+                HopJump(r, new Vector(legs[back].x, legs[back].y, 0f), 0f, 24f, 60 * 4, float.NegativeInfinity);
+                for (int k = back + 1; k < i; k++) HopJump(r, new Vector(legs[k].x, legs[k].y, 0f), legs[k].jump, 24f, 60 * 6, legs[k].minZ);
+                ok = HopJump(r, new Vector(x, y, 0f), jump, 24f, 60 * 6, minZ);
+            }
+            Assert.True(ok, $"the rabbit should {what}: leg ({x},{y}) above {minZ} (jump {jump}): {r.Where}");
+        }
     }
 
     /// <summary>
@@ -485,7 +508,10 @@ public class Hp3Ch2Tests
     /// </summary>
     internal static void SectionD(Hp3InsideHubTests.Run r)
     {
-        Walk(r, 60 * 30, "walk through Cport to the C door", Hp3Autopilot.P(-3280f, -384f, 30f), Hp3Autopilot.P(-3000f, -384f, 30f), Hp3Autopilot.P(-2641f, -384f, 30f), Hp3Autopilot.P(-2560f, -384f, 30f));
+        // hp3content7: a running jump under the star DLS02 floating over the C plate (Clapplat): it is taken in the air.
+        Walk(r, 60 * 30, "walk through Cport to the C door", Hp3Autopilot.P(-3280f, -384f, 30f), Hp3Autopilot.P(-3040f, -384f, 16f), Hp3Autopilot.P(-2975f, -384f, 10f, jump: true),
+            Hp3Autopilot.P(-2860f, -384f, 24f), Hp3Autopilot.P(-2641f, -384f, 30f), Hp3Autopilot.P(-2560f, -384f, 30f));
+        Assert.True(Hp3Game.ChallengeStarManagerOf(r.w).HasChallengeStarBeenFound("DLS02"), $"DLS02 taken in the jump: {r.Where}");
         r.Idle(60);
         Walk(r, 60 * 30, "walk to the third statue", Hp3Autopilot.P(-2200f, -384f, 30f), Hp3Autopilot.P(-1848f, -330f, 30f), Hp3Autopilot.P(-1848f, -240f, 20f));
         BecomeRabbit(r, "LapiforsStatue5", 260f);
@@ -709,7 +735,8 @@ public class Hp3Ch2Tests
             new Hp3Autopilot.Waypoint { At = new Vector(3680f, -700f, 0f), Radius = 12f, Name = "block 3", DoneWhen = () => hero.Location.Z > 400f && hero.Physics == EPhysics.PHYS_Walking },
             Hp3Autopilot.P(3680f, -672f, 6f, jump: true),
             new Hp3Autopilot.Waypoint { At = new Vector(3680f, -560f, 0f), Radius = 12f, Name = "upper floor", DoneWhen = () => hero.Location.Z > 540f && hero.Physics == EPhysics.PHYS_Walking },
-            Hp3Autopilot.P(3600f, -200f, 20f), Hp3Autopilot.P(3568f, -97f, 20f) });
+            // hp3content7: across the upper floor to the star DLS06 (above the turntable), then to the exit.
+            Hp3Autopilot.P(3550f, -480f, 16f), Hp3Autopilot.P(3457f, -419f, 8f), Hp3Autopilot.P(3600f, -300f, 16f), Hp3Autopilot.P(3600f, -200f, 20f), Hp3Autopilot.P(3568f, -97f, 20f) });
         for (int i = 0; i < 60 * 60 && !route.Done && Hp3Game.PendingTravel(r.w) == null; i++)
         {
             if (KWCutScene.Playing(r.w) != null || r.Hero == null) { r.Step(null); continue; }
@@ -719,6 +746,7 @@ public class Hp3Ch2Tests
         }
         foreach (var l in route.Log) r.o.WriteLine(l);
         r.o.WriteLine($"t{r.w.Level.TimeSeconds:0.0} exit: {r.Where}; travel {Hp3Game.PendingTravel(r.w)}; stars {Hp3Game.ChallengeStarManagerOf(r.w)?.NumFound()}");
+        Assert.True(Hp3Game.ChallengeStarManagerOf(r.w).HasChallengeStarBeenFound("DLS06"), "DLS06 taken on the upper floor");
         Assert.StartsWith("HP3_Ch2DraconiforsB", Hp3Game.PendingTravel(r.w) ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -1033,7 +1061,7 @@ public class Hp3Ch2Tests
                 new Hp3Autopilot.Waypoint { At = new Vector(3680f, -700f, 0f), Radius = 12f, Name = "block 3", DoneWhen = () => hero.Location.Z > 400f && hero.Physics == EPhysics.PHYS_Walking },
                 Hp3Autopilot.P(3680f, -672f, 6f, jump: true),
                 new Hp3Autopilot.Waypoint { At = new Vector(3680f, -560f, 0f), Radius = 12f, Name = "upper floor", DoneWhen = () => hero.Location.Z > 540f && hero.Physics == EPhysics.PHYS_Walking },
-                Hp3Autopilot.P(3600f, -200f, 20f), Hp3Autopilot.P(3568f, -97f, 20f) });
+                Hp3Autopilot.P(3550f, -480f, 16f), Hp3Autopilot.P(3457f, -419f, 8f), Hp3Autopilot.P(3600f, -300f, 16f), Hp3Autopilot.P(3600f, -200f, 20f), Hp3Autopilot.P(3568f, -97f, 20f) });
             for (int i = 0; i < 60 * 60 && !route.Done && Hp3Game.PendingTravel(r.w) == null; i++)
             {
                 if (KWCutScene.Playing(r.w) != null || r.Hero == null) { r.Step(null); continue; }

@@ -1215,13 +1215,13 @@ public class Hp3Ch1Tests
     /// higher for imps on a ledge) and throw it back. Rounds until every imp is down.
     /// </summary>
     internal static void FightImps(World w, SimHost host, KWHeroController controller, HPHeroPawn ron, ITestOutputHelper o,
-        Imp[] imps, Func<int, Vector> spot, int rounds = 16, int pitch = 0, float stanceDistance = 240f)
+        Imp[] imps, Func<int, Vector> spot, int rounds = 16, int pitch = 0, float stanceDistance = 240f, int waitTicks = 520)
     {
         for (int round = 0; round < rounds && imps.Any(imp => !imp.bDeleteMe); round++)
         {
             var evade = new Hp3Autopilot(w, new[] { Hp3Autopilot.P(spot(round).X, spot(round).Y, 10f) });
             Imp thrower = null;
-            for (int i = 0; i < 520 && imps.Any(imp => !imp.bDeleteMe); i++)
+            for (int i = 0; i < waitTicks && imps.Any(imp => !imp.bDeleteMe); i++)
             {
                 thrower = imps.Where(imp => !imp.bDeleteMe && imp.Controller?.IsInState("CrackerHitMe") != true &&
                         imp.WCThrown is { bOnGround: true, bDeleteMe: false })

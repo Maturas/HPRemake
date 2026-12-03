@@ -28,17 +28,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.PuzzleMover.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.PostBeginPlay"); }
-        /// <summary>kwGame.PuzzleMover.IsRelevant (overrides HP.Sim)</summary>
-        public override bool IsRelevant(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.IsRelevant"); return default; }
-        /// <summary>kwGame.PuzzleMover.MyOpenDoor</summary>
-        public virtual void MyOpenDoor() { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.MyOpenDoor"); }
-        /// <summary>kwGame.PuzzleMover.MyCloseDoor</summary>
-        public virtual void MyCloseDoor() { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.MyCloseDoor"); }
-        /// <summary>kwGame.PuzzleMover.MyToggleDoor</summary>
-        public virtual void MyToggleDoor() { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.MyToggleDoor"); }
-        /// <summary>kwGame.PuzzleMover.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.PuzzleMover.Tick"); }
     }
 }

@@ -176,8 +176,6 @@ namespace HP.Game.HP3.HGame
         public override void PlayLandingHardSound() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.PlayLandingHardSound"); }
         /// <summary>HGame.HPHeroPawn.FailCast</summary>
         public virtual void FailCast() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.FailCast"); }
-        /// <summary>HGame.HPHeroPawn.DoBundimunJump</summary>
-        public virtual void DoBundimunJump() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.DoBundimunJump"); }
         /// <summary>HGame.HPHeroPawn.RespondToEventDoJumpUp (overrides kwGame.KWPawn.RespondToEventDoJumpUp)</summary>
         public override bool RespondToEventDoJumpUp() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.RespondToEventDoJumpUp"); return default; }
         /// <summary>HGame.HPHeroPawn.StartBossEncounter (overrides kwGame.KWPawn.StartBossEncounter)</summary>
@@ -224,8 +222,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class StateBundimunJump : global::HP.Game.HP3.HGame.HPHeroPawn.HPHeroPawnState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.StateBundimunJump.BeginState"); }
-            public override void PlayJump(global::HP.Game.HP3.kwGame.KWPawn self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroPawn.StateBundimunJump.PlayJump"); }
         }
         /// <summary>state HGame.HPHeroPawn.stateHeroDying (has state code: not generated)</summary>
         [global::HP.Sim.State]

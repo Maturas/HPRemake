@@ -20,6 +20,40 @@ separated from the faithful code paths.
 | Chamber of Secrets (2002) | PS1 | Argonaut | In development: early parts playable |
 | PS2 versions, Quidditch World Cup | PS2 / PC | various | Planned / experimental, not playable |
 
+## Screenshots
+
+Captured from the remake running on the owner's own copies of the games. Each pair is the same moment of the same
+level: **Faithful** is 800×600 with every modern option off (original 4:3 view, texture filtering, cut-scene border
+and subtitles); **Modern** is 1920×1080 with Hor+ widescreen, anisotropic filtering, SMAA, bloom and the modern
+subtitles with speaker names.
+
+<table>
+<tr><th width="40%">Faithful (800×600)</th><th>Modern (1920×1080)</th></tr>
+<tr><td colspan="2"><b>Philosopher's Stone (PC)</b></td></tr>
+<tr><td><img src="media/screenshots/hp1-dumbledore-faithful.jpg" alt="HP1, Dumbledore in the entrance hall, faithful"></td><td><img src="media/screenshots/hp1-dumbledore-modern.jpg" alt="HP1, Dumbledore in the entrance hall, modern"></td></tr>
+<tr><td><img src="media/screenshots/hp1-hagrid-faithful.jpg" alt="HP1, Hagrid in the castle grounds, faithful"></td><td><img src="media/screenshots/hp1-hagrid-modern.jpg" alt="HP1, Hagrid in the castle grounds, modern"></td></tr>
+<tr><td colspan="2"><b>Chamber of Secrets (PC)</b></td></tr>
+<tr><td><img src="media/screenshots/hp2-dobby-faithful.jpg" alt="HP2, Dobby at Privet Drive, faithful"></td><td><img src="media/screenshots/hp2-dobby-modern.jpg" alt="HP2, Dobby at Privet Drive, modern"></td></tr>
+<tr><td><img src="media/screenshots/hp2-willow-faithful.jpg" alt="HP2, the Whomping Willow, faithful"></td><td><img src="media/screenshots/hp2-willow-modern.jpg" alt="HP2, the Whomping Willow, modern"></td></tr>
+<tr><td colspan="2"><b>Prisoner of Azkaban (PC)</b></td></tr>
+<tr><td><img src="media/screenshots/hp3-express-faithful.jpg" alt="HP3, the Hogwarts Express compartment, faithful"></td><td><img src="media/screenshots/hp3-express-modern.jpg" alt="HP3, the Hogwarts Express compartment, modern"></td></tr>
+<tr><td><img src="media/screenshots/hp3-clocktower-faithful.jpg" alt="HP3, the clock tower, faithful"></td><td><img src="media/screenshots/hp3-clocktower-modern.jpg" alt="HP3, the clock tower, modern"></td></tr>
+<tr><td colspan="2"><b>Philosopher's Stone (PS1)</b>: faithful render mode (PS1 resolution, texels and dither) vs modern render mode</td></tr>
+<tr><td><img src="media/screenshots/hp1ps1-intro-faithful.jpg" alt="HP1 PS1, intro, faithful render mode"></td><td><img src="media/screenshots/hp1ps1-intro-modern.jpg" alt="HP1 PS1, intro, modern render mode"></td></tr>
+</table>
+
+### Split-screen co-op
+
+<table>
+<tr><th>2 players</th><th>3 players</th></tr>
+<tr><td><img src="media/screenshots/hp1-coop-2p.jpg" alt="HP1, two-player split screen"></td><td><img src="media/screenshots/hp1-coop-3p.jpg" alt="HP1, three-player split screen"></td></tr>
+<tr><td colspan="2" align="center">Philosopher's Stone (PC): Harry, Ron and Hermione in the castle grounds</td></tr>
+<tr><td><img src="media/screenshots/hp2-coop-2p.jpg" alt="HP2, two-player split screen"></td><td><img src="media/screenshots/hp2-coop-3p.jpg" alt="HP2, three-player split screen"></td></tr>
+<tr><td colspan="2" align="center">Chamber of Secrets (PC): the castle grounds</td></tr>
+<tr><td><img src="media/screenshots/hp2-pvp-duel.jpg" alt="HP2, Harry against Ron in a PvP duel"></td><td><img src="media/screenshots/hp3-coop-3p.jpg" alt="HP3, three-player split screen"></td></tr>
+<tr><td align="center">PvP duel (experimental): Harry against Ron</td><td align="center">Prisoner of Azkaban (PC): the courtyard</td></tr>
+</table>
+
 ## Features
 
 - **Faithful simulation.** The game logic of the originals (UnrealScript in the PC games) is hand-ported to C#

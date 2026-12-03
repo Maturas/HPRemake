@@ -25,28 +25,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.BundimunSpell.Launch (overrides HGame.baseSpell.Launch)</summary>
-        public override void Launch() { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.Launch"); }
-        /// <summary>HGame.BundimunSpell.OnSpellHitHPawn (overrides HGame.baseSpell.OnSpellHitHPawn)</summary>
-        public override bool OnSpellHitHPawn(global::HP.Game.HP3.HGame.HPPawn aHit, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.OnSpellHitHPawn"); return default; }
-        /// <summary>HGame.BundimunSpell.Bump (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.Bump"); }
-        /// <summary>HGame.BundimunSpell.Destroyed (event) (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.Destroyed"); }
         /// <summary>state HGame.BundimunSpell.StateProjectile</summary>
         [global::HP.Sim.State]
         public partial class StateProjectile : global::HP.Game.HP3.HGame.baseSpell.baseSpellState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.StateProjectile.BeginState"); }
-            public override void Landed(global::HP.Sim.Engine.Actor self, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.StateProjectile.Landed"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.StateProjectile.Timer"); }
         }
         /// <summary>state HGame.BundimunSpell.StateOnFloor</summary>
         [global::HP.Sim.State]
         public partial class StateOnFloor : global::HP.Game.HP3.HGame.baseSpell.baseSpellState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.StateOnFloor.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunSpell.StateOnFloor.Timer"); }
         }
     }
 }

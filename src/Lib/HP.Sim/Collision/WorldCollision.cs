@@ -1112,6 +1112,19 @@ namespace HP.Sim
         public bool FindSpot(Vector extent, ref Vector location, bool bCheckActors = false, bool bAssumeFit = false)
         {
             if (Model == null) return true;
+            // hp3content7: UE2 worlds try HP3's own algorithm when HP1's fails (see FindSpotUe2: a fallback, not the original's
+            // order — using it first moved the staged and routed placements of the existing HP3 tests).
+            if (IsUE2 && !bCheckActors && !bAssumeFit)
+            {
+                var hp1 = location;
+                if (FindSpotHp1(extent, ref hp1, false, false)) { location = hp1; return true; }
+                return FindSpotUe2(extent, ref location);
+            }
+            return FindSpotHp1(extent, ref location, bCheckActors, bAssumeFit);
+        }
+
+        bool FindSpotHp1(Vector extent, ref Vector location, bool bCheckActors, bool bAssumeFit)
+        {
             if (extent.X == 0f && extent.Y == 0f && extent.Z == 0f)
                 return SinglePointCheck(out _, location, extent, 0, Level, bCheckActors);
             if (bAssumeFit && SinglePointCheck(out _, location, extent, 0, Level, bCheckActors)) return true;
@@ -1141,6 +1154,82 @@ namespace HP.Sim
         /// ULevel::AdjustSpot (Engine.dll!0xa9250): a zero-extent trace (movers and level) from the spot towards
         /// <paramref name="traceDest"/>; on a hit the spot moves (1.05 − Time)·traceLen along the hit normal.
         /// </summary>
+        /// <summary>
+        /// hp3content7, UE2 worlds: HP3's ULevel::FindSpot (Engine.dll!0x10430860, decompiled; the UE2 algorithm): the spot
+        /// fits → done; else CheckSlice (a 1-uu slice of the extent fits: pushed off the floor or down from the ceiling);
+        /// else up to two of the four half-size slices at ±0.55 extent (X, Y) that fit pull the spot 1.1 × their offset
+        /// (one only: mirrored about the start); a clear trace from the start and a fit → pulled back toward the start by
+        /// an extent trace 0.2 beyond it. EncroachingWorldGeometry is the world point check (SinglePointCheck), the traces
+        /// TRACE_World. Before, UE2 worlds used HP1's FindSpot (AdjustSpot pushes): HP3_Ch2DraconiforsB's pstarspawner
+        /// could not teleport the star DLBS03 to its spot by the ring puzzle's plate.
+        /// **Not the original (labelled):** used only after HP1's FindSpot failed (see FindSpot).
+        /// **uncertain:** CheckSlice (!0x10430640-ish, vtable 0xc4) is taken from the UE2 source layout the decompile
+        /// matches (FindSpot's own steps, constants 0.55 / 1.1 / 0.2 and the trace flags agree), not decompiled itself.
+        /// </summary>
+        bool FindSpotUe2(Vector extent, ref Vector location)
+        {
+            bool Fits(Vector at, Vector ext) => SinglePointCheck(out _, at, ext, 0, Level, false);
+            if (Fits(location, extent)) return true;
+            if (extent.X == 0f && extent.Y == 0f && extent.Z == 0f) return false;
+            var start = location;
+            if (CheckSliceUe2(ref location, extent, out bool keepTrying)) return true;
+            if (!keepTrying) return false;
+            location = start;
+            var slice = new Vector(0.5f * extent.X, 0.5f * extent.Y, 1f);
+            int numFit = 0;
+            for (int i = -1; i < 2; i += 2)
+                for (int j = -1; j < 2; j += 2)
+                    if (numFit < 2)
+                    {
+                        var off = new Vector(0.55f * extent.X * i, 0.55f * extent.Y * j, 0f);
+                        if (Fits(start + off, slice)) { numFit++; location = location + off * 1.1f; }
+                    }
+            if (numFit == 0) return false;
+            if (numFit == 1) location = location * 2f - start;
+            SingleLineCheck(out var hit, null, location, start, TraceFlags.World, Vector.Zero);
+            if (hit.Time >= 1f && Fits(location, extent))
+            {
+                SingleLineCheck(out hit, null, start + (start - location) * 0.2f, location, TraceFlags.World, extent);
+                if (hit.Time < 1f) location = hit.Location;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>UE2 ULevel::CheckSlice (see <see cref="FindSpotUe2"/>): a 1-uu-high slice of the extent fits → the floor
+        /// below (2 × half-height) decides: no floor near (or past half way) → the ceiling was in the way: down by the
+        /// half-height (to just over the floor), fits → back up against the ceiling; else the floor was: up off it.</summary>
+        bool CheckSliceUe2(ref Vector location, Vector extent, out bool keepTrying)
+        {
+            var sliceExt = new Vector(extent.X, extent.Y, 1f);
+            keepTrying = false;
+            if (SinglePointCheck(out _, location, sliceExt, 0, Level, false))
+            {
+                var down = new Vector(0f, 0f, extent.Z);
+                SingleLineCheck(out var hit, null, location - down * 2f, location, TraceFlags.World, sliceExt);
+                if (hit.Time >= 1f || hit.Time > 0.5f)
+                {
+                    if (hit.Time >= 1f) location = location - down;
+                    else location = location - down * (2f * hit.Time - 1f) + new Vector(0f, 0f, 1f);
+                    if (SinglePointCheck(out _, location, extent, 0, Level, false))
+                    {
+                        SingleLineCheck(out hit, null, location + down, location, TraceFlags.World, extent);
+                        if (hit.Time < 1f) location = hit.Location;
+                        return true;
+                    }
+                    location = location + down;
+                }
+                else
+                {
+                    location = location + down * ((0.5f - hit.Time) * 2f) + new Vector(0f, 0f, 1f);
+                    if (SinglePointCheck(out _, location, extent, 0, Level, false)) return true;
+                    location = location - down * ((0.5f - hit.Time) * 2f) - new Vector(0f, 0f, 1f);
+                }
+            }
+            keepTrying = true;
+            return false;
+        }
+
         void AdjustSpot(ref Vector location, Vector traceDest, float traceLen)
         {
             SingleLineCheck(out var hit, null, traceDest, location, TraceFlags.Movers | TraceFlags.Level, Vector.Zero);

@@ -140,12 +140,17 @@ $files | Where-Object { $_.Length -gt 1MB } | ForEach-Object { $report.Add("  $(
 
 # Binary/media types: only these may appear (fonts with their OFL licence, the NVorbis library).
 $allowedBinary = @('.ttf', '.dll')
+# README screenshots (owner approval 2026-12-03): JPEGs directly in media/screenshots/ only, nothing in subfolders, no
+# other image type there; every other image anywhere in the tree is still a finding. Kept under 1 MB each by the check above.
+$allowedScreenshotRx = '^media\\screenshots\\[^\\]+\.jpg$'
 $mediaRx = '^\.(png|jpe?g|gif|bmp|tga|dds|psd|wav|ogg|mp3|mp2|wma|bik|avi|mp4|mov|u|unr|utx|uax|umx|ukx|usx|ctm|wad|bin|cue|iso|img|cab|hdr|dat|big|exe|zip|7z|rar|pdf|fbx|obj|ttf|otf|dll)$'
 $report.Add('')
 $report.Add('binary / media files:')
 $files | Where-Object { $_.Extension.ToLowerInvariant() -match $mediaRx } | ForEach-Object {
     $rel = $_.FullName.Substring($out.Length + 1)
-    if ($allowedBinary -contains $_.Extension.ToLowerInvariant()) { $report.Add("  allowed  $rel") } else { $report.Add("  NOT ALLOWED  $rel"); $findings++ }
+    if ($allowedBinary -contains $_.Extension.ToLowerInvariant()) { $report.Add("  allowed  $rel") }
+    elseif ($rel -match $allowedScreenshotRx) { $report.Add("  allowed (README screenshot)  $rel") }
+    else { $report.Add("  NOT ALLOWED  $rel"); $findings++ }
 }
 
 $scan = [ordered]@{

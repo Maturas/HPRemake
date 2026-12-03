@@ -76,35 +76,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.Bundimun.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PostBeginPlay"); }
-        /// <summary>HGame.Bundimun.AddAnimNotifys (overrides HGame.HPPawn.AddAnimNotifys)</summary>
-        public override void AddAnimNotifys() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.AddAnimNotifys"); }
-        /// <summary>HGame.Bundimun.AnimNotify_Bounce</summary>
-        public virtual void AnimNotify_Bounce() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.AnimNotify_Bounce"); }
-        /// <summary>HGame.Bundimun.AnimNotify_Attack</summary>
-        public virtual void AnimNotify_Attack() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.AnimNotify_Attack"); }
-        /// <summary>HGame.Bundimun.AnimNotify_Rise</summary>
-        public virtual void AnimNotify_Rise() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.AnimNotify_Rise"); }
-        /// <summary>HGame.Bundimun.SetVelocityToTarget</summary>
-        public virtual bool SetVelocityToTarget(global::HP.Game.HP3.kwGame.KWPawn lander) { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.SetVelocityToTarget"); return default; }
-        /// <summary>HGame.Bundimun.CalcLanderBounce</summary>
-        public virtual void CalcLanderBounce(global::HP.Game.HP3.kwGame.KWPawn lander) { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.CalcLanderBounce"); }
-        /// <summary>HGame.Bundimun.PawnLandedOnMe (overrides kwGame.KWPawn.PawnLandedOnMe)</summary>
-        public override bool PawnLandedOnMe(global::HP.Game.HP3.kwGame.KWPawn lander) { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PawnLandedOnMe"); return default; }
-        /// <summary>HGame.Bundimun.KillBundStomp</summary>
-        public virtual void KillBundStomp() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.KillBundStomp"); }
-        /// <summary>HGame.Bundimun.PlayFriendly</summary>
-        public virtual int PlayFriendly() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlayFriendly"); return default; }
-        /// <summary>HGame.Bundimun.PlayRise</summary>
-        public virtual int PlayRise() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlayRise"); return default; }
-        /// <summary>HGame.Bundimun.PlayRictuHit</summary>
-        public virtual int PlayRictuHit() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlayRictuHit"); return default; }
-        /// <summary>HGame.Bundimun.PlayDazed</summary>
-        public virtual int PlayDazed() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlayDazed"); return default; }
-        /// <summary>HGame.Bundimun.PlayBounce</summary>
-        public virtual int PlayBounce() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlayBounce"); return default; }
-        /// <summary>HGame.Bundimun.PlaySink</summary>
-        public virtual int PlaySink() { global::HP.Game.HP3.Unported.Call("HGame.Bundimun.PlaySink"); return default; }
     }
 }

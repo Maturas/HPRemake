@@ -48,30 +48,6 @@ namespace HP.Game.HP3.HGame
         public void KillBundiFX() => ((BundimunControllerState)StateNode).KillBundiFX(this);
         public void PlayBundiFX() => ((BundimunControllerState)StateNode).PlayBundiFX(this);
         public void PlayerTick() => ((BundimunControllerState)StateNode).PlayerTick(this);
-        /// <summary>HGame.BundimunController.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.PostBeginPlay"); }
-        /// <summary>HGame.BundimunController.Possess (overrides HP.Sim)</summary>
-        public override void Global_Possess(global::HP.Sim.Engine.Pawn aPawn) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.Possess"); }
-        /// <summary>HGame.BundimunController.Init (overrides kwGame.KWAIController.Init)</summary>
-        public override void Init() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.Init"); }
-        /// <summary>HGame.BundimunController.KillBundiFX</summary>
-        public virtual void Global_KillBundiFX() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.KillBundiFX"); }
-        /// <summary>HGame.BundimunController.IsSafeDir</summary>
-        public virtual bool IsSafeDir(global::HP.Sim.Vector direction) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.IsSafeDir"); return default; }
-        /// <summary>HGame.BundimunController.DoGoodieSpawning</summary>
-        public virtual void DoGoodieSpawning() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoGoodieSpawning"); }
-        /// <summary>HGame.BundimunController.OnHandleSpell (overrides HGame.HPAIController.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.OnHandleSpell"); return default; }
-        /// <summary>HGame.BundimunController.PlayBounceAnimation</summary>
-        public virtual void PlayBounceAnimation() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.PlayBounceAnimation"); }
-        /// <summary>HGame.BundimunController.SeePlayer (event)</summary>
-        public virtual void SeePlayer(global::HP.Sim.Engine.Pawn P) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.SeePlayer"); }
-        /// <summary>HGame.BundimunController.Trigger (event) (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.Trigger"); }
-        /// <summary>HGame.BundimunController.LaunchBundBall</summary>
-        public virtual void LaunchBundBall() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.LaunchBundBall"); }
-        /// <summary>HGame.BundimunController.KillDizzyFX</summary>
-        public virtual void KillDizzyFX() { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.KillDizzyFX"); }
         /// <summary>HGame.BundimunController.PlayBundiFX: declared in states only, empty global body</summary>
         public virtual void Global_PlayBundiFX() { }
         /// <summary>(probe PlayerTick): declared in states only, empty global body</summary>
@@ -80,8 +56,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class PlayBounce : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void PlayBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.PlayBounce.PlayBundiFX"); }
-            public override void KillBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.PlayBounce.KillBundiFX"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.BundimunController.PlayBounce ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.BundimunController self) { } // HGame.BundimunController.PlayBounce ignores PlayerTick
         }
@@ -89,15 +63,11 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.StateIdle.BeginState"); }
         }
         /// <summary>state HGame.BundimunController.RiseUp (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class RiseUp : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.RiseUp.BeginState"); }
-            public override void PlayBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.RiseUp.PlayBundiFX"); }
-            public override void KillBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.RiseUp.KillBundiFX"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.BundimunController.RiseUp ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.BundimunController self) { } // HGame.BundimunController.RiseUp ignores PlayerTick
         }
@@ -105,9 +75,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class StateGetFriendly : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.StateGetFriendly.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.StateGetFriendly.Tick"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.StateGetFriendly.Timer"); }
             public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { } // HGame.BundimunController.StateGetFriendly ignores Trigger
             public override void PlayerTick(global::HP.Game.HP3.HGame.BundimunController self) { } // HGame.BundimunController.StateGetFriendly ignores PlayerTick
         }
@@ -115,26 +82,17 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class DoFreeze : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFreeze.BeginState"); }
-            public override void PlayBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFreeze.PlayBundiFX"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFreeze.Timer"); }
             public override void PlayerTick(global::HP.Game.HP3.HGame.BundimunController self) { } // HGame.BundimunController.DoFreeze ignores PlayerTick
         }
         /// <summary>state HGame.BundimunController.DoFall (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class DoFall : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFall.BeginState"); }
-            public override void PlayBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFall.PlayBundiFX"); }
-            public override void KillBundiFX(global::HP.Game.HP3.HGame.BundimunController self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoFall.KillBundiFX"); }
         }
         /// <summary>state HGame.BundimunController.DoRictoHit (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class DoRictoHit : global::HP.Game.HP3.HGame.BundimunController.BundimunControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoRictoHit.BeginState"); }
-            public override bool NotifyBump(global::HP.Game.HP3.kwGame.KWAIController self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoRictoHit.NotifyBump"); return default; }
-            public override bool NotifyHitWall(global::HP.Sim.Engine.Controller self, global::HP.Sim.Vector HitNormal, global::HP.Sim.Engine.Actor Wall) { global::HP.Game.HP3.Unported.Call("HGame.BundimunController.DoRictoHit.NotifyHitWall"); return default; }
             public override void PlayerTick(global::HP.Game.HP3.HGame.BundimunController self) { } // HGame.BundimunController.DoRictoHit ignores PlayerTick
         }
     }
