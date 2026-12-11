@@ -144,34 +144,6 @@ namespace HP.Game.HP3.HGame
         public void KillAllDementorSpells() => ((DementorBossState)StateNode).KillAllDementorSpells(this);
         public void RefreezeOtherDementors() => ((DementorBossState)StateNode).RefreezeOtherDementors(this);
         public void DestroyAttachedEffects() => ((DementorBossState)StateNode).DestroyAttachedEffects(this);
-        /// <summary>HGame.DementorBoss.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.PostBeginPlay"); }
-        /// <summary>HGame.DementorBoss.IsActive</summary>
-        public virtual bool Global_IsActive() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.IsActive"); return default; }
-        /// <summary>HGame.DementorBoss.SpawnBoneEffects</summary>
-        public virtual void SpawnBoneEffects(bool bDeathEffects = default) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.SpawnBoneEffects"); }
-        /// <summary>HGame.DementorBoss.SpawnBoneEffect</summary>
-        public virtual void SpawnBoneEffect(global::HP.Sim.Name N, bool bDeathEffects) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.SpawnBoneEffect"); }
-        /// <summary>HGame.DementorBoss.Trigger (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.Trigger"); }
-        /// <summary>HGame.DementorBoss.Bump (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.Bump"); }
-        /// <summary>HGame.DementorBoss.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.OnEvent"); }
-        /// <summary>HGame.DementorBoss.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.Destroyed"); }
-        /// <summary>HGame.DementorBoss.PlayShortSnarlSound</summary>
-        public virtual void PlayShortSnarlSound() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.PlayShortSnarlSound"); }
-        /// <summary>HGame.DementorBoss.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.OnHandleSpell"); return default; }
-        /// <summary>HGame.DementorBoss.HandleKockBackSpell</summary>
-        public virtual void Global_HandleKockBackSpell(float vol) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.HandleKockBackSpell"); }
-        /// <summary>HGame.DementorBoss.HandleFreezeSpell</summary>
-        public virtual void Global_HandleFreezeSpell() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.HandleFreezeSpell"); }
-        /// <summary>HGame.DementorBoss.PlayMoveTowardsSound</summary>
-        public virtual void PlayMoveTowardsSound() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.PlayMoveTowardsSound"); }
-        /// <summary>HGame.DementorBoss.ShootSpell</summary>
-        public virtual void ShootSpell() { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.ShootSpell"); }
         /// <summary>HGame.DementorBoss.PickNewMoveToDest: declared in states only, empty global body</summary>
         public virtual global::HP.Sim.Vector Global_PickNewMoveToDest() { return default; }
         /// <summary>HGame.DementorBoss.PickRandomAngularMoveSpeed: declared in states only, empty global body</summary>
@@ -194,20 +166,17 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.StateIdle.IsActive"); return default; }
         }
         /// <summary>state HGame.DementorBoss.stateIdle_Finale extends DementorBoss.StateIdle</summary>
         [global::HP.Sim.State]
         // Not modelled: extends DementorBoss.StateIdle (a state of another class); unoverridden functions fall back to the global ones.
         public partial class stateIdle_Finale : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateIdle_Finale.Trigger"); }
         }
         /// <summary>state HGame.DementorBoss.StateActive (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class StateActive : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.StateActive.BeginState"); }
         }
         /// <summary>state HGame.DementorBoss.stateGroan (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -218,30 +187,16 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class stateMoveTowards : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override global::HP.Sim.Vector PickNewMoveToDest(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards.PickNewMoveToDest"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards.Tick"); }
         }
         /// <summary>state HGame.DementorBoss.stateMoveTowards2 (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateMoveTowards2 : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.Timer"); }
-            public override float PickRandomAngularMoveSpeed(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.PickRandomAngularMoveSpeed"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.Tick"); }
-            public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.Bump"); }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateMoveTowards2.OnEvent"); }
         }
         /// <summary>state HGame.DementorBoss.stateKnockBack (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateKnockBack : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateKnockBack.BeginState"); }
-            public override void StartUp(global::HP.Game.HP3.HGame.DementorBoss self, float KnockBackDistance, float KnockBackSpeed) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateKnockBack.StartUp"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateKnockBack.EndState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateKnockBack.Tick"); }
-            public override void DoneWithKnockBackMovement(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateKnockBack.DoneWithKnockBackMovement"); }
         }
         /// <summary>state HGame.DementorBoss.stateShoot (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -253,28 +208,11 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends DementorBoss.stateKnockBack (a state of another class); unoverridden functions fall back to the global ones.
         public partial class stateFrozen : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.EndState"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.OnHandleSpell"); return default; }
-            public override void HandleKockBackSpell(global::HP.Game.HP3.HGame.DementorBoss self, float vol) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.HandleKockBackSpell"); }
-            public override void HandleFreezeSpell(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.HandleFreezeSpell"); }
-            public override bool AllDementorsAreFrozen(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.AllDementorsAreFrozen"); return default; }
-            public override void TellAllDementorsToDie(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.TellAllDementorsToDie"); }
-            public override void KillAllDementorSpells(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.KillAllDementorSpells"); }
-            public override void RefreezeOtherDementors(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.RefreezeOtherDementors"); }
-            public override void DoneWithKnockBackMovement(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.DoneWithKnockBackMovement"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.Tick"); }
-            public override void AnimEnd(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateFrozen.AnimEnd"); }
         }
         /// <summary>state HGame.DementorBoss.stateDie (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateDie : global::HP.Game.HP3.HGame.DementorBoss.DementorBossState
         {
-            public override bool IsActive(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateDie.IsActive"); return default; }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateDie.OnHandleSpell"); return default; }
-            public override void HandleKockBackSpell(global::HP.Game.HP3.HGame.DementorBoss self, float vol) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateDie.HandleKockBackSpell"); }
-            public override void HandleFreezeSpell(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateDie.HandleFreezeSpell"); }
-            public override void DestroyAttachedEffects(global::HP.Game.HP3.HGame.DementorBoss self) { global::HP.Game.HP3.Unported.Call("HGame.DementorBoss.stateDie.DestroyAttachedEffects"); }
         }
     }
 }

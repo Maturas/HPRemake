@@ -26,19 +26,10 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.FadeActorDelegate.Init</summary>
-        public virtual void Init(global::HP.Sim.Engine.Actor act, byte A, byte R, byte G, byte B, float fTime, global::HP.Game.HP3.Core.Object.enumMoveType mtype = default, bool bShouldDestroy = default) { global::HP.Game.HP3.Unported.Call("kwGame.FadeActorDelegate.Init"); }
-        /// <summary>kwGame.FadeActorDelegate.FadeAllActorsBasedOn</summary>
-        public virtual void FadeAllActorsBasedOn(global::HP.Sim.Engine.Actor mainActor) { global::HP.Game.HP3.Unported.Call("kwGame.FadeActorDelegate.FadeAllActorsBasedOn"); }
-        /// <summary>kwGame.FadeActorDelegate.DestroyAllFadeActorDelegates</summary>
-        public virtual void DestroyAllFadeActorDelegates() { global::HP.Game.HP3.Unported.Call("kwGame.FadeActorDelegate.DestroyAllFadeActorDelegates"); }
-        /// <summary>kwGame.FadeActorDelegate.Finish</summary>
-        public virtual void Finish() { global::HP.Game.HP3.Unported.Call("kwGame.FadeActorDelegate.Finish"); }
         /// <summary>state kwGame.FadeActorDelegate.stateFlash</summary>
         [global::HP.Sim.State]
         public partial class stateFlash : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.FadeActorDelegate.stateFlash.Tick"); }
         }
     }
 }

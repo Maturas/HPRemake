@@ -17,15 +17,18 @@ namespace HPRemake.Game
     /// main menu (the HP1 book, BookHost); online opens our lobby / join pages (the lobby has its own level choice and
     /// the book). UI1 (owner 2026-12-02, docs/milestones/UI1.md): one screen per game — the play modes are its tabs (no
     /// separate play-mode and online screens), Back always goes to the grid, the developer switches are in the settings.
+    /// UI2 (owner 2026-12-10, docs/milestones/UI2.md): a tile opens the game's mode choice again (Single player, Local
+    /// co-op, Online co-op, Game settings, Back), each mode its own screen with its options (Select level among them);
+    /// both fit without a scrollbar; the explanatory lines under buttons and tiles are gone.
     /// </summary>
     public sealed partial class GameUi
     {
-        /// <summary>UI1: no longer shown (the play modes are the tabs of the game's screen, <see cref="LauncherStartPage"/>);
-        /// kept for callers that compare pages.</summary>
+        /// <summary>UI2: the game's mode choice (<see cref="ShowGameModes"/>), the first screen after its tile.</summary>
         public const string LauncherModesPage = "Launcher — play mode";
         public const string LauncherDataPage = "Launcher — game data";
         public const string LauncherQuitPage = "Launcher — quit";
-        /// <summary>Owner feedback 2026-11-13 (8): after the play mode, level select or the original main menu.</summary>
+        /// <summary>Owner feedback 2026-11-13 (8): after the play mode, level select or the original main menu. UI2: the
+        /// screen of one play mode (<see cref="ShowStart"/>; Back → the mode choice).</summary>
         public const string LauncherStartPage = "Launcher — start";
         /// <summary>U15 (owner feedback FB1119 round 3): a game not playable in the remake yet (PS2, Quidditch World Cup):
         /// its logo/cover, "Planned" and Back only (no data check, no modes).</summary>
@@ -221,9 +224,10 @@ namespace HPRemake.Game
             }
             Debug.Log($"[Launcher] studio logos: {studios.childCount} of {LauncherCatalog.Studios.Length}");
             if (studios.childCount > 0) _stageBottom.Add(studios);
-            var tech = L("A fan reimplementation of the classic Harry Potter games in Unity, rebuilt by reverse-engineering the original PC and console releases. " +
-                         "No game content ships with it: levels, models, textures, sounds and music are loaded from the original game files, which you provide from your own copies. " +
-                         "Local and online co-op are experimental. Expect bugs and rough edges. Harry Potter and all related names, logos and box art are trademarks of their owners.", 10.5f, InkDim);
+            // UI2 (owner 2026-12-10): the notice kept, short — what it is, that it needs the player's own game files, the
+            // trademark line.
+            var tech = L("Fan-made remake. Plays from your own copies of the original games; no game content is included. " +
+                         "Harry Potter names, logos and box art are trademarks of their owners.", 10.5f, InkDim);
             tech.name = "launcher-tech";
             tech.style.unityTextAlign = TextAnchor.UpperCenter;
             tech.style.alignSelf = Align.Stretch;
@@ -454,7 +458,8 @@ namespace HPRemake.Game
             stl.style.whiteSpace = WhiteSpace.NoWrap;
             st.Add(stl);
             bool data = LauncherCatalog.DataFound(g, s);
-            var dl = L(data ? "Game data found" : "Game data needed", 11, InkDim);
+            // UI2: only the missing data is worth a word ("Game data found" ran into "In development" on the HP3 tile).
+            var dl = L(data ? "" : "Game data needed", 11, InkDim);
             dl.name = "tile-data";
             meta.Add(Line2(st, dl));
             b.Add(meta);
@@ -468,7 +473,7 @@ namespace HPRemake.Game
             if (g == null) return;
             // U15 (owner feedback FB1119 round 3): a game not playable yet opens its "planned" screen (no data look-up).
             if (!g.Playable) ShowPlanned(id);
-            else if (LauncherCatalog.DataFound(g, Settings?.Current)) ShowGameModes(id);   // UI1: the game's screen, in its last mode
+            else if (LauncherCatalog.DataFound(g, Settings?.Current)) ShowGameModes(id);   // UI2: the game's mode choice
             else ShowDataLocation(id);
         }
 
@@ -488,7 +493,7 @@ namespace HPRemake.Game
             planned.style.letterSpacing = 3f;
             planned.style.marginBottom = 8;
             p.Add(planned);
-            p.Add(Note("Not playable in the remake yet."));
+            p.Add(Note("Not playable yet."));
             var back = StyledButton("Back", Back);
             back.name = "launcher-back";
             p.Add(RowOf(back));
@@ -580,16 +585,53 @@ namespace HPRemake.Game
         /// <summary>UI1: the play mode each game's screen last showed in this run (1 single, 2–3 local co-op, 0 online).</summary>
         readonly Dictionary<string, int> _lastPlayers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>What a game's screens can offer now: any play (its content loads), local co-op, online co-op.</summary>
+        (bool play, bool coop, bool online) Modes(LauncherCatalog.Game g)
+        {
+            bool play = g.Id == "hp1pc" ? GameContentSource.Shared != null : g.Id == "hp2pc" ? GameContentSource.SharedHp2 != null
+                      : g.Id == "hp3pc" ? GameContentSource.SharedHp3 != null : true;
+            bool ps1 = g.Id == "hp1ps1" || g.Id == "hp2ps1";
+            return (play, play && !ps1, play && LauncherCatalog.OnlinePlayable(g));
+        }
+
         /// <summary>
-        /// UI1: the play-mode screen is gone (its three tiles are the tabs of the game's screen, <see cref="ShowStart"/>);
-        /// kept for callers (HP2's "remake-online", tests, automation): the game's screen in the mode it last showed.
+        /// UI2 (owner 2026-12-10: "after entering a game's submenu, no sidebar is needed in the main selection of Single
+        /// Player, Online or Local"): the first screen after a game's tile — only the play mode: Single player, Local
+        /// co-op, Online co-op, then Game settings and Back (→ the grid). A mode the game cannot do yet is a dimmed,
+        /// disabled choice (PS1 co-op and online). Choosing a mode opens that mode's screen (<see cref="ShowStart"/>); the
+        /// focus starts on the mode used last for this game in this run. (UI1 had made the modes tabs of one screen with
+        /// the mode's options under them; with the options it needed a scrollbar.)
         /// </summary>
         public void ShowGameModes(string id)
         {
             var g = LauncherCatalog.Find(id);
             if (g == null) { ShowLauncher(); return; }
             if (!g.Playable) { ShowPlanned(id); return; }   // U15
-            ShowStart(id, _lastPlayers.TryGetValue(id, out var n) ? n : 1);
+            var (play, coop, online) = Modes(g);
+            OpenLauncherScreen(LauncherModesPage, id, () => ShowLauncher());
+            var p = PanelBox(g);
+            var row = new VisualElement { name = "launcher-modes", style = { flexDirection = FlexDirection.Row, marginBottom = 12 } };
+            const string notYet = "Not available yet";
+            ChoiceTile(row, "launcher-single", "Single player", null, () => ShowStart(id, 1), play);
+            ChoiceTile(row, "launcher-coop", "Local co-op", coop ? $"2–{LocalPlayerManager.MaxPlayers} players on this PC" : notYet,
+                       () => ShowStart(id, Mathf.Clamp(Mathf.Max(2, LocalCoopPlayers), 2, LocalPlayerManager.MaxPlayers)), coop);
+            ChoiceTile(row, "launcher-online", "Online co-op", online ? "Host or join a lobby" : notYet, () => ShowStart(id, 0), online).style.marginRight = 0;
+            foreach (var b in row.Children()) b.style.minHeight = 92;
+            p.Add(row);
+            if (g.Id == "hp1ps1" || g.Id == "hp2ps1")
+            {
+                var dev = Note(LauncherCatalog.StatusText(g.Status), StWip, 13);   // "In development"
+                dev.name = "launcher-indev-note";
+                p.Add(dev);
+            }
+            var back = StyledButton("Back", Back);
+            back.name = "launcher-back";
+            p.Add(RowOf(GameSettingsButton(id, () => ShowGameModes(id)), back)); // U2: the game's own settings section
+            int last = _lastPlayers.TryGetValue(id, out var n) ? n : 1;
+            string focus = last == 0 && online ? "launcher-online" : last > 1 && coop ? "launcher-coop" : "launcher-single";
+            FocusFirstIn(_screen, _screen.Q(focus));
+            // "Show intro logos": the game's logos the first time its screens open in this run (then this screen again).
+            if (LauncherReplacesMenus) FrontEnd.PlayIntro(id, () => ShowGameModes(id));
         }
 
         /// <summary>A big choice button of the launcher's panels (title in capitals, a line of text).</summary>
@@ -619,47 +661,19 @@ namespace HPRemake.Game
             return b;
         }
 
-        /// <summary>UI1: one tab of the game screen's mode bar (the selected one ember red with a gold edge).</summary>
-        Button ModeTab(VisualElement row, string name, string title, bool selected, bool enabled, Action click)
-        {
-            var b = new Button(click) { name = name, focusable = true, text = title.ToUpperInvariant() };
-            b.style.flexGrow = 1; b.style.flexBasis = 0;
-            b.style.height = 40;
-            b.style.marginLeft = 0; b.style.marginRight = 8; b.style.marginTop = 0; b.style.marginBottom = 0;
-            b.style.fontSize = 14;
-            b.style.letterSpacing = 1.4f;
-            b.style.unityFontStyleAndWeight = FontStyle.Bold;
-            b.style.color = selected ? GoldHi : Ink;
-            b.style.backgroundColor = selected ? BtnPrimary : BtnBg;
-            Head(b);
-            Border(b, selected ? Gold : Line, 1, 3);
-            Highlight(b, selected ? Gold : Line);
-            b.SetEnabled(enabled);
-            if (!enabled)
-            {
-                b.tooltip = "Not available for this game yet.";
-                b.style.opacity = 0.45f;
-                b.style.color = InkDim;
-                b.style.backgroundColor = new Color(BtnBg.r, BtnBg.g, BtnBg.b, 0.35f);
-            }
-            row.Add(b);
-            return b;
-        }
-
         /// <summary>
-        /// UI1 (owner 2026-12-02: "too many submenus, easy to get lost"): the game's one screen. A tile opens it directly
-        /// (the separate play-mode screen and the online host/join screen are gone): its mode tabs (Single player, Local
-        /// co-op, Online co-op) switch the content in place, and Back always returns to the grid.
+        /// UI2 (owner 2026-12-10: "the Select Level button should be AFTER selecting single/online/local"): the screen of
+        /// one play mode, opened from the mode choice (<see cref="ShowGameModes"/>); Back (and Esc / B) returns there.
         /// <list type="bullet">
         /// <item>Single player / local co-op (<paramref name="players"/> 1–3; local co-op sets its player count here):
         /// Continue, New game, Load game, the level replay (HP3 bookmarks, PS1 map select), Select level, the HP2 PvP duel
         /// (local co-op) and the main-menu extras (U1, owner 2026-11-19; with the developer toggle "Original main menu":
         /// Select level and the original's main menu instead, owner feedback 2026-11-13 (8)).</item>
-        /// <item>Online co-op (<paramref name="players"/> 0): Host a lobby (our lobby page, with its own level choice) or
+        /// <item>Online co-op (<paramref name="players"/> 0): Host a lobby (our lobby page, where the level is chosen) or
         /// Join one (our join page).</item>
         /// </list>
         /// Then Game settings (that game's tab of the settings) and Back. <paramref name="notice"/>: why the last online
-        /// attempt failed (shown on the online tab).
+        /// attempt failed (shown on the online screen). A mode the game cannot do falls back to single player.
         /// </summary>
         public void ShowStart(string id, int players, string notice = null) => ShowStart(id, players, notice, null);
 
@@ -667,34 +681,22 @@ namespace HPRemake.Game
         {
             var g = LauncherCatalog.Find(id);
             if (g == null || !g.Playable) { ShowLauncher(); return; }
-            bool play = g.Id == "hp1pc" ? GameContentSource.Shared != null : g.Id == "hp2pc" ? GameContentSource.SharedHp2 != null
-                      : g.Id == "hp3pc" ? GameContentSource.SharedHp3 != null : true;
+            var (play, coop, online) = Modes(g);
             bool ps1 = g.Id == "hp1ps1" || g.Id == "hp2ps1";
-            bool coop = play && !ps1;
-            bool online = play && LauncherCatalog.OnlinePlayable(g);
             players = Mathf.Clamp(players, 0, LocalPlayerManager.MaxPlayers);
             if (players == 0 && !online) players = 1;
             if (players > 1 && !coop) players = 1;
             if (players > 1) LocalCoopPlayers = players;
-            OpenLauncherScreen(LauncherStartPage, id, () => ShowLauncher());
+            OpenLauncherScreen(LauncherStartPage, id, () => ShowGameModes(id));
             LauncherStartPlayers = players;
             _lastPlayers[id] = players;
             string mode = players == 0 ? "Online co-op" : players == 1 ? "Single player" : $"Local co-op · {players} players";
             var p = PanelBox(g, mode);
 
-            // The mode tabs: the same three on every game's screen (the ones a game cannot do yet are shown disabled, PS1).
-            {
-                var tabs = new VisualElement { name = "launcher-modes", style = { flexDirection = FlexDirection.Row, marginBottom = 14 } };
-                ModeTab(tabs, "launcher-single", "Single player", players == 1, play, () => ShowStart(id, 1, null, "launcher-single"));
-                ModeTab(tabs, "launcher-coop", "Local co-op", players > 1, coop,
-                        () => ShowStart(id, Mathf.Clamp(Mathf.Max(2, LocalCoopPlayers), 2, LocalPlayerManager.MaxPlayers), null, "launcher-coop"));
-                ModeTab(tabs, "launcher-online", "Online co-op", players == 0, online, () => ShowStart(id, 0, null, "launcher-online")).style.marginRight = 0;
-                p.Add(tabs);
-            }
             if (ps1)
             {
-                // U14: what the remake cannot do yet stays as one short line where it limits the choice (PS1).
-                var dev = Note("In development · single player only · F2 faithful / modern, F4 lighting.", StWip, 13);
+                // U14 / UI2: the status and the two keys that matter, in one short line.
+                var dev = Note("In development · F2 render mode · F4 lighting", StWip, 13);
                 dev.name = "launcher-indev-note";
                 p.Add(dev);
             }
@@ -704,16 +706,16 @@ namespace HPRemake.Game
             {
                 var back = StyledButton("Back", Back);
                 back.name = "launcher-back";
-                p.Add(RowOf(GameSettingsButton(id, players), back)); // U2: the game's own settings section
+                p.Add(RowOf(GameSettingsButton(id, () => ShowStart(id, players)), back)); // U2: the game's own settings section
             }
 
             if (players == 0)
             {
-                p.Add(Note("Up to three players across all machines. The host chooses where to start and the guests follow."));
+                // UI2: the level is chosen in the lobby (Host); no explanatory paragraph.
                 var row = new VisualElement { style = { flexDirection = FlexDirection.Row, marginBottom = 10 } };
-                ChoiceTile(row, "launcher-host", "Host a lobby", "Others join this PC; you choose the level.",
+                ChoiceTile(row, "launcher-host", "Host a lobby", "You choose the level",
                            () => { Settings?.Set(x => x.LastPlayedGame = id); _onlineGame = id; Host?.Invoke(DefaultPort, id); });
-                ChoiceTile(row, "launcher-join", "Join a lobby", "Type the host's address.", () => { _onlineGame = id; ShowJoin(null); }).style.marginRight = 0;
+                ChoiceTile(row, "launcher-join", "Join a lobby", "Enter the host's address", () => { _onlineGame = id; ShowJoin(null); }).style.marginRight = 0;
                 p.Add(row);
                 Footer();
                 FocusFirstIn(_screen, _screen.Q(focus ?? "launcher-host"));
@@ -722,7 +724,7 @@ namespace HPRemake.Game
 
             if (players > 1)
             {
-                var count = new OptionRow("Local co-op players", () => LocalCoopPlayers.ToString(),
+                var count = new OptionRow("Players", () => LocalCoopPlayers.ToString(),
                                           d => { int n = Mathf.Clamp(LocalCoopPlayers + (d >= 0 ? 1 : -1), 2, LocalPlayerManager.MaxPlayers); ShowStart(id, n, null, "launcher-coop-count"); },
                                           "Keyboard and mouse is player 1; players 2 and 3 need gamepads (they can also join in the level with Start).") { name = "launcher-coop-count" };
                 count.style.marginBottom = 10;
@@ -738,26 +740,28 @@ namespace HPRemake.Game
                 var cont = _screen.Q<Button>("launcher-continue");
                 FocusFirstIn(_screen, focus != null ? _screen.Q(focus)
                                     : cont != null && cont.enabledSelf ? cont : _screen.Q("launcher-newgame") ?? _screen.Q("launcher-levelselect"));
-                // "Show intro logos": the game's logos the first time its screen opens in this run (then this screen again).
+                // "Show intro logos": the game's logos the first time its screens open in this run (then this screen again).
                 FrontEnd.PlayIntro(id, () => ShowStart(id, players));
                 return;
             }
+            // Developer toggle "Original main menu": our level select (not the original) or the game's own main menu.
             var choices = new VisualElement { style = { flexDirection = FlexDirection.Row, marginBottom = 8 } };
-            ChoiceTile(choices, "launcher-levelselect", "Select level", "Start any level directly with sensible story values (our level select, not part of the original).",
+            var sel = ChoiceTile(choices, "launcher-levelselect", "Select level", null,
                        () => { Played(); LevelGame = g.Id; ShowLevels(() => ShowStart(id, players), players, false, true); });
-            if (g.Id == "hp3pc" || ps1) { }   // Not the original (H3.3 / P1.1): no front end ported yet: level select only.
+            if (g.Id == "hp3pc" || ps1) sel.style.marginRight = 0;   // Not the original (H3.3 / P1.1): no front end ported yet: level select only.
             else if (g.Id == "hp2pc")
             {
                 // Owner feedback L15 (2026-11-14): one "Play" into HP2's own front end, as HP1's "Enter main menu". Not the
                 // original: FEBook is ported only in part (L8): its main page as shipped in hgame.u and the in-game page.
-                ChoiceTile(choices, "launcher-hp2mainmenu", "Play", "HP2's own main page (FEBook); the other book pages (options, folio, saves) are not ported yet.",
+                ChoiceTile(choices, "launcher-hp2mainmenu", "Play", null,
                            () => { Played(); CloseMenu(); PlayHp2Menu?.Invoke(players); }).style.marginRight = 0;
             }
             else
-                ChoiceTile(choices, "launcher-mainmenu", "Enter main menu", "The original game's menu book: new game, load a saved game, options.",
+                ChoiceTile(choices, "launcher-mainmenu", "Enter main menu", null,
                            () => { Played(); CloseMenu(); PlayBook?.Invoke(players); }).style.marginRight = 0;
+            AddLocalPvpTile(g.Id, choices, players);   // experimental PvP duel (H2.11): HP2 local co-op only
+            foreach (var c in choices.Children()) c.style.marginRight = c == choices[choices.childCount - 1] ? 0 : 12;
             p.Add(choices);
-            AddLocalPvpTile(g.Id, p, players);   // experimental PvP duel (H2.11): HP2 local co-op only
             Footer();
             FocusFirstIn(_screen, focus != null ? _screen.Q(focus) : _screen.Q("launcher-levelselect"));
         }
@@ -771,8 +775,8 @@ namespace HPRemake.Game
             if (g == null) { ShowLauncher(); return; }
             OpenLauncherScreen(LauncherDataPage, id, () => ShowLauncher());
             var p = PanelBox(g, "Game data");
-            p.Add(Note("This game needs its original data. Point the launcher at your install folder" + (g.IsPc ? "" : " or disc image") +
-                       ". Nothing is copied into the remake: it reads the files where they are."));
+            // UI2: one short line (the remake reads the files where they are; nothing is copied).
+            p.Add(Note("Where is your copy of the game installed?" + (g.IsPc ? "" : " A folder or a disc image.")));
             if (!string.IsNullOrEmpty(notice)) { var n = Note(notice, NoticeColor); n.name = "launcher-data-notice"; p.Add(n); }
             LauncherCatalog.SavedPaths(Settings?.Current).TryGetValue(g.Id, out var saved);
             var field = new TextField { name = "launcher-data-path", value = saved ?? "" };
@@ -789,7 +793,7 @@ namespace HPRemake.Game
                 Pad(input, 8, 10);
             }
             var hint = g.IsPc ? $@"e.g. C:\Games\{g.DefaultFolder}" : $@"e.g. D:\Images\{g.Id.ToUpperInvariant()}.iso (.cue/.bin) or a folder";
-            p.Add(L("Install folder" + (g.IsPc ? "" : " or disc image") + " — " + hint, 13, InkDim));
+            p.Add(L(hint, 13, InkDim));
             var row = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, marginTop = 6, marginBottom = 8 } };
             row.Add(field);
             p.Add(row);
@@ -798,7 +802,7 @@ namespace HPRemake.Game
             var back = StyledButton("Back", Back);
             back.name = "launcher-back";
             p.Add(RowOf(use, back));
-            if (!g.Playable) p.Add(Note("This game is not playable in the remake yet (coming later); its data location is kept for when it is.", StWip, 13));
+            if (!g.Playable) p.Add(Note("Not playable yet.", StWip, 13));
             FocusFirstIn(_screen, field);
         }
 

@@ -284,7 +284,7 @@ namespace HPRemake.Game
                     Net.HostSeedRequest = OnHostSeedRequest;
                     Net.HostClientJoined = SyncJoiningClient;
                     Net.HostView = (client, v) => RemoteViews[v.Slot] = v;
-                    if (_ownsNet) { if (!Net.StartHost(opt.Port)) Message = Net.Status; }
+                    if (_ownsNet) { if (!Net.StartHost(opt.Port, requiresHp3: opt.IsHp3)) Message = Net.Status; }
                     else
                     {
                         _netTickBase = opt.NetTickBase;
@@ -410,14 +410,30 @@ namespace HPRemake.Game
                 Ue2Emitters = new GameObject("UE2 emitters (sim)").AddComponent<Ue2EmitterPresenter>();
                 Ue2Emitters.transform.SetParent(transform, false);
                 Ue2Emitters.Session = this;
+                // H3.CHK round 3: a movie skin starts when the renderer first draws its user (MovieTextures); UE2 draws an actor
+                // only in the zones/leaves visible from the view — stood in for by a BSP line of sight from a view.
+                MovieTextures.Occluded = MovieUserOccluded;
             }
             // HP2 lip sync (owner feedback L2): the speakers' mouth channels come from the sounds playing.
             if (Options.IsHp2 && Presenter != null) Presenter.MouthSource = Audio.ReadMouths;
             // HP3 lip sync (H3.7 T1): the speakers' viseme blend stages come from the dialogue playing.
             if (Options.IsHp3 && Presenter != null) Presenter.VisemeSource = Audio.ReadVisemes;
             // H3.9 T8: HP3's cast channels (the readied wand, the release) from the simulation.
-            if (Options.IsHp3 && Presenter != null) Presenter.Ue2ChannelSource = list => Hp3Sim?.ReadCastChannels(list);
-            if (Options.IsHp3 && Presenter != null) Presenter.Ue2BoneTurnSource = list => Hp3Sim?.ReadBoneTurns(list);
+            if (Options.IsHp3 && Presenter != null)
+            {
+                Presenter.Ue2ChannelSource = list =>
+                {
+                    if (Remote != null) list.AddRange(Remote.Current.Hp3CastChannels);
+                    else Hp3Sim?.ReadCastChannels(list);
+                };
+                Presenter.Ue2BoneTurnSource = list =>
+                {
+                    if (Remote != null) list.AddRange(Remote.Current.Hp3BoneTurns);
+                    else Hp3Sim?.ReadBoneTurns(list);
+                };
+                // FB1210 D2: the Dementors' main-channel tweens (local simulation only).
+                Presenter.Ue2TweenSource = list => { if (Remote == null) Hp3Sim?.ReadTweens(list); };
+            }
             if (S != null) ApplyHp2Models(S.Hp1Pc.Hp2CharacterModels);   // Not the original (HP2-models option, HP1)
             if (S != null) ApplyHp2SpellVoices(S.Hp1Pc.Hp2SpellVoices);  // Not the original (HP2 spell voice lines, HP1)
         }
@@ -646,7 +662,11 @@ namespace HPRemake.Game
         {
             int slot = Slots.Allocate(owner, localIndex);
             if (slot < 0) return -1;
-            Sim.AddPlayer(slot);
+            if (!Sim.AddPlayer(slot) && !Sim.HasPlayer(slot))
+            {
+                Slots.Release(slot);
+                return -1;
+            }
             if (owner != SlotTable.LocalOwner) _remote[slot] = new RemoteInputQueue();
             Runner.ResetInterpolation();
             return slot;
@@ -683,8 +703,15 @@ namespace HPRemake.Game
 
         void OnLocalLeft(LocalPlayer p)
         {
-            if (Role == NetRole.Client) { if (p.Slot >= 0) Net.SendLeave(p.Slot); }
-            else if (p.Slot >= 0) ReleaseSlot(p.Slot);
+            if (p.Slot >= 0)
+            {
+                if (Role == NetRole.Client)
+                {
+                    _clientHistory.Remove(p.Slot);
+                    Net.SendLeave(p.Slot);
+                }
+                else ReleaseSlot(p.Slot);
+            }
             if (_viewRts.TryGetValue(p, out var rt)) { rt.Release(); Destroy(rt); _viewRts.Remove(p); }
             if (p.View != null) Destroy(p.View.gameObject);
             p.View = null;
@@ -698,7 +725,9 @@ namespace HPRemake.Game
             {
                 var p = Locals.Players.FirstOrDefault(x => x.LocalIndex == li);
                 if (p != null) p.Slot = slot;
+                else Net.SendLeave(slot); // The controller left while its assignment was in flight.
             }
+            _viewSent = null;
             if (m.Refused) Message = "Join refused: " + m.Reason;
             // Local players the host could not seat leave again (total stays ≤ 3).
             foreach (var p in Locals.Players.ToList())
@@ -811,10 +840,11 @@ namespace HPRemake.Game
             // TriggerLight & co.: the faithful lightmap layers follow the simulation's LightBrightness (host/offline;
             // online clients read it from the host's presentation frame).
             if (HPSim != null && Level != null && Role != NetRole.Client) FaithfulLighting.ApplyScriptLights(Level, HPSim.LightBrightnessOf);
+            if (Hp3Sim is Hp3Simulation hp3 && Level != null)
+                Level.Ue2Resources?.PresentMaterialSwitches(hp3.World.MaterialSwitchStates, hp3.World.MaterialSwitchRevision);
             UpdateSkyZones();
             if (Role != NetRole.Client) { UpdateCutSceneSkip(); return; }
             if (UpdateClientLoading()) return;
-            if (Remote != null && Level != null) FaithfulLighting.ApplyScriptLights(Level, Remote.LightBrightnessOf);
             double now = Time.unscaledTimeAsDouble;
             double dt = double.IsNaN(_lastClientTime) ? 0 : now - _lastClientTime;
             _lastClientTime = now;
@@ -1081,6 +1111,10 @@ namespace HPRemake.Game
                     }
                 Destroy(t);
             }
+            // H3.26: a screen is opaque. The view targets keep the alpha the scene's shaders wrote (HP3's skinned characters
+            // write ≈0.1), and the PNG kept it: over the black credits page (or a fade) those pixels are black with a low
+            // alpha, which image viewers show as their light background — the "figures through the credits" of H3.25.
+            for (int i = 0; i < px.Length; i++) px[i].a = 255;
             outTex.SetPixels32(px);
             var png = outTex.EncodeToPNG();
             Destroy(outTex);
@@ -1142,8 +1176,35 @@ namespace HPRemake.Game
             }
         }
 
+        /// <summary>
+        /// H3.CHK round 3: <see cref="MovieTextures.Occluded"/> — true when no local view has a line of sight (the level's
+        /// BSP, HP.Sim BspModel.LineCheck: static geometry only) from its camera to the renderer's bounds centre.
+        /// **Not the original (labelled):** UE2's renderer draws an actor in the zones and BSP leaves visible from the view
+        /// (portals, leaf visibility); a line of sight to the centre approximates that (a user seen only at its edge counts
+        /// as hidden, one seen through a gap counts as drawn).
+        /// </summary>
+        bool MovieUserOccluded(Renderer r)
+        {
+            var model = Hp3Sim?.World?.Model;
+            if (model == null || r == null) return false;
+            var c = UnrealSpace.ToUnreal(r.bounds.center);
+            var end = new HP.Sim.Vector(c.X, c.Y, c.Z);
+            bool anyView = false;
+            foreach (var p in Locals.Players)
+            {
+                var cam = p.View != null ? p.View.Camera : null;
+                if (cam == null || !cam.isActiveAndEnabled) continue;
+                anyView = true;
+                var s = UnrealSpace.ToUnreal(cam.transform.position);
+                var hit = HP.Sim.Collision.CheckResult.NoHit;
+                if (model.LineCheck(ref hit, null, end, new HP.Sim.Vector(s.X, s.Y, s.Z), HP.Sim.Vector.Zero, 0)) return false;
+            }
+            return anyView;
+        }
+
         void OnDestroy()
         {
+            if (MovieTextures.Occluded != null && ReferenceEquals(MovieTextures.Occluded.Target, this)) MovieTextures.Occluded = null;
             ModernCursor.Release();
             if (SettingsService.Instance != null) SettingsService.Instance.Changed -= OnSettingsChanged;
             ReleaseNet();

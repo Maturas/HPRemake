@@ -40,7 +40,9 @@ namespace HPRemake.Game
                 var slots = fe.Slots(id);
                 int latest = fe.LatestSlot(id);
                 var last = latest >= 0 ? slots[latest] : null;
-                ChoiceTile(row, "launcher-continue", "Continue", last != null ? $"{last.Title}. {last.Detail}" : "No saved game yet.",
+                // UI2 (owner 2026-12-10: no over-explaining labels): Continue names the save (slot and level); the points,
+                // beans and date line stays on the slot page.
+                ChoiceTile(row, "launcher-continue", "Continue", last != null ? last.Title : "No saved game yet.",
                            () => { if (!fe.LoadSlot(id, latest, players)) ShowStart(id, players); }, last != null);
                 // U14 (owner feedback FB1119 round 3): no explanatory lines where the title says it all.
                 ChoiceTile(row, "launcher-newgame", "New game", null, () => ShowLauncherSlots(id, players, SlotMode.New));
@@ -52,18 +54,21 @@ namespace HPRemake.Game
                     ChoiceTile(row, "launcher-replay", id == "hp3pc" ? "Replay a level" : "Map select", null,
                                () => ShowLauncherSlots(id, players, SlotMode.Replay), slots.Any(s => s.Used));
             }
-            ChoiceTile(row, "launcher-levelselect", "Select level", "Not the original.",
-                       () => { Settings?.Set(x => x.LastPlayedGame = id); LevelGame = id; ShowLevels(() => ShowStart(id, players), players, false, true); }).style.marginRight = 0;
+            // Not the original (our level select; UI2: the "Not the original." line is gone from the screen, labelled here
+            // and in docs/specs/front-end.md §4).
+            var sel = ChoiceTile(row, "launcher-levelselect", "Select level", null,
+                       () => { Settings?.Set(x => x.LastPlayedGame = id); LevelGame = id; ShowLevels(() => ShowStart(id, players), players, false, true); });
+            // UI2: the HP2 PvP duel sits in the same row (its own row pushed Back under the fold at 720p).
+            if (AddLocalPvpTile(id, row, players) == null) sel.style.marginRight = 0;
             p.Add(row);
-            AddLocalPvpTile(id, p, players);
 
             var extras = fe.Extras(id);
             if (extras.Count > 0)
             {
-                var h = L("EXTRAS", 14, Gold, _cinzel, true);
+                var h = L("EXTRAS", 13, Gold, _cinzel, true);
                 h.style.letterSpacing = 3f;
-                h.style.marginTop = 4;
-                h.style.marginBottom = 8;
+                h.style.marginTop = 2;
+                h.style.marginBottom = 6;
                 p.Add(h);
                 var er = new VisualElement { name = "launcher-extras", style = { flexDirection = FlexDirection.Row, marginBottom = 8 } };
                 Button lastTile = null;
@@ -84,13 +89,14 @@ namespace HPRemake.Game
         /// offers the split-screen duel (the local arena picker, <see cref="ShowPvp"/>); single player does not, and online
         /// PvP is the lobby's PvP mode.
         /// </summary>
-        void AddLocalPvpTile(string id, VisualElement p, int players)
+        /// <remarks>UI2: added to the given row (beside Select level); null when the game and mode have none.</remarks>
+        Button AddLocalPvpTile(string id, VisualElement row, int players)
         {
-            if (id != "hp2pc" || players < 2) return;
-            var row = new VisualElement { name = "launcher-pvp-row", style = { flexDirection = FlexDirection.Row, marginBottom = 10 } };
-            ChoiceTile(row, "launcher-pvp", "PvP duel", "Experimental, not the original: Harry vs Ron, split screen.",
-                       () => { Settings?.Set(x => x.LastPlayedGame = id); ShowPvp(() => ShowStart(id, players)); }).style.marginRight = 0;
-            p.Add(row);
+            if (id != "hp2pc" || players < 2) return null;
+            var b = ChoiceTile(row, "launcher-pvp", "PvP duel", "Experimental · Harry vs Ron",
+                               () => { Settings?.Set(x => x.LastPlayedGame = id); ShowPvp(() => ShowStart(id, players)); });
+            b.style.marginRight = 0;
+            return b;
         }
 
         // UI1: the developer rows (original main menu, intro logos, HP1 book debug) moved to the settings (GameUi.Settings.cs).
@@ -113,7 +119,7 @@ namespace HPRemake.Game
             {
                 SlotMode.New => "NEW GAME · CHOOSE A SLOT", SlotMode.Load => "LOAD GAME",
                 SlotMode.Replay => id == "hp3pc" ? "REPLAY · CHOOSE A SAVED GAME" : "MAP SELECT · CHOOSE A GAME SAVE",
-                _ => "ONLINE · NEW GAME OR LOAD (EVERYONE FOLLOWS)",
+                _ => "NEW GAME OR LOAD",
             };
             var hl = L(head, 15, StWip, _cinzel, true);
             hl.style.letterSpacing = 3f;
@@ -144,9 +150,13 @@ namespace HPRemake.Game
                 t.style.marginBottom = 3;
                 t.style.unityTextAlign = TextAnchor.UpperLeft;
                 txt.Add(t);
-                var dl = L(slot.Used ? slot.Detail : mode == SlotMode.New || mode == SlotMode.Online ? "Start a new game here." : "Empty slot.", 13, InkDim);
-                dl.style.unityTextAlign = TextAnchor.UpperLeft;
-                txt.Add(dl);
+                // UI2: an empty slot's title says "Empty" (no "Start a new game here." line).
+                if (slot.Used && !string.IsNullOrEmpty(slot.Detail))
+                {
+                    var dl = L(slot.Detail, 13, InkDim);
+                    dl.style.unityTextAlign = TextAnchor.UpperLeft;
+                    txt.Add(dl);
+                }
                 b.Add(txt);
                 bool enabled = mode == SlotMode.New || mode == SlotMode.Online || slot.Used;
                 b.SetEnabled(enabled);
@@ -200,8 +210,7 @@ namespace HPRemake.Game
             OpenLauncherScreen(LauncherSlotsPage, id, () => ShowLauncherSlots(id, players, SlotMode.Replay));
             LauncherSlotMode = SlotMode.Replay;
             var p = PanelBox(g, (id == "hp3pc" ? "Replay" : "Map select") + "  ›  " + slot.Title);
-            p.Add(Note($"{slot.Title}: the levels this game has reached."));
-            Button first = null;
+            Button first = null;   // UI2: the breadcrumb names the save (no "the levels this game has reached" line)
             int i = 0;
             foreach (var (map, name) in FrontEnd.Bookmarks(id, slot.Index))
             {

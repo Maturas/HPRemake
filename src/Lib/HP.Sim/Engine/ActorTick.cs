@@ -271,7 +271,7 @@ namespace HP.Sim.Engine
                         float f = AnimFrame, t = seq.Notifys[found].Time;
                         AnimFrame = t;
                         seconds = ((f - t) * seconds) / (f - oldFrame);
-                        animator.AnimNotify(seq.Notifys[found].Function);
+                        FireAnimNotify(seq.Notifys[found], animator);
                         continue;
                     }
                 }
@@ -305,6 +305,17 @@ namespace HP.Sim.Engine
         /// <summary>H3.9 T8: UE2 skeletal channels beyond the main one that a game keeps itself (HP3 HPCharacter's cast
         /// channels); advanced after the main channel every tick. UE2 only.</summary>
         [Ue2] public virtual void Ue2TickExtraChannels(float DeltaSeconds) { }
+
+        /// <summary>
+        /// One animation notify reached: an AnimNotify object (UE2, H3.CHK) is called with this actor — the mesh's owner
+        /// (USkeletalMeshInstance::UpdateAnimation: NotifyObject->Notify(GetActor())); a script notify calls its function on
+        /// <paramref name="animator"/> (this actor, or its owner/controller as the caller decided).
+        /// </summary>
+        public void FireAnimNotify(in AnimNotifyInfo n, Actor animator = null)
+        {
+            if (n.Obj != null) n.Obj.Notify(this);
+            else (animator ?? this).AnimNotify(n.Function);
+        }
 
         /// <summary>Calls the UnrealScript function named by an animation notify (FindFunction; ignored if missing).</summary>
         public virtual void AnimNotify(Name function)

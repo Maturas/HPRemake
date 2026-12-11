@@ -205,7 +205,7 @@ namespace HPRemake.Game
         };
 
         /// <summary>Online co-op is offered for the HP1 and HP2 PC games.</summary>
-        public static bool OnlinePlayable(Game g) => g != null && (g.Id == "hp1pc" || g.Id == "hp2pc");
+        public static bool OnlinePlayable(Game g) => g != null && (g.Id == "hp1pc" || g.Id == "hp2pc" || g.Id == "hp3pc");
 
         /// <summary>
         /// Not the original (our level select): HP2 maps to start directly, in story order, with a short description and
@@ -297,13 +297,32 @@ namespace HPRemake.Game
         static readonly Dictionary<string, (LevelState state, string note)> _hp3State = new Dictionary<string, (LevelState, string)>(StringComparer.OrdinalIgnoreCase)
         {
             ["HP3_Adv1Express"] = (LevelState.Playable, null),
-            ["HP3_GroundsDada"] = (LevelState.Partly, "the first visit plays to the Carpe Retractum challenge"),
+            ["HP3_GroundsDada"] = (LevelState.Partly, "the first visit plays to the Carpe Retractum challenge; the visit after Quidditch (Lupin's scene) plays on to the Patronus lessons"),
             ["HP3_Ch1CarpeRetractum"] = (LevelState.Playable, "plays from the intro to Part B with all six shields; some cut scenes skipped"),
             ["HP3_Ch1CarpeRetractumB"] = (LevelState.Playable, "plays to the win, the bean bonus round and back to the castle; some cut scenes skipped"),
-            ["HP3_InsideHub"] = (LevelState.Partly, "the first visit plays from Fred's task up the moving stairs to the shop, Peeves and out to the grounds; the visit after Care of Magical Creatures plays through Peeves' second fight to the transfiguration challenge; other visits not yet"),
+            ["HP3_InsideHub"] = (LevelState.Partly, "the first visit plays from Fred's task up the moving stairs to the shop, Peeves and out to the grounds; the visit after Care of Magical Creatures plays through Peeves' second fight to the transfiguration challenge; the visit after the library plays to the Glacius challenge; the visit after the night plays to the final exams; Fred and George's shop sells all its goods (the eight portrait passwords, chocolate frogs, cauldron cakes, pumpkin pasties, the six wizard cards, the final card behind the counter that opens the bonus room) and the student vendors sell their cards; the Monster Book game in the Charms classroom (five books, five cards) plays from the visit after the library; other visits not yet"),
             ["HP3_Ch2Draconifors"] = (LevelState.Playable, "map A plays from the intro through all seven parts to Part B with all six stars: the rabbit rooms, the garden well and tunnel, the Draconifors torches, the rotating bridge, the Spongify pad, the statue turntable and the three hammers"),
             ["HP3_Ch2DraconiforsB"] = (LevelState.Playable, "plays to the final star with all four stars: the rotating blocks, the bundimuns, the fountain rabbit, the imps, the ring puzzle, the dragon's torch and the Spongify pad; the win (all ten stars), the bean bonus round, the challenge chamber and on to Quidditch"),
-            ["HP3_COMC"] = (LevelState.Playable, "the lesson plays: Buckbeak's tutorial flight through the rings, a loss flies again, the win goes back to the castle; the free-flight track menu of later visits not yet"),
+            ["HP3_Ch3Glacius"] = (LevelState.Playable, "plays from Flitwick's intro through Part A with all six shields (the fire pits and their salamanders, the frozen fountain, the ice slides, the Spongify pads, the poxie swarm) and on through Part B to the win, the bean bonus round and the challenge chamber"),
+            ["HP3_Ch3GlaciusB"] = (LevelState.Playable, "plays through both bridges, the imp arena and the frozen waterfall to all four shields; bring the six Part A shields to unlock the bonus round"),
+            ["HP3_COMC"] = (LevelState.Playable, "the lesson plays: Buckbeak's tutorial flight through the rings, a loss flies again, the win goes back to the castle; later visits open the track menu: the five tracks fly by input, each won track opens the next and gives its card"),
+            ["HP3_Quidditch"] = (LevelState.Playable, "the match is a cut scene in the original (the rain, the Dementors, Harry's fall); it plays to its end and on to Lupin"),
+            ["HP3_Adv2ExpPatronum"] = (LevelState.Playable, "plays from Lupin's lesson: the Patronus practice at the Dementor machine, the boggart rooms (one, then two boggarts frozen together), the trap doors and the cellar's three boggarts, on to the library"),
+            ["HP3_Adv3Library"] = (LevelState.Playable, "plays from Scabbers' disappearance: Harry's three flying-book battles, Ron's Carpe Retractum swings and the rope, Hermione's bookcase stairway, the padlocked door, the gargoyle's Lumos, the imps and the dragon that lights the torch, on to the book and back to the castle"),
+            ["HP3_BuckyExecuted"] = (LevelState.Playable, "the story scene plays through to the Shrieking Shack"),
+            ["HP3_Adv5Shack"] = (LevelState.Playable, "plays from the opening to the Whomping Willow: the charmed skeletons (Harry and Hermione cast together), the padlocks, the salamander pits, Hermione's dragon and its three torches, Harry's ice slide and Spongify shaft, room F's skeletons, the final block puzzle with Hermione, the last two skeleton waves and the meeting with Sirius and Lupin"),
+            ["HP3_WhompingWillow"] = (LevelState.Playable, "the werewolf scene plays through to the lake"),
+            ["HP3_DementorBattle"] = (LevelState.Playable, "both visits play: the Dementors at the lake (two waves) to the infirmary, and after the paddock the Dementors again to the tower"),
+            ["HP3_Infirmary"] = (LevelState.Playable, "the time-turner scene plays through to the paddock"),
+            ["HP3_Adv6Paddock"] = (LevelState.Playable, "plays from the gate to Buckbeak's flight: the see-saw and the Spongify pads, Hermione's dragon and its two torches, the imps, the roof jumps, the pixies, Hermione's rabbit through the tunnels to the mound, the roofs and Buckbeak's pen"),
+            ["HP3_DarkTower"] = (LevelState.Playable, "Sirius' rescue scene plays through back to the castle"),
+            ["HP3_FA1Ron"] = (LevelState.Playable, "plays from the opening to the score page and on to Hermione's exam: the turning platforms, the circling targets, the skeletons, the fire crabs, the jumping room's turning arms, the falling platforms, the Spongify pads and the imps; all five shields (the south gallery's by the ledges round the tower) win the exam"),
+            ["HP3_Final"] = (LevelState.Playable, "the train home plays to the credits roll and back to the launcher; the story reaches it from the last day with the whole achievements list done (shields, the three minigames' cards, the portrait passwords)"),
+            ["HP3_DungeonHUB"] = (LevelState.Partly, "walks and leads back to the castle; its two student vendors sell their cards; the visits' scenes not checked yet"),
+            ["HP3_BeanBonus"] = (LevelState.Partly, "the wizard card bonus room the final card opens: the entry scene and all five cards (two on the floor, three over the middle from the Spongify pads' flights) play; the floor plate, the knights, the chests and the way out not checked yet"),
+            ["HP3_GroundsHub"] = (LevelState.Partly, "the visits play their paths to the next lesson or challenge; the pixie battles at the well (five battles, five cards) play by input; the student vendors sell their cards; the last day's achievements page leads to the finale; some visits' side paths not yet"),
+            ["HP3_FA3Harry"] = (LevelState.Playable, "plays from the opening to the score page with all five shields: the Glacius tutorial, the ice run's helix, the hall's salamanders, the tower's four floors (the imp waves, the fire crabs pushed off the floors, the poxies from the chests, the fire pits and their salamanders), the Spongify pads back up and on to the grounds"),
+            ["HP3_FA2Hermione"] = (LevelState.Playable, "plays from the opening to the score page and on to Harry's exam: the rabbit's three mounds through the tunnels and the pit room, the Spongify pads over the trellises, the knights' platforms, the four Depulso plates, the Draconifors bird's timed race through the eight gates (the low arches, the moving and sliding walls, the two towers), the two optional torches (the fire taken again) and the last torch; all five shields win the exam"),
         };
 
         /// <summary>UI1: the play state of an HP3 map (Preview when the milestones have no gameplay evidence) and its short note.</summary>

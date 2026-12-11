@@ -41,6 +41,7 @@ namespace HPRemake.Game
         /// </summary>
         public bool Hp3Rules;
         public SimAudio Audio;
+        const string ResumeStreamMusic = "ResumeStreamMusic";
         readonly List<Song> _songs = new List<Song>();
         /// <summary>"tick:start song #handle", "tick:playing song (len s)", "tick:stop #handle", … (tests, logs).</summary>
         public readonly List<string> Log = new List<string>();
@@ -61,7 +62,11 @@ namespace HPRemake.Game
             if (events == null) return;
             foreach (var e in events)
             {
-                if (e.Type == "StreamMusic")
+                if (e.Type == ResumeStreamMusic)
+                {
+                    if (!_songs.Exists(s => s.Handle == e.SoundId)) Play(e.Tick, e.Data, 0f, e.SoundId, e.C != 0f, e.B);
+                }
+                else if (e.Type == "StreamMusic")
                 {
                     if (Hp3Rules && e.B == 0f) Stop(e.Tick, 0, e.A);
                     bool joiningTrack = !Hp3Rules && e.C != 0f;
@@ -73,13 +78,20 @@ namespace HPRemake.Game
             }
         }
 
-        /// <summary>Current HP2 tracks for a joining guest (C = 1), with their playback position in seconds (B).</summary>
+        /// <summary>Current tracks for a joining guest, with playback position in seconds (B).</summary>
         public void ReadJoiningTracks(List<SimEvent> events)
         {
-            if (Hp3Rules) return;
             foreach (var s in _songs)
-                if (s.FadeTarget > 0f)
-                    events.Add(new SimEvent { Type = "StreamMusic", Data = s.Asked ?? s.Name, SoundId = s.Handle, B = s.Source != null ? s.Source.time : 0f, C = 1f });
+            {
+                if (s.FadeTarget <= 0f || Hp3Rules && !s.Loading && (s.Source == null || !s.Source.isPlaying)) continue;
+                events.Add(new SimEvent
+                {
+                    Type = Hp3Rules ? ResumeStreamMusic : "StreamMusic",
+                    Data = s.Asked ?? s.Name, SoundId = s.Handle,
+                    B = s.Source != null ? s.Source.time : s.StartSeconds,
+                    C = s.Loop ? 1f : 0f,
+                });
+            }
         }
 
         string FileOf(string song)

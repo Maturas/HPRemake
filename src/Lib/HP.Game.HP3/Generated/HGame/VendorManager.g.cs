@@ -93,30 +93,10 @@ namespace HP.Game.HP3.HGame
         public virtual void Global_DeclineTransaction() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.DeclineTransaction"); }
         /// <summary>HGame.VendorManager.PopupDismissed</summary>
         public virtual void Global_PopupDismissed() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.PopupDismissed"); }
-        /// <summary>HGame.VendorManager.InitiateTransaction</summary>
-        public virtual void InitiateTransaction(global::HP.Game.HP3.HGame.HPGenericStudent VendorActorIn, global::HP.Game.HP3.HGame.VendorItem ItemIn, int NumItemsForSaleIn) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.InitiateTransaction"); }
-        /// <summary>HGame.VendorManager.ItemsRemaining</summary>
-        public virtual int ItemsRemaining(global::HP.Sim.Name InvName) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.ItemsRemaining"); return default; }
-        /// <summary>HGame.VendorManager.ItemsSold</summary>
-        public virtual void ItemsSold(global::HP.Sim.Name InvName, int NumSold) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.ItemsSold"); }
         /// <summary>HGame.VendorManager.SavePersistentData (event)</summary>
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.SavePersistentData"); }
         /// <summary>HGame.VendorManager.RestorePersistentData (event)</summary>
         public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.RestorePersistentData"); }
-        /// <summary>HGame.VendorManager.VendorSpeak</summary>
-        public virtual float VendorSpeak(global::HP.Game.HP3.HGame.VendorManager.EVendorSpeakSituation Situation) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.VendorSpeak"); return default; }
-        /// <summary>HGame.VendorManager.NeedsInstructions</summary>
-        public virtual bool NeedsInstructions() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.NeedsInstructions"); return default; }
-        /// <summary>HGame.VendorManager.GiveInstructions</summary>
-        public virtual float GiveInstructions() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.GiveInstructions"); return default; }
-        /// <summary>HGame.VendorManager.GetFGInsufficientFundsSection</summary>
-        public virtual string GetFGInsufficientFundsSection() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.GetFGInsufficientFundsSection"); return default; }
-        /// <summary>HGame.VendorManager.GetFGSolicitItemSection</summary>
-        public virtual string GetFGSolicitItemSection() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.GetFGSolicitItemSection"); return default; }
-        /// <summary>HGame.VendorManager.GetFGSoldItemSection</summary>
-        public virtual string GetFGSoldItemSection() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.GetFGSoldItemSection"); return default; }
-        /// <summary>HGame.VendorManager.GetFGDidNotSellItemSection</summary>
-        public virtual string GetFGDidNotSellItemSection() { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.GetFGDidNotSellItemSection"); return default; }
         /// <summary>state HGame.VendorManager.Idle</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class Idle : global::HP.Game.HP3.HGame.VendorManager.VendorManagerState
@@ -131,15 +111,11 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class AuthorizeTransaction : global::HP.Game.HP3.HGame.VendorManager.VendorManagerState
         {
-            public override void AcceptTransaction(global::HP.Game.HP3.HGame.VendorManager self) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.AuthorizeTransaction.AcceptTransaction"); }
-            public override void DeclineTransaction(global::HP.Game.HP3.HGame.VendorManager self) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.AuthorizeTransaction.DeclineTransaction"); }
         }
         /// <summary>state HGame.VendorManager.SaleAccepted (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class SaleAccepted : global::HP.Game.HP3.HGame.VendorManager.VendorManagerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.SaleAccepted.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.SaleAccepted.Tick"); }
         }
         /// <summary>state HGame.VendorManager.SaleDeclined (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -150,7 +126,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class InsufficientFunds : global::HP.Game.HP3.HGame.VendorManager.VendorManagerState
         {
-            public override void PopupDismissed(global::HP.Game.HP3.HGame.VendorManager self) { global::HP.Game.HP3.Unported.Call("HGame.VendorManager.InsufficientFunds.PopupDismissed"); }
         }
         /// <summary>state HGame.VendorManager.Cleanup (has state code: not generated)</summary>
         [global::HP.Sim.State]

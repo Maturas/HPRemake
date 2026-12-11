@@ -123,7 +123,7 @@ namespace HP.Game.HP3.HGame
         /// <summary>HGame.HPPawn.AddAnimNotifys (event): Super (Actor: nothing), AddFootStepsNotify.</summary>
         public virtual void AddAnimNotifys() { AddFootStepsNotify(); }
 
-        /// <summary>AActor::SetAnimNotifys → the AddAnimNotifys event.</summary>
-        public override void Ue2SetAnimNotifys() => AddAnimNotifys();
+        /// <summary>AActor::SetAnimNotifys: the Actor.AnimNotifys objects (H3.CHK), then the AddAnimNotifys event.</summary>
+        public override void Ue2SetAnimNotifys() { Ue2AddAnimNotifyObjects(); AddAnimNotifys(); }
     }
 }

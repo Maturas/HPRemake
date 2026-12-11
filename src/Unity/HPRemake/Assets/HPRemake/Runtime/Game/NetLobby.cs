@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HPRemake.Content;
 using HPRemake.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -103,7 +104,7 @@ namespace HPRemake.Game
             Leave(null);
             EnsureNet();
             Application.runInBackground = true;
-            if (!Net.StartHost(port))
+            if (!Net.StartHost(port, requiresHp3: game == GameId.HP3))
             {
                 Notice = Net.Status;
                 Raise();
@@ -111,7 +112,13 @@ namespace HPRemake.Game
             }
             _members.Clear();
             _members.Add(new LobbyMember { ClientId = LobbyMember.HostId, Name = NameOr(LocalName, "Host"), Seats = Mathf.Clamp(LocalSeats, 1, MaxPlayers), Ready = true });
-            State = new LobbyStateMessage { Game = game == GameId.HP2 ? LobbyGame.HP2 : LobbyGame.HP1, Map = map ?? (game == GameId.HP2 ? "PrivetDr" : "Lev_Tut1") };
+            var (lobbyGame, firstMap) = game switch
+            {
+                GameId.HP3 => (LobbyGame.HP3, "HP3_Adv1Express"),
+                GameId.HP2 => (LobbyGame.HP2, "PrivetDr"),
+                _ => (LobbyGame.HP1, "Lev_Tut1")
+            };
+            State = new LobbyStateMessage { Game = lobbyGame, Map = map ?? firstMap };
             Notice = "";
             HookLobbyCallbacks();
             SetPhase(LobbyPhase.Lobby);
@@ -276,7 +283,12 @@ namespace HPRemake.Game
 
         SessionOptions CreateOptions(LobbyStateMessage state, NetRole role)
         {
-            var game = state.Game == LobbyGame.HP2 ? GameId.HP2 : GameId.HP1;
+            var game = state.Game switch
+            {
+                LobbyGame.HP3 => GameId.HP3,
+                LobbyGame.HP2 => GameId.HP2,
+                _ => GameId.HP1
+            };
             var opt = new SessionOptions { Map = state.Map, Game = game, Role = role, Net = Net, Address = Address, Port = Net.Port };
             if (opt.IsHp2) opt.Map = Hp2Simulation.SplitStoryEntry(opt.Map, out opt.Hp2StoryState);
             return opt;
@@ -366,6 +378,11 @@ namespace HPRemake.Game
 
         void OnClientLobby(LobbyStateMessage m)
         {
+            if (m.Game == LobbyGame.HP3 && Session == null && GameContentSource.SharedHp3 == null)
+            {
+                Fail("This lobby uses HP3 PC. Set the HP3 game data folder in the launcher before joining.");
+                return;
+            }
             State = m;
             if (!string.IsNullOrEmpty(m.Notice)) Notice = m.Notice;
             ulong me = Net.LocalClientId;
@@ -455,9 +472,14 @@ namespace HPRemake.Game
                 {
                     string who = m.Name + (m.Seats > 1 ? $" (player {k + 1})" : "") + (m.ClientId == me ? " — this machine" : "");
                     string ready = m.IsHost ? "host" : m.Ready ? "ready" : "not ready";
-                    res.Add($"{seat + 1}   {CharacterOf(seat),-9} {who}   [{ready}]");
+                    string character = State.Game == LobbyGame.HP3 ? "" : $"{CharacterOf(seat),-9} ";
+                    res.Add($"{seat + 1}   {character}{who}   [{ready}]");
                 }
-            for (; seat < MaxPlayers; seat++) res.Add($"{seat + 1}   {CharacterOf(seat),-9} (free)");
+            for (; seat < MaxPlayers; seat++)
+            {
+                string character = State.Game == LobbyGame.HP3 ? "" : $"{CharacterOf(seat),-9} ";
+                res.Add($"{seat + 1}   {character}(free)");
+            }
             return res;
         }
 

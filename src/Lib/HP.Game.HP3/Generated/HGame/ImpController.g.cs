@@ -68,8 +68,6 @@ namespace HP.Game.HP3.HGame
         public override void Init() { global::HP.Game.HP3.Unported.Call("HGame.ImpController.Init"); }
         /// <summary>HGame.ImpController.SeePlayer (event)</summary>
         public virtual void SeePlayer(global::HP.Sim.Engine.Pawn P) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.SeePlayer"); }
-        /// <summary>HGame.ImpController.AvoidWizardCracker</summary>
-        public virtual void Global_AvoidWizardCracker(global::HP.Sim.Engine.Actor wc) { global::HP.Game.HP3.Unported.Call("HGame.ImpController.AvoidWizardCracker"); }
         /// <summary>(probe PlayerTick): declared in states only, empty global body</summary>
         public virtual void Global_PlayerTick() { }
         /// <summary>HGame.ImpController.FindDestination: declared in states only, empty global body</summary>

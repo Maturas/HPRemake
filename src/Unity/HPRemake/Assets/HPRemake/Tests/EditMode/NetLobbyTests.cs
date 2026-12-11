@@ -64,6 +64,10 @@ namespace HPRemake.Tests
             Assert.That(v, Is.EqualTo(NetProtocol.Version));
             Assert.That(n, Is.EqualTo(2));
             Assert.That(NetProtocol.ApprovalName(approval), Is.EqualTo("Guest"));
+            Assert.That(NetProtocol.ApprovalSupportsHp3(approval), Is.True);
+            w.Clear();
+            w.U16(NetProtocol.Version); w.U8(2); w.Str("Guest");
+            Assert.That(NetProtocol.ApprovalSupportsHp3(w.ToArray()), Is.False, "older approvals stop after the name");
             Assert.That(NetProtocol.ApprovalName(new byte[] { 3, 0, 1 }), Is.EqualTo(""), "an old 3-byte payload has no name");
         }
     }

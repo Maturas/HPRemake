@@ -41,9 +41,9 @@ namespace HPRemake.Tests
                 Assert.That(app.Ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage));
                 Assert.That(app.Ui.Root.Q("launcher-tile-hp1pc"), Is.Not.Null);
                 Shot("a_launcher");
-                app.Ui.PickGame("hp1pc");                         // the HP1 PC tile: data located → the game's screen (UI1)
+                app.Ui.PickGame("hp1pc");                         // the HP1 PC tile: data located → the game's mode choice (UI2)
                 yield return Frames(2);
-                Assert.That(app.Ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage));
+                Assert.That(app.Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage));
                 Assert.That(app.Ui.Root.Q<Button>("launcher-single")?.enabledSelf, Is.True);
 
                 app.PlayBook(1);                                  // launcher "Single player"

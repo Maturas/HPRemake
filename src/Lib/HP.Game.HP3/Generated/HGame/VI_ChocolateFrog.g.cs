@@ -21,7 +21,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_ChocolateFrog.Purchased (overrides HGame.VendorItem.Purchased)</summary>
-        public override void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VI_ChocolateFrog.Purchased"); }
     }
 }

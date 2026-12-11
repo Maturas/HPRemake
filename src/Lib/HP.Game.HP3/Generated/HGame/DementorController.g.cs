@@ -16,10 +16,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.DementorController.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.DementorController.PreBeginPlay"); }
-        /// <summary>HGame.DementorController.Possess (overrides HP.Sim)</summary>
-        public override void Global_Possess(global::HP.Sim.Engine.Pawn aPawn) { global::HP.Game.HP3.Unported.Call("HGame.DementorController.Possess"); }
         /// <summary>state HGame.DementorController.StateIdle</summary>
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.HPAIController.HPAIControllerState

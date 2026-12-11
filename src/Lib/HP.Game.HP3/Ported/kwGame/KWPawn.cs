@@ -18,6 +18,9 @@ namespace HP.Game.HP3.kwGame
     /// </summary>
     public partial class KWPawn
     {
+        /// <summary>kwGame.KWPawn.EncroachedBy (hp3content9): empty in the original (overrides Pawn's gibbing).</summary>
+        public override void Global_EncroachedBy(Actor Other) { }
+
         // ------------------------------------------------------------------------------------------------
         // Engine-layer hooks → script dispatchers
 
@@ -297,7 +300,7 @@ namespace HP.Game.HP3.kwGame
         // Tick
 
         /// <summary>
-        /// kwGame.KWPawn.Tick: sliding (not ported), the blink timer with its Rand(200) draw (the blink itself is
+        /// kwGame.KWPawn.Tick: sliding (TickSliding, Sliding.cs), the blink timer with its Rand(200) draw (the blink itself is
         /// animation), the lead character's companion targets (H3.3), the extra
         /// acceleration timer, the acceleration/motionless timers (OnStarted/OnStoppedAccelerating), the last ground
         /// position, PrePivot tweening (not ported: visual), ground-speed tweening, falling auto-deceleration (400 uu/s²
@@ -309,7 +312,7 @@ namespace HP.Game.HP3.kwGame
         /// <summary>The body of kwGame.KWPawn.Tick (for Super(KWPawn).Tick calls from subclass states).</summary>
         public void KWPawnTick(float dtime)
         {
-            if (bIsSliding) Unported.Call("kwGame.KWPawn.TickSliding");
+            if (bIsSliding) TickSliding(dtime);
             if (bCanBlink)
             {
                 fBlinkingTime -= dtime;
@@ -435,6 +438,7 @@ namespace HP.Game.HP3.kwGame
             NewPawn.StopMovement();
             NewPawn.bIsMainPlayer = true;
             bIsMainPlayer = false;
+            NewPawn.bPhysicsAnimUpdate = Hp3Game.Defaults<Pawn>(NewPawn.GetType()).bPhysicsAnimUpdate;   // H3.CHK: was not ported
             NewPawn.SetWalking(false);
             Level.PlayerHeroActor = NewPawn;
         }

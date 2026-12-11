@@ -19,32 +19,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.ProjectileSpell.Launch (overrides HGame.baseSpell.Launch)</summary>
-        public override void Launch() { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.Launch"); }
-        /// <summary>HGame.ProjectileSpell.OnSpellHitHPawn (overrides HGame.baseSpell.OnSpellHitHPawn)</summary>
-        public override bool OnSpellHitHPawn(global::HP.Game.HP3.HGame.HPPawn aHit, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.OnSpellHitHPawn"); return default; }
-        /// <summary>HGame.ProjectileSpell.OnSpellHitWall (overrides HGame.baseSpell.OnSpellHitWall)</summary>
-        public override bool OnSpellHitWall(global::HP.Sim.Engine.Actor aWall, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.OnSpellHitWall"); return default; }
-        /// <summary>HGame.ProjectileSpell.SetTrajToHit</summary>
-        public virtual void SetTrajToHit(global::HP.Sim.Engine.Actor Other, float fTimeToTake = default) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.SetTrajToHit"); }
-        /// <summary>HGame.ProjectileSpell.SetTrajToHitLoc</summary>
-        public virtual void SetTrajToHitLoc(global::HP.Sim.Vector TargetLoc, float fTimeToTake = default) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.SetTrajToHitLoc"); }
-        /// <summary>HGame.ProjectileSpell.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.Tick"); }
-        /// <summary>HGame.ProjectileSpell.Destroyed (event) (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.Destroyed"); }
         /// <summary>state HGame.ProjectileSpell.StateProjectile</summary>
         [global::HP.Sim.State]
         public partial class StateProjectile : global::HP.Game.HP3.HGame.baseSpell.baseSpellState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.StateProjectile.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.StateProjectile.Tick"); }
         }
         /// <summary>state HGame.ProjectileSpell.StateOnWall</summary>
         [global::HP.Sim.State]
         public partial class StateOnWall : global::HP.Game.HP3.HGame.baseSpell.baseSpellState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.ProjectileSpell.StateOnWall.Tick"); }
         }
     }
 }

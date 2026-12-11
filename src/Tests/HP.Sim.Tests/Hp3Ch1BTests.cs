@@ -433,7 +433,10 @@ public class Hp3Ch1BTests
         Assert.Same(cavernAnchor, AimAndLock(host, controller, cavernAnchor));
         for (int i = 0; i < 240 && (!cavernAnchor.bReachedDest || ron.Velocity.Size2D() > 25f); i++) host.Step(host.Tick, null);
         Assert.True(cavernAnchor.bReachedDest);
-        Assert.InRange((ron.Location - cavernPlatform.Location).Size2D(), 0f, 26f);
+        for (int i = 0; i < 360 && (cavernPlatform.bInterpolating || (ron.Location - cavernPlatform.Location).Size2D() > 26f); i++)
+            host.Step(host.Tick, null);
+        Assert.True(!cavernPlatform.bInterpolating && (ron.Location - cavernPlatform.Location).Size2D() <= 26f,
+            $"Wait for the platform below Ron at {ron.Location}: platform {cavernPlatform.Location}, key {cavernPlatform.KeyNum}");
         host.Step(host.Tick, new[] { new DeviceInput { Buttons = DeviceButtons.Jump, Pressed = DeviceButtons.Jump } });
         for (int i = 0; i < 120 && ron.Base != cavernPlatform; i++) host.Step(host.Tick, null);
         _o.WriteLine($"Room N platform landing: Ron {ron.Location} on {ron.Base}, platform {cavernPlatform.Location}");

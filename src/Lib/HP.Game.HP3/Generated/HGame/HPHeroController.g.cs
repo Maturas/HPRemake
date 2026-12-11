@@ -84,8 +84,6 @@ namespace HP.Game.HP3.HGame
         public virtual void GiveMostWC() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.GiveMostWC"); }
         /// <summary>HGame.HPHeroController.EndHippo (exec)</summary>
         public virtual void EndHippo(float Score) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndHippo"); }
-        /// <summary>HGame.HPHeroController.EndCreaturePossess (exec)</summary>
-        public virtual void Global_EndCreaturePossess() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndCreaturePossess"); }
         /// <summary>HGame.HPHeroController.EndCOMCPopup (exec)</summary>
         public virtual void EndCOMCPopup() { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.EndCOMCPopup"); }
         /// <summary>HGame.HPHeroController.DoRestartLevel</summary>
@@ -190,7 +188,6 @@ namespace HP.Game.HP3.HGame
             public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.EndState"); }
             public override void Fire(global::HP.Sim.Engine.PlayerController self, float F) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.Fire"); }
             public override bool InvertMouse(global::HP.Game.HP3.kwGame.KWHeroController self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.InvertMouse"); return default; }
-            public override void EndCreaturePossess(global::HP.Game.HP3.HGame.HPHeroController self) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.EndCreaturePossess"); }
             public override void PlayerTick(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.PlayerTick"); }
             public override void OnEvent(global::HP.Game.HP3.kwGame.KWHeroController self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.HPHeroController.PlayerFlappingHippo.OnEvent"); }
         }

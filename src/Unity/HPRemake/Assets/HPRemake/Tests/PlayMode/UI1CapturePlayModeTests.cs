@@ -146,37 +146,58 @@ namespace HPRemake.Tests
             Assert.That(hp3.Count, Is.EqualTo(LauncherCatalog.Hp3Levels.Length), "every HP3 map is listed");
             Assert.That(hp3[0].Map, Is.EqualTo("HP3_Adv1Express"));
             Assert.That(hp3[0].Group, Is.EqualTo("Playable"));
-            Assert.That(hp3.Where(e => e.Group.StartsWith("Partly")).Select(e => e.Map), Does.Contain("HP3_Ch1CarpeRetractum"));
-            Assert.That(hp3.Last().Group, Does.StartWith("Previews"));
+            // UI2: the groups follow LauncherCatalog.Hp3State (the HP3 workers promote maps), in the order Playable, Partly
+            // playable, Preview; no per-map developer notes.
+            int Rank(string g) => g == "Playable" ? 0 : g.StartsWith("Partly") ? 1 : g.StartsWith("Preview") ? 2 : 9;
+            Assert.That(hp3.Select(e => Rank(e.Group)), Is.Ordered, "Playable, then Partly playable, then Preview");
+            Assert.That(hp3.All(e => Rank(e.Group) < 9 && e.Note == null), "known groups, no notes");
+            Assert.That(hp3.Where(e => e.Group.StartsWith("Partly")).Select(e => e.Map),
+                        Is.EquivalentTo(LauncherCatalog.Hp3Levels.Select(l => l.map).Where(m => LauncherCatalog.Hp3State(m).state == LauncherCatalog.LevelState.Partly)));
 
             if (GameContentSource.Shared == null) { Assert.Ignore("HP1 data not present: the launcher flow is not checked"); yield break; }
-            // Grid → the game's screen in one step (no play-mode screen); the tabs switch in place.
+            // UI2: grid → the game's mode choice (modes, Game settings, Back only) → a mode's screen (its options).
             Click("launcher-tile-hp1pc");
             yield return Frames(2);
-            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage));
-            Assert.That(Ui.LauncherStartPlayers, Is.EqualTo(1));
+            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage));
             Assert.That(Ui.Root.Q("launcher-header-actions").resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "the grid's header actions are not live under a game's screen");
+            Assert.That(Ui.Root.Q("launcher-newgame"), Is.Null, "UI2: the options come after the mode");
+            Assert.That(Ui.Root.Q("launcher-levelselect"), Is.Null, "UI2: Select level comes after the mode");
+            Click("launcher-single");
+            yield return Frames(2);
+            Assert.That(Ui.CurrentPage == GameUi.LauncherStartPage && Ui.LauncherStartPlayers == 1);
             Assert.That(Ui.Root.Q("launcher-newgame"), Is.Not.Null);
+            Assert.That(Ui.Root.Q("launcher-levelselect"), Is.Not.Null);
+            Assert.That(Ui.Root.Q("launcher-coop"), Is.Null, "UI2: no mode tabs beside the options");
             Assert.That(Ui.Root.Q("launcher-originalmenu"), Is.Null, "the developer switches are in the settings");
+            Ui.Back();
+            yield return Frames(2);
+            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "a mode's Back: the mode choice");
             Click("launcher-coop");
             yield return Frames(2);
             Assert.That(Ui.CurrentPage == GameUi.LauncherStartPage && Ui.LauncherStartPlayers >= 2);
+            Assert.That(Ui.Root.Q("launcher-coop-count"), Is.Not.Null);
+            Ui.Back();
+            yield return Frames(2);
             Click("launcher-online");
             yield return Frames(2);
             Assert.That(Ui.LauncherStartPlayers, Is.EqualTo(0));
             Assert.That(Ui.Root.Q("launcher-host"), Is.Not.Null);
+            Assert.That(Ui.Root.Q("launcher-levelselect"), Is.Null, "online: the level is chosen in the lobby");
             Click("launcher-join");
             yield return Frames(2);
             Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.JoinPage));
             Ui.Back();
             yield return Frames(2);
-            Assert.That(Ui.CurrentPage == GameUi.LauncherStartPage && Ui.LauncherGame == "hp1pc" && Ui.LauncherStartPlayers == 0, "Join's Back: the online tab (it was the grid)");
+            Assert.That(Ui.CurrentPage == GameUi.LauncherStartPage && Ui.LauncherGame == "hp1pc" && Ui.LauncherStartPlayers == 0, "Join's Back: the online screen (it was the grid)");
             Ui.Back();
             yield return Frames(2);
-            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "a game's screen's Back: the grid");
+            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "the online screen's Back: the mode choice");
+            Ui.Back();
+            yield return Frames(2);
+            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "the mode choice's Back: the grid");
             Click("launcher-tile-hp1pc");
             yield return Frames(2);
-            Assert.That(Ui.LauncherStartPlayers, Is.EqualTo(0), "the game's screen reopens in its last mode");
+            Assert.That((Ui.Root.focusController?.focusedElement as VisualElement)?.name, Is.EqualTo("launcher-online"), "the mode choice focuses the last mode");
 
             // Settings: tabs, one Back.
             Click("launcher-game-settings");
@@ -188,7 +209,7 @@ namespace HPRemake.Tests
             Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.GameSettingsPage("hp3pc")));
             Ui.Back();
             yield return Frames(2);
-            Assert.That(Ui.CurrentPage == GameUi.LauncherStartPage && Ui.LauncherGame == "hp1pc", "one Back after three tabs: the game's screen");
+            Assert.That(Ui.CurrentPage == GameUi.LauncherModesPage && Ui.LauncherGame == "hp1pc", "one Back after three tabs: the game's mode choice");
 
             // Lobby: Esc asks; Cancel keeps the lobby; leaving returns to the game's online tab.
             if (GameContentSource.SharedHp2 != null)

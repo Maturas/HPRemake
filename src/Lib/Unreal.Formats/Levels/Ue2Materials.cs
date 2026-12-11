@@ -20,6 +20,9 @@ namespace Unreal.Formats.Levels
         public byte AlphaRef = 128;
         /// <summary>TexPanner: UV units per second (PanDirection·PanRate, **uncertain** scale), 0 otherwise.</summary>
         public float PanU, PanV;
+        /// <summary>The first switch on the diffuse path, if one is present.</summary>
+        public string SwitchPath;
+        public int SwitchCount, SwitchInitialIndex;
         /// <summary>The material classes walked (Shader → FinalBlend → Texture …) for reports.</summary>
         public string Chain;
         public override string ToString() => $"{Material} → {Texture} {Blend}{(TwoSided ? " 2s" : "")}";
@@ -51,19 +54,20 @@ namespace Unreal.Formats.Levels
             return Resolve(set, p, e);
         }
 
-        public static Ue2MaterialInfo Resolve(PackageSet set, string fullPath)
+        public static Ue2MaterialInfo Resolve(PackageSet set, string fullPath, IReadOnlyDictionary<string, int> switchStates = null)
         {
             if (string.IsNullOrEmpty(fullPath)) return null;
             if (!set.Resolve(fullPath, null, out var p, out var e)) return new Ue2MaterialInfo { Material = fullPath };
-            return Resolve(set, p, e);
+            return Resolve(set, p, e, switchStates);
         }
 
-        public static Ue2MaterialInfo Resolve(PackageSet set, Package p, ExportEntry e)
+        public static Ue2MaterialInfo Resolve(PackageSet set, Package p, ExportEntry e, IReadOnlyDictionary<string, int> switchStates = null)
         {
             var info = new Ue2MaterialInfo { Material = p.Name + "." + e.Path };
             var chain = new System.Text.StringBuilder();
+            var visited = new HashSet<ExportEntry>();
             bool blendSet = false, twoSet = false;
-            for (int guard = 0; guard < 16 && e != null; guard++)
+            for (int guard = 0; guard < 16 && e != null && visited.Add(e); guard++)
             {
                 chain.Append(guard > 0 ? ">" : "").Append(e.ClassName);
                 PropertyList props;
@@ -118,9 +122,22 @@ namespace Unreal.Formats.Levels
                     if (next == 0) next = props.GetObject("Material2");
                 }
                 else if (c.Equals("MaterialSwitch", StringComparison.OrdinalIgnoreCase))
-                    next = props.GetObject("Materials", props.GetInt("Current"));
+                {
+                    string path = p.Name + "." + e.Path;
+                    int initial = props.GetInt("Current");
+                    int current = initial;
+                    if (switchStates != null && switchStates.TryGetValue(path, out int selected))
+                        current = selected;
+                    next = SwitchMaterial(props, current, out int count);
+                    if (info.SwitchPath == null && count > 0)
+                    {
+                        info.SwitchPath = path;
+                        info.SwitchCount = count;
+                        info.SwitchInitialIndex = initial >= 0 && initial < count ? initial : 0;
+                    }
+                }
                 else if (c.Equals("MaterialSequence", StringComparison.OrdinalIgnoreCase))
-                    next = 0; // SequenceItems is a struct array (not decoded here): fall back below
+                    next = SequenceMaterial(props);
                 else if (props.Has("Material") && !Textures.Texture.IsTextureClass(c))
                 {
                     if (c.StartsWith("TexPanner", StringComparison.OrdinalIgnoreCase) && info.PanU == 0f && info.PanV == 0f)
@@ -158,6 +175,32 @@ namespace Unreal.Formats.Levels
             }
             info.Chain = chain.ToString();
             return info;
+        }
+
+        static int SwitchMaterial(PropertyList properties, int current, out int count)
+        {
+            count = 0;
+            var materials = properties.Find("Materials");
+            if (materials?.Type != PropertyType.Array) return 0;
+
+            var reader = properties.ValueReader(materials);
+            int length = reader.Index();
+            if (length < 1 || length > reader.Remaining) return 0;
+            count = length;
+            if (current < 0 || current >= count) return 0;
+            for (int i = 0; i < current; i++) reader.Index();
+            return reader.Index();
+        }
+
+        static int SequenceMaterial(PropertyList properties)
+        {
+            var items = properties.Find("SequenceItems");
+            if (items?.Type != PropertyType.Array) return 0;
+            var reader = properties.ValueReader(items);
+            int count = reader.Index();
+            if (count < 1 || count > reader.Remaining) return 0;
+
+            return ObjectReader.ReadProperties(properties.Package, reader).GetObject("Material");
         }
     }
 }

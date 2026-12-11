@@ -28,13 +28,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.DementorSpell.Launch (overrides HGame.baseSpell.Launch)</summary>
-        public override void Launch() { global::HP.Game.HP3.Unported.Call("HGame.DementorSpell.Launch"); }
-        /// <summary>HGame.DementorSpell.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.DementorSpell.Tick"); }
-        /// <summary>HGame.DementorSpell.OnSpellHitHPawn (overrides HGame.baseSpell.OnSpellHitHPawn)</summary>
-        public override bool OnSpellHitHPawn(global::HP.Game.HP3.HGame.HPPawn aHit, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.DementorSpell.OnSpellHitHPawn"); return default; }
-        /// <summary>HGame.DementorSpell.OnSpellHitWall (overrides HGame.baseSpell.OnSpellHitWall)</summary>
-        public override bool OnSpellHitWall(global::HP.Sim.Engine.Actor aWall, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.DementorSpell.OnSpellHitWall"); return default; }
     }
 }

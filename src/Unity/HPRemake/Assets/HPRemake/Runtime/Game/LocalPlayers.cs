@@ -73,12 +73,20 @@ namespace HPRemake.Game
         public string DeviceLabel => HasNoDevice ? "no controller (press A/Start on a gamepad)" : IsKeyboardMouse ? "Keyboard & Mouse" : Devices[0].displayName;
         public bool Uses(InputDevice d) => Array.IndexOf(Devices, d) >= 0;
 
+        /// <summary>
+        /// Not the original (FB1210 C10, co-op): this player chose his own view while a partner controls a Lapifors rabbit
+        /// or a Draconifors bird (the spectate action toggles it; the session clears it when the creature is gone, so the
+        /// next creature is followed again). Presentation only: nothing is sent to the simulation.
+        /// </summary>
+        public bool CreatureOwnView;
+
         /// <summary>Called every frame before ticks run: collects what per-frame reads would otherwise lose.</summary>
         public void Accumulate()
         {
             if (Controls == null) return;
             _mouse += Controls.MouseLook.ReadValue<Vector2>();
             _pressed |= Controls.PressedThisFrame();
+            if (Controls.CoopSpectate != null && Controls.CoopSpectate.WasPressedThisFrame()) CreatureOwnView = !CreatureOwnView;
         }
 
         /// <summary>

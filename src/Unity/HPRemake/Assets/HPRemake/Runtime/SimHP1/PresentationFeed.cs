@@ -24,6 +24,19 @@ namespace HPRemake.Simulation
         object IFxFeed.FxEpoch => this;
     }
 
+    /// <summary>HP3 sprite-emitter state. Each peer reads the emitter definition from its local game data.</summary>
+    public struct Hp3EmitterState
+    {
+        public int Id;
+        public string Class, Name, GestureSpell;
+        public HP.Sim.Vector Location, LineStart, LineTarget;
+        public int Pitch, Yaw, Roll;
+        public bool Placed, Hidden, Killed, HasLine, HasLineTarget, AddOverTime, DeleteOverTime;
+        public float Opacity, GestureRadius, TimeToFill, TimeToHit, TimeSoFar, LineTargetRadius;
+        public int SurfaceId;
+        public float SurfaceRate;
+    }
+
     /// <summary>Per player slot presentation state (the pawn's view of the world that is not an actor pose).</summary>
     public struct SlotPresentation
     {
@@ -39,6 +52,7 @@ namespace HPRemake.Simulation
         public string PawnState;
         public string Subtitle;
         public bool WaitingForParty;
+        public float ScriptFov;
     }
 
     /// <summary>
@@ -60,6 +74,17 @@ namespace HPRemake.Simulation
         public readonly CanvasFrame[] Hud = new CanvasFrame[MaxSlots];
         /// <summary>Co-op cut-scene follow view: the followed player's HUD drawn for view slot i (null = none).</summary>
         public readonly CanvasFrame[] FollowHud = new CanvasFrame[MaxSlots];
+        public bool HasHp3View;
+        public int Hp3CutSceneSlot = -1;
+        public int Hp3DementorSlot = -1;
+        /// <summary>FB1210 C10 (co-op, not the original): the slot whose player controls a Lapifors rabbit or a Draconifors
+        /// bird (−1: none); the other views follow it unless their player chose his own view.</summary>
+        public int Hp3CreatureSlot = -1;
+        public int Hp3MaterialRevision;
+        public readonly List<(int Owner, string Bone, string Sequence, float Frame, float Alpha, int Stage)> Hp3CastChannels = new();
+        public readonly List<(int Owner, string Bone, int Pitch, int Yaw, int Roll, float Alpha)> Hp3BoneTurns = new();
+        public readonly List<Hp3EmitterState> Hp3Emitters = new();
+        public readonly Dictionary<string, int> Hp3MaterialSwitches = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         public void Clear()
         {
@@ -68,6 +93,13 @@ namespace HPRemake.Simulation
             Shadows.Clear();
             Particles.Clear();
             Lights.Clear();
+            HasHp3View = false;
+            Hp3CutSceneSlot = Hp3DementorSlot = Hp3CreatureSlot = -1;
+            Hp3MaterialRevision = 0;
+            Hp3MaterialSwitches.Clear();
+            Hp3CastChannels.Clear();
+            Hp3BoneTurns.Clear();
+            Hp3Emitters.Clear();
         }
     }
 
@@ -141,6 +173,33 @@ namespace HPRemake.Simulation
             w.VarU((uint)f.Lights.Count);
             foreach (var l in f.Lights) w.U8(l.Brightness);
             foreach (var l in f.Lights) w.Str(l.Name);
+            // Optional HP3 state. HP1 and HP2 keep their existing frame layout.
+            if (!f.HasHp3View) return;
+            w.U8((byte)(f.Hp3CutSceneSlot + 1));
+            w.U8((byte)(f.Hp3DementorSlot + 1));
+            foreach (var s in f.Slots) w.F32(s.ScriptFov);
+            w.I32(f.Hp3MaterialRevision);
+            w.VarU((uint)f.Hp3MaterialSwitches.Count);
+            foreach (var state in f.Hp3MaterialSwitches) { w.Str(state.Key); w.I32(state.Value); }
+            foreach (var a in f.Ambient)
+            {
+                w.F32(a.RadiusUe2); w.F32(a.LightScale);
+                w.Bool(a.FullVolume); w.U8(a.Occlusion);
+            }
+            w.VarU((uint)f.Hp3CastChannels.Count);
+            foreach (var c in f.Hp3CastChannels)
+            {
+                w.I32(c.Owner); w.Str(c.Bone); w.Str(c.Sequence);
+                w.F32(c.Frame); w.F32(c.Alpha); w.I32(c.Stage);
+            }
+            w.VarU((uint)f.Hp3BoneTurns.Count);
+            foreach (var b in f.Hp3BoneTurns)
+            {
+                w.I32(b.Owner); w.Str(b.Bone);
+                w.I32(b.Pitch); w.I32(b.Yaw); w.I32(b.Roll); w.F32(b.Alpha);
+            }
+            EncodeHp3Emitters(f.Hp3Emitters, w);
+            w.U8((byte)(f.Hp3CreatureSlot + 1));   // FB1210 C10, appended
         }
 
         static void DecodeSlots(ByteReader r, PresentationFrame f)
@@ -174,7 +233,104 @@ namespace HPRemake.Simulation
             var br = new byte[nl];
             for (int i = 0; i < nl; i++) br[i] = r.U8();
             for (int i = 0; i < nl; i++) f.Lights.Add((r.Str(), br[i]));
+            if (r.Remaining <= 0) return;
+            f.HasHp3View = true;
+            f.Hp3CutSceneSlot = r.U8() - 1;
+            f.Hp3DementorSlot = r.U8() - 1;
+            if (f.Hp3CutSceneSlot >= PresentationFrame.MaxSlots || f.Hp3DementorSlot >= PresentationFrame.MaxSlots)
+                throw new FormatException("HP3 camera slot out of range");
+            for (int i = 0; i < PresentationFrame.MaxSlots; i++) f.Slots[i].ScriptFov = r.F32();
+            f.Hp3MaterialRevision = r.I32();
+            int ns = (int)r.VarU();
+            if (ns < 0 || ns > 1 << 12) throw new FormatException("material switch count out of range");
+            for (int i = 0; i < ns; i++)
+            {
+                string key = r.Str();
+                int value = r.I32();
+                if (key == null) throw new FormatException("material switch name missing");
+                f.Hp3MaterialSwitches[key] = value;
+            }
+            for (int i = 0; i < f.Ambient.Count; i++)
+            {
+                var a = f.Ambient[i];
+                a.RadiusUe2 = r.F32(); a.LightScale = r.F32();
+                a.FullVolume = r.Bool(); a.Occlusion = r.U8();
+                f.Ambient[i] = a;
+            }
+            int channels = (int)r.VarU();
+            if (channels < 0 || channels > 1 << 14) throw new FormatException("cast channel count out of range");
+            for (int i = 0; i < channels; i++)
+                f.Hp3CastChannels.Add((r.I32(), r.Str(), r.Str(), r.F32(), r.F32(), r.I32()));
+            int turns = (int)r.VarU();
+            if (turns < 0 || turns > 1 << 14) throw new FormatException("bone turn count out of range");
+            for (int i = 0; i < turns; i++)
+                f.Hp3BoneTurns.Add((r.I32(), r.Str(), r.I32(), r.I32(), r.I32(), r.F32()));
+            if (r.Remaining > 0) DecodeHp3Emitters(r, f.Hp3Emitters);
+            if (r.Remaining > 0)
+            {
+                f.Hp3CreatureSlot = r.U8() - 1;
+                if (f.Hp3CreatureSlot >= PresentationFrame.MaxSlots) throw new FormatException("HP3 creature slot out of range");
+            }
         }
+
+        static void EncodeHp3Emitters(List<Hp3EmitterState> emitters, ByteWriter w)
+        {
+            w.VarU((uint)emitters.Count);
+            foreach (var e in emitters)
+            {
+                w.I32(e.Id); w.Str(e.Class); w.Str(e.Name);
+                w.U8((byte)((e.Placed ? 1 : 0) | (e.Hidden ? 2 : 0) | (e.Killed ? 4 : 0) |
+                    (e.HasLine ? 8 : 0) | (e.HasLineTarget ? 16 : 0) | (e.AddOverTime ? 32 : 0) | (e.DeleteOverTime ? 64 : 0)));
+                WritePosition(w, e.Location);
+                w.I32(e.Pitch); w.I32(e.Yaw); w.I32(e.Roll);
+                w.F32(e.Opacity);
+                w.I32(e.SurfaceId);
+                if (e.SurfaceId > 0) w.F32(e.SurfaceRate);
+                w.Str(e.GestureSpell);
+                if (e.GestureSpell != null) w.F32(e.GestureRadius);
+                if (!e.HasLine) continue;
+                WritePosition(w, e.LineStart);
+                w.F32(e.TimeToFill); w.F32(e.TimeToHit); w.F32(e.TimeSoFar);
+                if (!e.HasLineTarget) continue;
+                WritePosition(w, e.LineTarget);
+                w.F32(e.LineTargetRadius);
+            }
+        }
+
+        static void DecodeHp3Emitters(ByteReader r, List<Hp3EmitterState> emitters)
+        {
+            int n = (int)r.VarU();
+            if (n < 0 || n > 1 << 14) throw new FormatException("HP3 emitter count out of range");
+            for (int i = 0; i < n; i++)
+            {
+                var e = new Hp3EmitterState { Id = r.I32(), Class = r.Str(), Name = r.Str() };
+                byte flags = r.U8();
+                e.Placed = (flags & 1) != 0; e.Hidden = (flags & 2) != 0; e.Killed = (flags & 4) != 0;
+                e.HasLine = (flags & 8) != 0; e.HasLineTarget = (flags & 16) != 0;
+                e.AddOverTime = (flags & 32) != 0; e.DeleteOverTime = (flags & 64) != 0;
+                e.Location = ReadPosition(r);
+                e.Pitch = r.I32(); e.Yaw = r.I32(); e.Roll = r.I32();
+                e.Opacity = r.F32();
+                e.SurfaceId = r.I32();
+                if (e.SurfaceId > 0) e.SurfaceRate = r.F32();
+                e.GestureSpell = r.Str();
+                if (e.GestureSpell != null) e.GestureRadius = r.F32();
+                if (e.HasLine)
+                {
+                    e.LineStart = ReadPosition(r);
+                    e.TimeToFill = r.F32(); e.TimeToHit = r.F32(); e.TimeSoFar = r.F32();
+                    if (e.HasLineTarget)
+                    {
+                        e.LineTarget = ReadPosition(r);
+                        e.LineTargetRadius = r.F32();
+                    }
+                }
+                if (!string.IsNullOrEmpty(e.Class)) emitters.Add(e);
+            }
+        }
+
+        static void WritePosition(ByteWriter w, HP.Sim.Vector v) { w.F32(v.X); w.F32(v.Y); w.F32(v.Z); }
+        static HP.Sim.Vector ReadPosition(ByteReader r) => new HP.Sim.Vector(r.F32(), r.F32(), r.F32());
 
         // ------------------------------------------------------------------------------------------ shadows
 
@@ -462,6 +618,7 @@ namespace HPRemake.Simulation
                 if (Current.Slots[i].Present) return Current.Slots[i].Player1Only;
             return false;
         }
+        public float ScriptFov(int slot) => Slot(slot, out var s) ? s.ScriptFov : 0f;
         public string PawnState(int slot) => Slot(slot, out var s) ? s.PawnState : null;
 
         /// <summary>The host's live LightBrightness of a script-controlled light (−1 = not sent).</summary>

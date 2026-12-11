@@ -42,6 +42,7 @@ namespace HP.Game.HP3.kwGame
         {
             if (bFading) return;
             if (!bPawnsInCutscenesCanActivate && Other is Pawn p && p.Controller is KWCutController) return;
+            CoopVictim = CoopVictimOf(Other);
             Deactivate(Other, Instigator);
             if (Other is KWPawn k && k.OnTelepitTouch(this)) return;
             bFading = true;
@@ -49,13 +50,42 @@ namespace HP.Game.HP3.kwGame
             GotoState("stateFadeOut");
         }
 
-        KWPawn Hero => Level.PlayerHeroActor as KWPawn;
+        // FB1210 C5 (co-op, owner 2026-12-10; **not the original**: HP3 is single player). The original's pit acts on the
+        // level's hero (Level.PlayerHeroActor): in co-op another player falling in got the leader faded, hurt and moved
+        // while he himself stayed in the pit (alive, and stuck: the pit was busy with the leader). Now the pit acts on the
+        // player who fell in: his view fades, he is hurt (dies if it was his last health) and moved to TelePitDest; the
+        // leader is untouched. A partner falling in while the pit is busy is taken when it is free again. One player:
+        // the victim is the level's hero, as the original.
+
+        /// <summary>FB1210 C5: the other player's hero this fall acts on (null: the level's hero, as the original).</summary>
+        public KWPawn CoopVictim;
+
+        KWPawn Hero => CoopVictim != null && !CoopVictim.bDeleteMe ? CoopVictim : Level.PlayerHeroActor as KWPawn;
+
+        /// <summary>FB1210 C5: a hero played by another player than the leader's (its own controller), else null.</summary>
+        KWPawn CoopVictimOf(Actor other) =>
+            other is KWPawn k && k != Level.PlayerHeroActor && k.Controller is KWHeroController c && c.PlayerIndex >= 0 ? k : null;
+
+        /// <summary>The controller told of the move (the original: the level's hero controller; C5: the partner's own).</summary>
+        KWHeroController HeroControllerForMove => CoopVictim != null && !CoopVictim.bDeleteMe && CoopVictim.Controller is KWHeroController own
+            ? own : Hp3Game.GetHeroController(XLevel);
+
+        /// <summary>The controller whose view fades and whose camera follows the move (the original: the hero's).</summary>
+        Controller HeroControllerForView => Hero?.Controller ?? Level.PlayerHeroActor?.Controller;
 
         void HurtOrKill()
         {
-            var h = Level.PlayerHeroActor;
+            var h = (Pawn)Hero ?? Level.PlayerHeroActor;
             h.Health = 1;
             h.TakeDamage(1, null, h.Location, new Vector(0, 0, 0), null);
+        }
+
+        /// <summary>FB1210 C5: back to NormalTrigger, a partner still standing in the pit (he fell in while it was busy)
+        /// falls now. Partners only: the original never has a second pawn there.</summary>
+        void CoopRetouch()
+        {
+            for (int i = 0; i < Touching.Length; i++)
+                if (CoopVictimOf(Touching[i]) is KWPawn k && IsRelevant(k)) { DoAction(k, k); return; }
         }
 
         public partial class stateFadeIn
@@ -64,7 +94,7 @@ namespace HP.Game.HP3.kwGame
             public override void BeginState(Actor a)
             {
                 var self = (TelePit)a;
-                self.FadeController = self.Spawn<FadeViewDelegate>(self.Level.PlayerHeroActor?.Controller);
+                self.FadeController = self.Spawn<FadeViewDelegate>(self.HeroControllerForView);
                 self.FadeController?.Init(0f, 0f, 0f, 0f, self.TelePitFadeIn, 0);
                 self.SetTimer(self.TelePitFadeIn, false);
             }
@@ -72,10 +102,16 @@ namespace HP.Game.HP3.kwGame
             public override void EndState(Actor a)
             {
                 var self = (TelePit)a;
-                (self.Level.PlayerHeroActor?.Controller as KWHeroController)?.Camera?.GotoLastCameraMode();
+                (self.HeroControllerForView as KWHeroController)?.Camera?.GotoLastCameraMode();
                 self.bFading = false;
             }
-            public override void Timer(Actor a) => a.GotoState("NormalTrigger");
+            public override void Timer(Actor a)
+            {
+                var self = (TelePit)a;
+                self.GotoState("NormalTrigger");
+                self.CoopVictim = null;
+                self.CoopRetouch();
+            }
         }
 
         public partial class stateFadeOut
@@ -89,22 +125,23 @@ namespace HP.Game.HP3.kwGame
                 if (self.bMoveInstantly)
                 {
                     if (self.DamageToDoToHero > 0 && hero != null) hero.AddHealth(-self.DamageToDoToHero);
-                    if (self.Level.PlayerHeroActor.Health <= 0) self.HurtOrKill();
+                    if (((Pawn)hero ?? self.Level.PlayerHeroActor).Health <= 0) self.HurtOrKill();
                     else
                     {
                         if (hero != null)
                         {
                             hero.MovePawnWithoutRotation(self.TelePitDest, true, self.bUseTagForDest);
-                            Hp3Game.GetHeroController(self.XLevel)?.OnPostTelepitMove(self);
+                            self.HeroControllerForMove?.OnPostTelepitMove(self);
                             hero.OnPostTelepitMove(self);
                         }
                         self.bFading = false;
                         self.GotoState("NormalTrigger");
+                        self.CoopVictim = null;
                     }
                     return;
                 }
                 if (hero != null) hero.bTakesDamage = false;
-                self.FadeController = self.Spawn<FadeViewDelegate>(self.Level.PlayerHeroActor?.Controller);
+                self.FadeController = self.Spawn<FadeViewDelegate>(self.HeroControllerForView);
                 self.FadeController?.Init(1f, 0f, 0f, 0f, self.TelePitFadeOut, 0);
                 self.SetTimer(self.TelePitFadeOut + self.ExtraDelayWhileFadedOut, false);
             }
@@ -116,7 +153,7 @@ namespace HP.Game.HP3.kwGame
                 var hero = self.Hero;
                 if (hero == null) return;
                 hero.MovePawn(self.TelePitDest, true, self.bUseTagForDest);
-                Hp3Game.GetHeroController(self.XLevel)?.OnPostTelepitMove(self);
+                self.HeroControllerForMove?.OnPostTelepitMove(self);
                 hero.OnPostTelepitMove(self);
             }
             public override bool IsTelepittingPlayer(TelePit self) => true;
@@ -130,7 +167,7 @@ namespace HP.Game.HP3.kwGame
                     if (self.DamageToDoToHero > 0) hero.AddHealth(-self.DamageToDoToHero);
                     hero.bTakesDamage = true;
                 }
-                if (self.Level.PlayerHeroActor.Health <= 0) self.HurtOrKill();
+                if (((Pawn)hero ?? self.Level.PlayerHeroActor).Health <= 0) self.HurtOrKill();
                 else self.GotoState("stateFadeIn");
             }
         }
@@ -167,8 +204,11 @@ namespace HP.Game.HP3.kwGame
         public virtual void MovePawnWithoutRotation(string S, bool bInstant = default, bool bUseTagInsteadOfLabel = default)
             => MovePawn(S, bInstant, bUseTagInsteadOfLabel, true);
 
-        /// <summary>kwGame.KWPawn.KWGetCamera: the hero controller's camera.</summary>
-        public virtual BaseCam KWGetCamera() => Hp3Game.GetHeroController(XLevel)?.Camera;
+        /// <summary>kwGame.KWPawn.KWGetCamera: the hero controller's camera. Co-op (FB1210 C5, not the original): a pawn
+        /// another player controls uses its own player's camera (the original's single hero controller is the leader's).</summary>
+        public virtual BaseCam KWGetCamera() =>
+            Controller is KWHeroController own && own.PlayerIndex >= 0 && this != Level.PlayerHeroActor && own.Camera != null
+                ? own.Camera : Hp3Game.GetHeroController(XLevel)?.Camera;
 
         /// <summary>kwGame.KWPawn.RelocatePawn: Engine.Pawn's (FancySetLocation), then the trailing companions behind
         /// (their own DegreeOffsetFromBehind / DistanceOffset, 25 UU up; else at the spot), the trail reset.</summary>

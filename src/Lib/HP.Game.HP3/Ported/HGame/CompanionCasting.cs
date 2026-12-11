@@ -297,16 +297,7 @@ namespace HP.Game.HP3.HGame
                     if (!string.IsNullOrEmpty(CompanionLabel[i]) && Instigator != null && EqI(Instigator.Label, CompanionLabel[i]))
                         CompanionActivateTime[i] = Level.TimeSeconds;
             if (Instigator is KWPawn mk && mk.bIsMainPlayer) MainPlayerActivateTime = Level.TimeSeconds;
-            bool B = false;
             float now = Level.TimeSeconds;
-            if (noLabels)
-            {
-                if (hero != null && hero.IsLeadChar()
-                    && (hero.TrailingChar[0] == null || now - CompanionActivateTime[0] < 1.5f)
-                    && (hero.TrailingChar[1] == null || now - CompanionActivateTime[1] < 1.5f)) B = true;
-            }
-            else if ((string.IsNullOrEmpty(CompanionLabel[0]) || now - CompanionActivateTime[0] < 1.5f)
-                     && (string.IsNullOrEmpty(CompanionLabel[1]) || now - CompanionActivateTime[1] < 1.5f)) B = true;
             // FB1126 T19, co-op rule (H3D1, not the original): with several players every player's hero must have cast
             // within the same 1.5 s window (a player-controlled companion has no AI controller to be counted above).
             if (Instigator?.Controller is PlayerController ipc && ipc.PlayerIndex >= 0 && ipc.PlayerIndex < CoopCastTime.Length)
@@ -320,7 +311,21 @@ namespace HP.Game.HP3.HGame
                 if (CoopCastTime[pc.PlayerIndex] == 0f || now - (CoopCastTime[pc.PlayerIndex] - 1f) >= 1.5f) coopOk = false;
             }
             if (players < 2) coopOk = true;
-            if (B && now - MainPlayerActivateTime < 1.5f && coopOk)
+
+            bool TrailingCompanionReady(int index)
+            {
+                var follower = hero.TrailingChar[index];
+                // Claimed companions satisfy the party cast check above through their own player input.
+                return follower == null || now - CompanionActivateTime[index] < 1.5f
+                    || (players > 1 && follower.Controller is PlayerController controller
+                        && controller.Pawn == follower && (uint)controller.PlayerIndex < (uint)CoopCastTime.Length);
+            }
+
+            bool companionsReady = noLabels
+                ? hero != null && (hero.IsLeadChar() || players > 1) && TrailingCompanionReady(0) && TrailingCompanionReady(1)
+                : (string.IsNullOrEmpty(CompanionLabel[0]) || now - CompanionActivateTime[0] < 1.5f)
+                    && (string.IsNullOrEmpty(CompanionLabel[1]) || now - CompanionActivateTime[1] < 1.5f);
+            if (companionsReady && now - MainPlayerActivateTime < 1.5f && coopOk)
             {
                 base.Activate(Other, Instigator);
                 if (bTriggerOnceOnly) { bInitiallyActive = false; SetCollision(false, bBlockActors, bBlockPlayers); }

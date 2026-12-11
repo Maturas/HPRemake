@@ -20,23 +20,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_WizardCard.Purchased (overrides HGame.VendorItem.Purchased)</summary>
-        public override void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.Purchased"); }
-        /// <summary>HGame.VI_WizardCard.SavePersistentData (event)</summary>
-        public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.SavePersistentData"); }
-        /// <summary>HGame.VI_WizardCard.RestorePersistentData (event)</summary>
-        public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.RestorePersistentData"); }
-        /// <summary>HGame.VI_WizardCard.PostPersistentDataRestored</summary>
-        public virtual void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.PostPersistentDataRestored"); }
-        /// <summary>HGame.VI_WizardCard.Reload (overrides HGame.VendorItem.Reload)</summary>
-        public override void Reload() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.Reload"); }
-        /// <summary>HGame.VI_WizardCard.IsValid (overrides HGame.VendorItem.IsValid)</summary>
-        public override bool IsValid() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.IsValid"); return default; }
-        /// <summary>HGame.VI_WizardCard.GetSaleableWizardCard</summary>
-        public virtual void GetSaleableWizardCard() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.GetSaleableWizardCard"); }
-        /// <summary>HGame.VI_WizardCard.SetSkin</summary>
-        public virtual void SetSkin() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.SetSkin"); }
-        /// <summary>HGame.VI_WizardCard.GetCostAndCurrency</summary>
-        public virtual void GetCostAndCurrency() { global::HP.Game.HP3.Unported.Call("HGame.VI_WizardCard.GetCostAndCurrency"); }
     }
 }

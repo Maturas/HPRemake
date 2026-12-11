@@ -22,10 +22,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.SecretAreaMarker.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.SecretAreaMarker.PreBeginPlay"); }
-        /// <summary>HGame.SecretAreaMarker.Activate (overrides HP.Sim)</summary>
-        public override void Activate(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn Instigator) { global::HP.Game.HP3.Unported.Call("HGame.SecretAreaMarker.Activate"); }
         /// <summary>HGame.SecretAreaMarker.SavePersistentData (event)</summary>
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.SecretAreaMarker.SavePersistentData"); }
         /// <summary>HGame.SecretAreaMarker.RestorePersistentData (event)</summary>

@@ -209,12 +209,6 @@ namespace HP.Game.HP3.HGame
         }
         public void Cleanup() => ((HPGenericStudentState)StateNode).Cleanup(this);
         public void AcceptTransaction() => ((HPGenericStudentState)StateNode).AcceptTransaction(this);
-        /// <summary>HGame.HPGenericStudent.Cleanup</summary>
-        public virtual void Global_Cleanup() { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.Cleanup"); }
-        /// <summary>HGame.HPGenericStudent.AcceptTransaction</summary>
-        public virtual void Global_AcceptTransaction() { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.AcceptTransaction"); }
-        /// <summary>HGame.HPGenericStudent.DeclineTransaction</summary>
-        public virtual void DeclineTransaction() { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.DeclineTransaction"); }
         /// <summary>state HGame.HPGenericStudent.StateIdle (has state code: not generated)</summary>
         [global::HP.Sim.State(Auto = true)]
         public new partial class StateIdle : global::HP.Game.HP3.HGame.HPGenericStudent.HPGenericStudentState
@@ -224,8 +218,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class Luring : global::HP.Game.HP3.HGame.HPGenericStudent.HPGenericStudentState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.Luring.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.Luring.Tick"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.HPGenericStudent.Luring ignores Bump
         }
         /// <summary>state HGame.HPGenericStudent.PreSetupForTransaction (has state code: not generated)</summary>
@@ -238,24 +230,18 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class SetupForTransaction : global::HP.Game.HP3.HGame.HPGenericStudent.HPGenericStudentState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.SetupForTransaction.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.SetupForTransaction.Tick"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.HPGenericStudent.SetupForTransaction ignores Bump
         }
         /// <summary>state HGame.HPGenericStudent.DoingVendorTransaction (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class DoingVendorTransaction : global::HP.Game.HP3.HGame.HPGenericStudent.HPGenericStudentState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.DoingVendorTransaction.BeginState"); }
-            public override void AcceptTransaction(global::HP.Game.HP3.HGame.HPGenericStudent self) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.DoingVendorTransaction.AcceptTransaction"); }
-            public override void Cleanup(global::HP.Game.HP3.HGame.HPGenericStudent self) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.DoingVendorTransaction.Cleanup"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.HPGenericStudent.DoingVendorTransaction ignores Bump
         }
         /// <summary>state HGame.HPGenericStudent.PostVendorTransaction (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class PostVendorTransaction : global::HP.Game.HP3.HGame.HPGenericStudent.HPGenericStudentState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.HPGenericStudent.PostVendorTransaction.Tick"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.HPGenericStudent.PostVendorTransaction ignores Bump
         }
     }

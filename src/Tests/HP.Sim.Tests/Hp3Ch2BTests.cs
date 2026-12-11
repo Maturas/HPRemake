@@ -26,7 +26,7 @@ public class Hp3Ch2BTests
     {
         HP.Game.HP3.Unported.Reset();
         var w = HP.Game.HP3.Hp3Classes.LoadLevel(Unreal.Formats.Tests.TestData.RequireHP3(), Hp3ScaffoldTests.Registry(), map);
-        w.Ue2GameStateOption = "GSTATE060";
+        w.Ue2GameStateOption = Environment.GetEnvironmentVariable("PROBE_STATE") ?? "GSTATE060";
         w.BeginPlay();
         var host = HP.Coverage.MapSmoke.Host(w, Unreal.Formats.Core.GameId.HP3);
         Assert.True(host.AddPlayer(0), "slot 0 could not join");
@@ -60,7 +60,7 @@ public class Hp3Ch2BTests
         Skip.If(Environment.GetEnvironmentVariable("HP_PROBE") == null, "manual probe");
         HP.Game.HP3.Unported.Reset();
         var w = HP.Game.HP3.Hp3Classes.LoadLevel(Unreal.Formats.Tests.TestData.RequireHP3(), Hp3ScaffoldTests.Registry(), Environment.GetEnvironmentVariable("PROBE_MAP") ?? "HP3_Ch2DraconiforsB");
-        w.Ue2GameStateOption = "GSTATE060";
+        w.Ue2GameStateOption = Environment.GetEnvironmentVariable("PROBE_STATE") ?? "GSTATE060";
         w.BeginPlay();
         var names = (Environment.GetEnvironmentVariable("PROBE_OBJECTS") ?? "").Split(',').Select(x => x.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var lines = new List<string>();
@@ -497,7 +497,10 @@ public class Hp3Ch2BTests
     /// round, the chamber and the exit to HP3_Quidditch (GState070).
     /// </summary>
     [SkippableFact]
-    public void Ch2_ChallengeAThenBByInputWins()
+    public void Ch2_ChallengeAThenBByInputWins() => PlayCh2Whole();
+
+    /// <summary>The test's play; returns map B's world at its end (H3.28: <see cref="Hp3LongRouteTests"/>).</summary>
+    internal World PlayCh2Whole()
     {
         var a = Hp3Ch2Tests.Start(_o);
         Hp3Ch2Tests.SectionA(a); Hp3Ch2Tests.SectionB(a); Hp3Ch2Tests.SectionC(a); Hp3Ch2Tests.SectionD(a);
@@ -512,6 +515,7 @@ public class Hp3Ch2BTests
         Assert.Equal(10, Hp3Game.ChallengeStarManagerOf(r.w).NumFound());
         Assert.True(r.Played("6512DracFinal_WIN"), "10 of 10 stars: the win");
         SectionChamberToQuidditch(r, true);
+        return r.w;
     }
     /// <summary>
     /// Part K's star room (P): through the JJ door into the K room; Depulso at the plate high on the east wall

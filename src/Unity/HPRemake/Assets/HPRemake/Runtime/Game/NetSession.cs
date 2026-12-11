@@ -177,9 +177,12 @@ namespace HPRemake.Game
 
         // =============================================================================================== host
 
-        public bool StartHost(ushort port, string listenAddress = "0.0.0.0")
+        bool _requiresHp3;
+
+        public bool StartHost(ushort port, string listenAddress = "0.0.0.0", bool requiresHp3 = false)
         {
             Stop();
+            _requiresHp3 = requiresHp3;
             CreateManager("NetworkManager (host)");
             Transport.SetConnectionData(true, "127.0.0.1", port, listenAddress);
             Manager.ConnectionApprovalCallback = Approve;
@@ -212,6 +215,13 @@ namespace HPRemake.Game
             {
                 res.Approved = false;
                 res.Reason = $"version mismatch: the host runs network version {NetProtocol.Version}, this game {version}. Both machines need the same build.";
+                Debug.Log($"[Net] Host: refused client {req.ClientNetworkId}: {res.Reason}");
+                return;
+            }
+            if (_requiresHp3 && !NetProtocol.ApprovalSupportsHp3(req.Payload))
+            {
+                res.Approved = false;
+                res.Reason = "This lobby requires a build with HP3 online co-op support.";
                 Debug.Log($"[Net] Host: refused client {req.ClientNetworkId}: {res.Reason}");
                 return;
             }
@@ -296,8 +306,9 @@ namespace HPRemake.Game
             var r = new ByteReader(ReadAll(reader));
             if (!_clients.TryGetValue(sender, out var cs)) return;
             int localIndex = r.U8();
-            int slot = HostAllocate?.Invoke(sender, localIndex) ?? -1;
-            if (slot >= 0) cs.Slots.Add((localIndex, slot));
+            int existing = cs.Slots.FindIndex(x => x.localIndex == localIndex);
+            int slot = existing >= 0 ? cs.Slots[existing].slot : HostAllocate?.Invoke(sender, localIndex) ?? -1;
+            if (existing < 0 && slot >= 0) cs.Slots.Add((localIndex, slot));
             var reply = new AssignMessage { Slots = cs.Slots.ToArray(), Refused = slot < 0, Reason = slot < 0 ? "session full (3 players)" : null };
             SendAssign(sender, reply);
         }

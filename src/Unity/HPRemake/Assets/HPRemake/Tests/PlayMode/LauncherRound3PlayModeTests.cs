@@ -179,8 +179,14 @@ namespace HPRemake.Tests
                     yield return Frames(2);
                     InputSystem.QueueStateEvent(kb, new KeyboardState());
                     yield return Frames(2);
-                    Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "U13: Esc goes back one screen (UI1: a game's screen → the grid)");
-                    Ui.ShowStart("hp1pc", 1);
+                    Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "U13: Esc goes back one screen (UI2: a mode's screen → the mode choice)");
+                    Assert.That(Ui.LauncherGame, Is.EqualTo("hp1pc"));
+                    InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Escape));
+                    yield return Frames(2);
+                    InputSystem.QueueStateEvent(kb, new KeyboardState());
+                    yield return Frames(2);
+                    Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "U13: Esc again: the mode choice → the grid");
+                    Ui.ShowGameModes("hp1pc");
                     yield return Frames(2);
                     InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Right));
                     yield return Frames(2);

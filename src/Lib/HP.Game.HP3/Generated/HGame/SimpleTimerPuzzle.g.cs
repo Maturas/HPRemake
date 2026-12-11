@@ -26,17 +26,11 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State(Auto = true)]
         public partial class Inactive : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Inactive.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Inactive.Trigger"); }
         }
         /// <summary>state HGame.SimpleTimerPuzzle.Active (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class Active : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Active.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Active.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Active.Timer"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.SimpleTimerPuzzle.Active.Trigger"); }
         }
     }
 }

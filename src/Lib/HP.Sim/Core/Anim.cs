@@ -7,6 +7,37 @@ namespace HP.Sim
     {
         public float Time;
         public Name Function;
+        /// <summary>H3.CHK (UE2): an AnimNotify object added by AActor::AddNotifyObj (FMeshAnimNotify.NotifyObject); when set
+        /// the notify calls its Notify(owner) instead of a script function (USkeletalMeshInstance::UpdateAnimation).</summary>
+        public IAnimNotifyObject Obj;
+    }
+
+    /// <summary>
+    /// H3.CHK (UE2): an Engine.AnimNotify object (Actor.AnimNotifys: AnimNotify_Sound, kwGame.AnimNotify_KWSound …).
+    /// AActor::SetAnimNotifys adds each to the sequence <see cref="NotifyAnimName"/> of the actor's animation (AActor::
+    /// AddNotifyObj, HP3 Engine.dll!0x104dce40) at <see cref="NotifyFrame"/> / (NumFrames − 1) — or at
+    /// <see cref="NotifyTime"/> when the frame is 0 or not inside the sequence; the mesh instance calls
+    /// <see cref="Notify"/> with the mesh's actor when the animation passes it.
+    /// </summary>
+    [Ue2]
+    public interface IAnimNotifyObject
+    {
+        Name NotifyAnimName { get; }
+        float NotifyTime { get; }
+        float NotifyFrame { get; }
+        void Notify(Engine.Actor owner);
+    }
+
+    /// <summary>
+    /// H3.CHK (UE2): the AnimNotify objects of an actor's Actor.AnimNotifys (its map properties, else its class defaults),
+    /// read from the original packages by the level loader; <see cref="Find"/> gives back an object by the key a snapshot's
+    /// notify log stores.
+    /// </summary>
+    [Ue2]
+    public interface IUe2NotifyObjects
+    {
+        IReadOnlyList<(string Key, IAnimNotifyObject Obj)> For(Engine.Actor actor);
+        IAnimNotifyObject Find(string key);
     }
 
     /// <summary>The parts of a mesh animation sequence the simulation reads (UE1 FMeshAnimSeq).</summary>

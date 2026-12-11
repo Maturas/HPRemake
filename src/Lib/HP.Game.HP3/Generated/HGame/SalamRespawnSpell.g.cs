@@ -26,15 +26,10 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.SalamRespawnSpell.RespawnMander</summary>
-        public virtual void RespawnMander() { global::HP.Game.HP3.Unported.Call("HGame.SalamRespawnSpell.RespawnMander"); }
-        /// <summary>HGame.SalamRespawnSpell.Destroyed (event) (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.SalamRespawnSpell.Destroyed"); }
         /// <summary>state HGame.SalamRespawnSpell.StateProjectile</summary>
         [global::HP.Sim.State]
         public new partial class StateProjectile : global::HP.Game.HP3.HGame.baseSpell.baseSpellState
         {
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.SalamRespawnSpell.StateProjectile.Tick"); }
         }
     }
 }

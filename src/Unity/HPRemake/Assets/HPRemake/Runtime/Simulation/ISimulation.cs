@@ -189,7 +189,7 @@ namespace HPRemake.Simulation
         /// <summary>
         /// UE2 bone attachments (HP3, Engine.Actor.AttachToBone: the heroes' held wands, prop wands): the actor whose
         /// drawn mesh carries this one (Base), the bone, and Actor.RelativeLocation (UU, bone axes) / RelativeRotation.
-        /// 0/null when not attached. Local only (not in the net codec).
+        /// 0/null when not attached. Sent to online guests since actor-state v8 (FB1210 C7).
         /// </summary>
         public int AttachParentId;
         public string AttachBone;

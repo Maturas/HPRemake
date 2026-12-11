@@ -92,6 +92,7 @@ namespace HPRemake.Content
         public ActorView SkyZone;
         /// <summary>HP3 (UE2, H3.4): the level's static lights and zone ambient for mesh actors (characters); null for UE1 levels.</summary>
         public Unreal.Formats.Levels.Lighting.Ue2ActorLighting Ue2ActorLights;
+        public Ue2LevelResources Ue2Resources { get; internal set; }
         /// <summary>PF_Mirrored planes (HP2; MirrorRig).</summary>
         public readonly List<MirrorSurface> Mirrors = new List<MirrorSurface>();
         /// <summary>Where the player starts (PlayerStart, else the placed player pawn): Unity position + Unreal rotator.</summary>

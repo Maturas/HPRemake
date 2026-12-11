@@ -35,16 +35,29 @@ public class Hp3InsideHubTests
     internal sealed class Run
     {
         public World w; public SimHost host; public KWHeroController controller; public ITestOutputHelper o;
+        public int Players = 1;
         public readonly System.Collections.Generic.List<string> Scenes = new System.Collections.Generic.List<string>();
         public Pawn Hero => controller.Pawn;
         public string Where => $"{Hero?.ObjectName} {Hero?.Location} {Hero?.Physics} scene {KWCutScene.Playing(w)?.ScriptFileName}";
         public bool Playing(string scene) => string.Equals(KWCutScene.Playing(w)?.ScriptFileName, scene, StringComparison.OrdinalIgnoreCase);
         public bool Played(string scene) => Scenes.Contains(scene.ToUpperInvariant());
+        /// <summary>Called after every step (test tracing).</summary>
+        public Action AfterStep;
+        /// <summary>H3.29: the test player's own rhythms belong to the run, not to the process (they were statics, carried
+        /// from whatever test had run before on the process or the thread, and shared by tests running in parallel):
+        /// the minigames' sway (Hp3MiniGameTests.Footwork), the exam's dodge (Hp3HarryExamTests.DodgeStrafe), the
+        /// skeleton fights' strafe (Hp3ShackTests.Strafe; SmartStrafe while set).</summary>
+        public int SwayDir = 1, SwayClock, SwayPeriod = int.Parse(Environment.GetEnvironmentVariable("DEV_SWAY") ?? "45");
+        public int DodgeDir = 1, DodgeClock;
+        public bool SmartStrafe;
+        public float StrafeDir = 1f;
+        public int StrafeStuck, StrafeSince;
         public void Step(DeviceInput[] input)
         {
             host.Step(host.Tick, input);
             var p = KWCutScene.Playing(w)?.ScriptFileName;
             if (p != null && (Scenes.Count == 0 || Scenes[^1] != p.ToUpperInvariant())) { Scenes.Add(p.ToUpperInvariant()); o.WriteLine($"t{w.Level.TimeSeconds:0.0} scene {p}"); }
+            AfterStep?.Invoke();
         }
         public void Idle(int ticks, Func<bool> until = null)
         {
@@ -58,14 +71,20 @@ public class Hp3InsideHubTests
         /// <summary>Walks the waypoints by input until <paramref name="until"/> holds (a scene started by touch).</summary>
         public void WalkUntil(int ticks, string goal, Func<bool> until, params Hp3Autopilot.Waypoint[] waypoints)
         {
-            var route = new Hp3Autopilot(w, waypoints);
+            var routes = Enumerable.Range(0, Players).Select(_ => new Hp3Autopilot(w, waypoints)).ToArray();
+            var input = new DeviceInput[Players];
             for (int i = 0; i < ticks && !until(); i++)
             {
-                var input = new DeviceInput();
-                route.Think(ref input);
-                Step(new[] { input });
+                for (int slot = 0; slot < Players; slot++)
+                {
+                    input[slot] = default;
+                    var seat = slot == 0 ? Hp3Game.GetHeroController(w) : host.ControllerOf(slot) as KWHeroController;
+                    routes[slot].Think(seat, ref input[slot]);
+                }
+                Step(input);
             }
-            o.WriteLine(string.Join("\n", route.Log));
+            for (int slot = 0; slot < Players; slot++)
+                o.WriteLine($"slot {slot}: {host.PlayerPawnOf(slot)?.Location}\n{string.Join("\n", routes[slot].Log)}");
             Assert.True(until(), $"Harry should {goal}: {Where}");
         }
     }
@@ -75,30 +94,57 @@ public class Hp3InsideHubTests
     /// â‰120 UU behind â€” until <paramref name="until"/> holds.</summary>
     internal static void FollowTrail(Run r, Pawn leader, int ticks, string goal, Func<bool> until)
     {
-        var crumbs = new System.Collections.Generic.Queue<Vector>();
-        var last = leader.Location;
-        var wp = new Hp3Autopilot.Waypoint { At = leader.Location, Radius = 40f, Until = () => false, Name = "trail" };
-        var pilot = new Hp3Autopilot(r.w, new[] { wp }) { StuckTicks = int.MaxValue };
-        bool inScene = false;
+        var seats = Enumerable.Range(0, r.Players).Select(i => Assert.IsAssignableFrom<KWHeroController>(r.host.ControllerOf(i))).ToArray();
+        var followers = seats.Select(controller => new TrailFollower(r.w, controller, leader.Location)).ToArray();
+        var input = new DeviceInput[r.Players];
         for (int t = 0; t < ticks && !until(); t++)
         {
-            var hero = r.Hero;
-            if (hero == null || KWCutScene.Playing(r.w) != null) { r.Step(null); inScene = true; continue; }
-            if (inScene && crumbs.Count > 0)
+            bool inScene = KWCutScene.Playing(r.w) != null;
+            for (int i = 0; i < followers.Length; i++) input[i] = followers[i].Think(leader.Location, inScene);
+            r.Step(input);
+        }
+        Assert.True(until(), $"Harry should {goal}: {r.Where}; {leader.ObjectName} at {leader.Location} {leader.Controller?.GetStateName()}");
+    }
+
+    sealed class TrailFollower
+    {
+        readonly System.Collections.Generic.Queue<Vector> crumbs = new();
+        readonly Hp3Autopilot.Waypoint waypoint;
+        readonly Hp3Autopilot pilot;
+        readonly KWHeroController controller;
+        Vector last;
+        bool wasInScene;
+
+        public TrailFollower(World world, KWHeroController controller, Vector start)
+        {
+            this.controller = controller;
+            last = start;
+            waypoint = new Hp3Autopilot.Waypoint { At = start, Radius = 40f, Until = () => false, Name = "trail" };
+            pilot = new Hp3Autopilot(world, new[] { waypoint }) { StuckTicks = int.MaxValue };
+        }
+
+        public DeviceInput Think(Vector leader, bool inScene)
+        {
+            var hero = controller.Pawn;
+            if (hero == null || inScene) { wasInScene = true; return default; }
+            if (wasInScene && crumbs.Count > 0)
             {
                 var arr = crumbs.ToArray();
                 int best = 0;
                 for (int k = 1; k < arr.Length; k++) if ((arr[k] - hero.Location).Size() < (arr[best] - hero.Location).Size()) best = k;
                 for (int k = 0; k <= best; k++) crumbs.Dequeue();
             }
-            inScene = false;
-            if ((leader.Location - last).Size() > 64f) { crumbs.Enqueue(leader.Location); last = leader.Location; }
+            wasInScene = false;
+            if ((leader - last).Size() > 64f) { crumbs.Enqueue(leader); last = leader; }
             while (crumbs.Count > 0 && (crumbs.Peek() - hero.Location).Size2D() < 48f) crumbs.Dequeue();
             var input = new DeviceInput();
-            if (crumbs.Count > 0 && (leader.Location - hero.Location).Size2D() > 120f) { wp.At = crumbs.Peek(); pilot.Think(ref input); }
-            r.Step(new[] { input });
+            if (crumbs.Count > 0 && (leader - hero.Location).Size2D() > 120f)
+            {
+                waypoint.At = crumbs.Peek();
+                pilot.Think(controller, ref input);
+            }
+            return input;
         }
-        Assert.True(until(), $"Harry should {goal}: {r.Where}; {leader.ObjectName} at {leader.Location} {leader.Controller?.GetStateName()}");
     }
 
     /// <summary>hp3content4: the hero walks by input toward <paramref name="goal"/> along the map's navigation network â€”
@@ -108,6 +154,7 @@ public class Hp3InsideHubTests
     {
         Hp3Autopilot pilot = null;
         var log = new System.Collections.Generic.List<string>();
+        var inputs = new DeviceInput[r.controller.PlayerIndex + 1];
         int plans = 0;
         for (int t = 0; t < ticks && !until(); t++)
         {
@@ -121,9 +168,9 @@ public class Hp3InsideHubTests
                 pilot = new Hp3Autopilot(r.w, wps) { StuckTicks = 300 };
             }
             if (pilot == null) { r.Step(null); continue; }
-            var input = new DeviceInput();
-            pilot.Think(ref input);
-            r.Step(new[] { input });
+            inputs[r.controller.PlayerIndex] = default;
+            pilot.Think(r.controller, ref inputs[r.controller.PlayerIndex]);
+            r.Step(inputs);
             if (pilot.Done || pilot.Stuck) { log.AddRange(pilot.Log); }
         }
         if (pilot != null && !pilot.Done) log.AddRange(pilot.Log);
@@ -131,15 +178,18 @@ public class Hp3InsideHubTests
         Assert.True(until(), $"Harry should {what}: {r.Where}");
     }
 
-    internal static Run StartMap(ITestOutputHelper o, string map, string gameState)
+    /// <param name="from">H3.26: the level the hero travelled from (KWPawn.PreviousLevelName → KWHeroController.TravelPostAccept:
+    /// the SmartStart for it, as the session's travel does before the first tick); null: a direct load.</param>
+    internal static Run StartMap(ITestOutputHelper o, string map, string gameState, int players = 1, string from = null)
     {
         HP.Game.HP3.Unported.Reset();
         var w = Hp3Classes.LoadLevel(TestData.RequireHP3(), Hp3ScaffoldTests.Registry(), map);
         w.Ue2GameStateOption = gameState;
         w.BeginPlay();
         var host = HP.Coverage.MapSmoke.Host(w, Unreal.Formats.Core.GameId.HP3);
-        Assert.True(host.AddPlayer(0), "slot 0 could not join");
-        var r = new Run { w = w, host = host, controller = Hp3Game.GetHeroController(w), o = o };
+        for (int slot = 0; slot < players; slot++) Assert.True(host.AddPlayer(slot), $"slot {slot} could not join");
+        var r = new Run { w = w, host = host, controller = Hp3Game.GetHeroController(w), o = o, Players = players };
+        if (from != null && r.controller.Pawn is KWPawn traveller) { traveller.PreviousLevelName = from; r.controller.TravelPostAccept(); }
         // The level-start scene can hand over to the next one after a gap: wait for a whole second without a scene.
         for (int quiet = 0, i = 0; quiet < 60 && i < 60 * 120; i++)
         {
@@ -155,11 +205,15 @@ public class Hp3InsideHubTests
     /// (Neville LeadActor Harry NevRoute01), Harry follows Neville down through the grounds by input (the pixie-game
     /// teaser 4025PixieGameTeaser on the way) to the Care of Magical Creatures gate: ChangeLevelCOMC â†’ HP3_COMC.
     /// </summary>
-    [SkippableFact]
-    public void Grounds040_FollowNevilleToComcByInput()
+    [SkippableTheory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Grounds040_FollowNevilleToComcByInput(int players)
     {
-        var r = StartMap(_o, "HP3_GroundsHub", "GSTATE040");
+        var r = StartMap(_o, "HP3_GroundsHub", "GSTATE040", players);
         Assert.True(r.Played("4000GroundsIntro"), "the grounds open with 4000GroundsIntro");
+        var party = Enumerable.Range(0, players).Select(i => Assert.IsAssignableFrom<Pawn>(r.host.PlayerPawnOf(i))).ToArray();
+        var starts = party.Select(pawn => pawn.Location).ToArray();
         var neville = Assert.IsAssignableFrom<Pawn>(r.w.FindActor("Neville3"));
         Assert.Equal("stateLeadingActor", neville.Controller?.GetStateName().ToString());
         FollowTrail(r, neville, 60 * 150, "follow Neville to the COMC gate", () => Hp3Game.PendingTravel(r.w) != null);
@@ -167,12 +221,18 @@ public class Hp3InsideHubTests
         Assert.True(r.Played("4025PixieGameTeaser"), "the pixie-game teaser on the way");
         Assert.True(r.Played("ChangeLevelCOMC"));
         Assert.StartsWith("HP3_COMC", Hp3Game.PendingTravel(r.w), StringComparison.OrdinalIgnoreCase);
+        for (int i = 0; i < players; i++)
+        {
+            Assert.Same(party[i], r.host.PlayerPawnOf(i));
+            Assert.True((party[i].Location - starts[i]).Size2D() > 500f, $"slot {i} should cross the grounds");
+            Assert.True((party[i].Location - r.Hero.Location).Size() < 240f, $"slot {i} should reach the gate with Harry");
+        }
     }
 
-    internal static Run Start010(ITestOutputHelper o)
+    internal static Run Start010(ITestOutputHelper o, int players = 1)
     {
-        var w = Load("GSTATE010", out var host);
-        var r = new Run { w = w, host = host, controller = Hp3Game.GetHeroController(w), o = o };
+        var w = Load("GSTATE010", out var host, players);
+        var r = new Run { w = w, host = host, controller = Hp3Game.GetHeroController(w), o = o, Players = players };
         r.WaitScenes();
         Assert.True(r.Played("1005TASKEDSHOP"), "the hub opens with 1005TaskedShop");
         return r;
@@ -187,10 +247,12 @@ public class Hp3InsideHubTests
     /// FredRoute2), takes the moving stair 5 â†’ 7 (movingStairs05To07) and walks to the shop: 1035HermioneExit (Hermione
     /// leaves, the scene continues into the shop's introduction and sets the next objective).
     /// </summary>
-    [SkippableFact]
-    public void Hub010_ToTheShopByInput()
+    [SkippableTheory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Hub010_ToTheShopByInput(int players)
     {
-        var r = Start010(_o);
+        var r = Start010(_o, players);
         RouteToTheShop(r);
     }
 
@@ -209,7 +271,8 @@ public class Hp3InsideHubTests
             Hp3Autopilot.P(-2207f, -15f, 30f), Hp3Autopilot.P(-2069f, -48f, 10f));
         r.WaitScenes();
         r.o.WriteLine($"third floor: {r.Where}");
-        Assert.True(r.Hero.Location.Z > 950f, "the moving stair takes Harry to the third floor");
+        for (int slot = 0; slot < r.Players; slot++)
+            Assert.True(r.host.PlayerPawnOf(slot)?.Location.Z > 950f, $"the moving stair should take slot {slot} to the third floor");
         // The fixed flight to the fifth floor; 1030MeetMcGandDumbl at its top.
         r.WalkUntil(60 * 60, "meet McGonagall and Dumbledore", () => r.Playing("1030MeetMcGandDumbl"),
             Hp3Autopilot.P(-610f, 284f, 30f), Hp3Autopilot.P(-922f, 256f, 30f), Hp3Autopilot.P(-1259f, 293f, 30f),
@@ -223,7 +286,8 @@ public class Hp3InsideHubTests
             Hp3Autopilot.P(-2228f, -300f, 30f), Hp3Autopilot.P(-2069f, -139f, 10f));
         r.WaitScenes();
         r.o.WriteLine($"seventh floor: {r.Where}");
-        Assert.True(r.Hero.Location.Z > 1990f, "the moving stair takes Harry to the seventh floor");
+        for (int slot = 0; slot < r.Players; slot++)
+            Assert.True(r.host.PlayerPawnOf(slot)?.Location.Z > 1990f, $"the moving stair should take slot {slot} to the seventh floor");
         // Along the seventh floor to the shop.
         r.WalkUntil(60 * 60, "reach the shop", () => r.Playing("1035HermioneExit"),
             Hp3Autopilot.P(-454f, -116f, 30f), Hp3Autopilot.P(131f, -354f, 30f), Hp3Autopilot.P(118f, -1053f, 30f),

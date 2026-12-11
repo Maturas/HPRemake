@@ -28,22 +28,14 @@ namespace HP.Game.HP3.kwGame
             { if (Super is LoopMoverState s) return s.GetPauseTime(self); else return self.Global_GetPauseTime(); }
         }
         public float GetPauseTime() => ((LoopMoverState)StateNode).GetPauseTime(this);
-        /// <summary>kwGame.LoopMover.BeginPlay (overrides HP.Sim)</summary>
-        public override void Global_BeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.BeginPlay"); }
-        /// <summary>kwGame.LoopMover.DoOpen (overrides HP.Sim)</summary>
-        public override void DoOpen() { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.DoOpen"); }
         /// <summary>kwGame.LoopMover.GetPauseTime: declared in states only, empty global body</summary>
         public virtual float Global_GetPauseTime() { return default; }
         /// <summary>state kwGame.LoopMover.LoopMove (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class LoopMove : global::HP.Game.HP3.kwGame.LoopMover.LoopMoverState
         {
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.LoopMove.Trigger"); }
-            public override float GetPauseTime(global::HP.Game.HP3.kwGame.LoopMover self) { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.LoopMove.GetPauseTime"); return default; }
-            public override void UnTrigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.LoopMove.UnTrigger"); }
             // kwGame.LoopMover.LoopMove.KeyFrameReached: not state-dispatched (HP.Sim declares KeyFrameReached as a plain method)
             // kwGame.LoopMover.LoopMove.InterpolateEnd: not state-dispatched (HP.Sim declares InterpolateEnd as a plain method)
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.LoopMover.LoopMove.BeginState"); }
         }
     }
 }

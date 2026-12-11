@@ -5,7 +5,6 @@ using HPRemake.Simulation;
 using Unreal.Formats.Particles;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Emitter3 = HP.Game.HP3.Engine.Emitter;
 
 namespace HPRemake.Game
 {
@@ -77,12 +76,9 @@ namespace HPRemake.Game
             public string Class, Name;
             /// <summary>FB1126 T22: KW's Emitter line (fTimeToFill, bAddOverTime, bDeleteOverTime, the LineExpression
             /// delegate's object: RetractumSpell.LineForFX).</summary>
-            public HP.Game.HP3.HGame.RetractumSpell LineSpell;
-            public float TimeToFill;
-            public bool AddOverTime, DeleteOverTime;
+            public Hp3EmitterState State;
             public HP.Sim.Vector LastTargetLoc;
             public float LastTargetRad;
-            public HP.Game.HP3.HGame.LumosSparklesTrigger LumosSurface;
             public MeshFilter SurfaceFilter;
             public Vector3[] SurfaceVertices;
             public int[] SurfaceTriangles;
@@ -99,24 +95,17 @@ namespace HPRemake.Game
         /// </summary>
         HP.Sim.Vector LineForFX(Sys s, float Alpha)
         {
-            var sp = s.LineSpell;
-            if (sp.TargetActor != null && !sp.TargetActor.bDeleteMe)
-            {
-                s.LastTargetLoc = sp.TargetActor.Location;
-                if (sp.TargetActor is HP.Game.HP3.HGame.RetractumTarget rt) s.LastTargetRad = rt.fSpellEndSize;
-                else if (sp.TargetActor is HP.Game.HP3.HGame.SpellTrigger st) s.LastTargetRad = st.fSpellEndSize;
-                else s.LastTargetRad = sp.TargetActor.CollisionRadius;
-            }
+            var state = s.State;
             float FRand() => (float)_rng.NextDouble();
-            var d = s.LastTargetLoc - sp.Start;
+            var d = s.LastTargetLoc - state.LineStart;
             float dist = (float)Math.Sqrt(d.X * d.X + d.Y * d.Y + d.Z * d.Z);
-            float tt = sp.fTimeToHit;
+            float tt = state.TimeToHit;
             // The script calls FClamp(0.0, 1.0, fTimeSoFar / fTimeToHit): value 0 below the lower bound 1 gives 1 always,
             // so the lasso factor is Alpha³·lastTargetRad (as the original computes it).
-            float lasso = Alpha / FClampUe(0f, 1f, sp.fTimeSoFar / tt);
+            float lasso = Alpha / FClampUe(0f, 1f, state.TimeSoFar / tt);
             lasso *= s.LastTargetRad * lasso * lasso;
-            float swirl = 70f * Alpha * FClampUe(2f - sp.fTimeSoFar / tt, 0f, 1f);
-            float ang = 5f * (sp.fTimeSoFar + 6.28f) * (1f - Alpha);
+            float swirl = 70f * Alpha * FClampUe(2f - state.TimeSoFar / tt, 0f, 1f);
+            float ang = 5f * (state.TimeSoFar + 6.28f) * (1f - Alpha);
             var origin = new HP.Sim.Vector(0f, -Alpha * dist, 0f);   // Alpha·(−Y)·VSize
             float zs = (1f + lasso) * (1f - 2f * FRand()) + swirl * (float)Math.Sin(ang);
             float ys = 1f - 2f * FRand();
@@ -128,16 +117,16 @@ namespace HPRemake.Game
         /// <summary>Core.Object.FClamp(V, A, B) as the engine computes it (execFClamp: Clamp(V, A, B) =
         /// V &lt; A ? A : V &lt; B ? V : B).</summary>
         static float FClampUe(float v, float a, float b) => v < a ? a : v < b ? v : b;
-        readonly Dictionary<Type, string> _spellIcons = new Dictionary<Type, string>();
+        readonly Dictionary<string, string> _spellIcons = new(StringComparer.OrdinalIgnoreCase);
 
-        string SpellIcon(Type spellClass)
+        string SpellIcon(string spellClass)
         {
             if (spellClass == null) return null;
             if (_spellIcons.TryGetValue(spellClass, out var t)) return t;
-            try { lock (_sim.Registry) t = Ue2EmitterReader.ClassDefaultObject(_sim.Registry, spellClass.Name, "SpellIcon"); }
-            catch (Exception ex) { Debug.LogWarning($"[Emitters] SpellIcon of {spellClass.Name}: {ex.Message}"); t = null; }
+            try { t = WithClasses(reg => Ue2EmitterReader.ClassDefaultObject(reg, spellClass, "SpellIcon")); }
+            catch (Exception ex) { Debug.LogWarning($"[Emitters] SpellIcon of {spellClass}: {ex.Message}"); t = null; }
             _spellIcons[spellClass] = t;
-            Debug.Log($"[Emitters] spell symbol of {spellClass.Name}: {t ?? "none"}");
+            Debug.Log($"[Emitters] spell symbol of {spellClass}: {t ?? "none"}");
             return t;
         }
 
@@ -146,31 +135,41 @@ namespace HPRemake.Game
         readonly Dictionary<string, List<Ue2SpriteEmitterDef>> _defsByPlaced = new Dictionary<string, List<Ue2SpriteEmitterDef>>(StringComparer.OrdinalIgnoreCase);
         readonly List<int> _gone = new List<int>();
         Hp3Simulation _sim;
+        LevelInstance _level;
+        int _clientEpoch = -1;
+        readonly List<Hp3EmitterState> _localEmitters = new();
         System.Random _rng = new System.Random(1234);
 
         float R(Ue2Range r) => r.Min == r.Max ? r.Min : r.Min + (float)_rng.NextDouble() * (r.Max - r.Min);
         Vector3 R(Ue2RangeVector v) => new Vector3(R(v.X), R(v.Y), R(v.Z));
 
-        List<Ue2SpriteEmitterDef> DefsFor(Emitter3 e)
+        T WithClasses<T>(Func<Unreal.Formats.Script.ClassRegistry, T> read)
         {
-            string cls = e.GetType().Name;
+            if (_sim == null) return _level.Source.WithClasses(read);
+            lock (_sim.Registry) return read(_sim.Registry);
+        }
+
+        List<Ue2SpriteEmitterDef> DefsFor(Hp3EmitterState e)
+        {
+            string cls = e.Class;
             // A placed emitter (bNoDelete, from the map) may carry its own Emitters sub-objects in the map package; else
             // the class defaults' Emitters.
-            if (e.bNoDelete && !e.ObjectName.IsNone)
+            if (e.Placed && e.Name != null)
             {
-                string key = e.ObjectName.Text;
+                string key = e.Name;
                 if (!_defsByPlaced.TryGetValue(key, out var pl))
                 {
                     pl = new List<Ue2SpriteEmitterDef>();
                     try
                     {
-                        var pkg = _sim.Game.Packages.Get(_sim.Map);
+                        var packages = _level.Source.Game.Packages;
+                        var pkg = packages.Get(Session.Options.Map);
                         if (pkg != null)
                             foreach (var ex in pkg.Exports)
                             {
                                 if (!string.Equals(ex.Name, key, StringComparison.OrdinalIgnoreCase) || !string.Equals(ex.ClassName, cls, StringComparison.OrdinalIgnoreCase)) continue;
                                 var props = Unreal.Formats.Core.ObjectReader.ReadObject(pkg, ex, out _);
-                                if (props.Has("Emitters")) { Ue2EmitterReader.ReadEmitters(_sim.Game.Packages, props, pl); if (pl.Count == 0) pl = null; }
+                                if (props.Has("Emitters")) { Ue2EmitterReader.ReadEmitters(packages, props, pl); if (pl.Count == 0) pl = null; }
                                 else pl = null;
                                 break;
                             }
@@ -182,7 +181,7 @@ namespace HPRemake.Game
                 if (pl != null) return pl;
             }
             if (_defsByClass.TryGetValue(cls, out var l)) return l;
-            try { lock (_sim.Registry) l = Ue2EmitterReader.ForClass(_sim.Registry, cls); }
+            try { l = WithClasses(reg => Ue2EmitterReader.ForClass(reg, cls)); }
             catch (Exception ex) { Debug.LogWarning($"[Emitters] {cls}: {ex.Message}"); l = new List<Ue2SpriteEmitterDef>(); }
             _defsByClass[cls] = l;
             Debug.Log($"[Emitters] class {cls}: {l.Count} sprite emitter(s){(l.Count > 0 ? " — " + l[0] : "")}");
@@ -191,52 +190,70 @@ namespace HPRemake.Game
 
         void LateUpdate()
         {
-            var sim = Session != null ? Session.Sim as Hp3Simulation : null;
-            if (sim != _sim) { Clear(); _sim = sim; }
-            if (_sim == null) return;
-            float dt = Mathf.Min(Time.deltaTime, 0.1f);
-            if (Session.MenuOpen) dt = 0f;
-            foreach (var s in _systems.Values) s.Alive = false;
-            foreach (var a in _sim.World.Actors)
+            if (Session == null) return;
+            var sim = Session.Hp3Sim;
+            var level = Session.Level;
+            int epoch = Session.ClientEpoch;
+            if (sim != _sim || level != _level || epoch != _clientEpoch)
             {
-                if (!(a is Emitter3 e) || e.bDeleteMe) continue;
-                if (!_systems.TryGetValue(e.ActorId, out var s))
+                Clear();
+                if (_level?.Source != level?.Source)
+                {
+                    _defsByClass.Clear();
+                    _spellIcons.Clear();
+                }
+                _sim = sim;
+                _level = level;
+                _clientEpoch = epoch;
+            }
+            if (_level == null || _level.Source == null) return;
+            var emitters = Session.Remote?.Current.Hp3Emitters;
+            if (emitters == null)
+            {
+                if (_sim == null) return;
+                _localEmitters.Clear();
+                _sim.ReadEmitters(_localEmitters);
+                emitters = _localEmitters;
+            }
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (Session.MenuOpen && Session.Role == NetRole.Offline) dt = 0f;
+            foreach (var s in _systems.Values) s.Alive = false;
+            foreach (var e in emitters)
+            {
+                if (!_systems.TryGetValue(e.Id, out var s))
                 {
                     var defs = DefsFor(e);
                     s = new Sys();
                     foreach (var d in defs)
                         if (!d.Disabled && d.MaxParticles > 0) s.Emitters.Add(new EmState { Def = d, P = new Particle[Mathf.Min(d.MaxParticles, 4096)] });
-                    s.Class = e.GetType().Name;
-                    s.Name = e.ObjectName.IsNone ? null : e.ObjectName.Text;
-                    s.LumosSurface = e.Owner as HP.Game.HP3.HGame.LumosSparklesTrigger;
-                    _systems[e.ActorId] = s;
-                    ClassesSeen.Add(e.GetType().Name);
+                    s.Class = e.Class;
+                    s.Name = e.Name;
+                    _systems[e.Id] = s;
+                    ClassesSeen.Add(e.Class);
                 }
                 s.Alive = true;
                 s.Loc = new Vector3(e.Location.X, e.Location.Y, e.Location.Z);
-                s.Rot = UnrealRot(e.Rotation.Pitch, e.Rotation.Yaw, e.Rotation.Roll);
-                s.Opacity = Mathf.Clamp01(e.FxOpacity);
-                // FB1126 T22: the KW line (PTLS_Line emitters; the Carpe Retractum lasso).
-                s.LineSpell = e.__LineExpression__Delegate as HP.Game.HP3.HGame.RetractumSpell;
-                s.TimeToFill = e.fTimeToFill;
-                s.AddOverTime = e.bAddOverTime;
-                s.DeleteOverTime = e.bDeleteOverTime;
-                s.Killed = e.bKilled;
-                s.Hidden = e.bHidden;
-                if (s.LumosSurface != null && s.SurfaceFilter == null)
+                s.Rot = UnrealRot(e.Pitch, e.Yaw, e.Roll);
+                s.Opacity = Mathf.Clamp01(e.Opacity);
+                s.State = e;
+                if (e.HasLineTarget)
                 {
-                    s.SurfaceFilter = Session.Presenter.VisualOf(s.LumosSurface.ActorId)?.GetComponentInChildren<MeshFilter>();
+                    s.LastTargetLoc = e.LineTarget;
+                    s.LastTargetRad = e.LineTargetRadius;
+                }
+                s.Killed = e.Killed;
+                s.Hidden = e.Hidden;
+                if (e.SurfaceId > 0 && s.SurfaceFilter == null)
+                {
+                    s.SurfaceFilter = Session.Presenter.VisualOf(e.SurfaceId)?.GetComponentInChildren<MeshFilter>();
                     if (s.SurfaceFilter != null && s.SurfaceFilter.sharedMesh != null)
                     {
                         s.SurfaceVertices = s.SurfaceFilter.sharedMesh.vertices;
                         s.SurfaceTriangles = s.SurfaceFilter.sharedMesh.triangles;
                     }
                 }
-                if (e is HP.Game.HP3.HGame.SpellGesture g)
-                {
-                    s.TextureOverride = SpellIcon(g.GestureSpellClass);
-                    s.GestureRadius = g.GestureRadius;
-                }
+                s.TextureOverride = SpellIcon(e.GestureSpell);
+                s.GestureRadius = e.GestureRadius;
             }
             _gone.Clear();
             foreach (var kv in _systems) if (!kv.Value.Alive) _gone.Add(kv.Key);
@@ -275,7 +292,7 @@ namespace HPRemake.Game
                     float rate = em.SpawnedTotal < em.P.Length
                         ? (d.AutomaticInitialSpawning ? em.P.Length / Mathf.Max(0.001f, (d.LifetimeRange.Min + d.LifetimeRange.Max) * 0.5f) : d.InitialParticlesPerSecond)
                         : d.ParticlesPerSecond;
-                    if (s.LumosSurface != null && ReferenceEquals(em, s.Emitters[0])) rate = s.LumosSurface.AreaSparklesRate;
+                    if (s.State.SurfaceId > 0 && ReferenceEquals(em, s.Emitters[0])) rate = s.State.SurfaceRate;
                     if (rate > 0f)
                     {
                         em.SpawnAcc += rate * dt;
@@ -325,12 +342,12 @@ namespace HPRemake.Game
             // FB1126 T22: UE2 shapes 0 box, 1 sphere, 2 polar, 3 KW line, 4 all (SpawnParticle adds each that applies).
             if (d.StartLocationShape == 3 || d.StartLocationShape == 4)
             {
-                if (s.LineSpell != null && !s.LineSpell.bDeleteMe)
+                if (s.State.HasLine)
                 {
                     float lo = 0f, hi = 1f;
-                    float fill = s.TimeToFill > 0f ? FClampUe(s.LineSpell.fTimeSoFar / s.TimeToFill, 0f, 1f) : 1f;
-                    if (s.AddOverTime) hi = fill;
-                    if (s.DeleteOverTime) lo = fill;
+                    float fill = s.State.TimeToFill > 0f ? FClampUe(s.State.TimeSoFar / s.State.TimeToFill, 0f, 1f) : 1f;
+                    if (s.State.AddOverTime) hi = fill;
+                    if (s.State.DeleteOverTime) lo = fill;
                     float alpha = lo == hi ? lo : lo + (float)_rng.NextDouble() * (hi - lo);
                     var lp = LineForFX(s, alpha);
                     off += new Vector3(lp.X, lp.Y, lp.Z);

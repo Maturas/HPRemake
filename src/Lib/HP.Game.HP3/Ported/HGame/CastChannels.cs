@@ -164,7 +164,7 @@ namespace HP.Game.HP3.HGame
                     StoreCh(slot, c);
                     if (XLevel?.Anims != null && XLevel.Anims.TryGetSequence(Mesh, c.Seq, out var info) && info.Notifys != null)
                         foreach (var n in info.Notifys)
-                            if (n.Time > old && n.Time <= now) { AnimNotify(n.Function); if (bDeleteMe) return; }
+                            if (n.Time > old && n.Time <= now) { FireAnimNotify(n); if (bDeleteMe) return; }
                     c = LoadCh(slot);   // a notify may have changed the channel
                     if (c.Rate > 0f && !c.Ended && c.Frame == old)
                     {

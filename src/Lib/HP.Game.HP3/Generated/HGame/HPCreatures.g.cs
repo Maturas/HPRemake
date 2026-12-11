@@ -22,23 +22,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HPCreatures.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.HPCreatures.OnHandleSpell"); return default; }
-        /// <summary>HGame.HPCreatures.doMeleeAttack</summary>
-        public virtual void doMeleeAttack(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HPCreatures.doMeleeAttack"); }
-        /// <summary>HGame.HPCreatures.doSpellAttack</summary>
-        public virtual void doSpellAttack(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HPCreatures.doSpellAttack"); }
         /// <summary>state HGame.HPCreatures.Attack</summary>
         [global::HP.Sim.State]
         public new partial class Attack : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void DoAttack(global::HP.Game.HP3.HGame.Creatures self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HPCreatures.Attack.DoAttack"); }
         }
         /// <summary>state HGame.HPCreatures.MeleeAttack</summary>
         [global::HP.Sim.State]
         public new partial class MeleeAttack : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void DoAttack(global::HP.Game.HP3.HGame.Creatures self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.HPCreatures.MeleeAttack.DoAttack"); }
         }
     }
 }

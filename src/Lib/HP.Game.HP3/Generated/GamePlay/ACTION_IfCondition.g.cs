@@ -18,11 +18,5 @@ namespace HP.Game.HP3.GamePlay
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>GamePlay.ACTION_IfCondition.ProceedToNextAction (overrides GamePlay.ScriptedAction.ProceedToNextAction)</summary>
-        public override void ProceedToNextAction(global::HP.Game.HP3.GamePlay.ScriptedController C) { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_IfCondition.ProceedToNextAction"); }
-        /// <summary>GamePlay.ACTION_IfCondition.StartsSection (overrides GamePlay.ScriptedAction.StartsSection)</summary>
-        public override bool StartsSection() { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_IfCondition.StartsSection"); return default; }
-        /// <summary>GamePlay.ACTION_IfCondition.GetActionString (overrides GamePlay.ScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_IfCondition.GetActionString"); return default; }
     }
 }

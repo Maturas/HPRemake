@@ -65,6 +65,7 @@ namespace HP.Game.HP3.kwGame
             if (TrailingChar[1]?.KWAIController != null) TrailingChar[1].KWAIController.OtherTrailingChar = TrailingChar[0];
             if (H.KWAIController == null) return;
             H.KWAIController.GotoState("stateTrailLeadChar");
+            H.bPhysicsAnimUpdate = true;   // H3.CHK: KWPawn.AddTrailingChar turns the follower's movement animation on (was not ported)
             H.OnStartTrailingLeadChar();
             SetTargetLocations();
         }

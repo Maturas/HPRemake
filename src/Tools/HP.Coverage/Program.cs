@@ -64,6 +64,12 @@ namespace HP.Coverage
             }
             if (hp3)
             {
+                if (profile != null)
+                {
+                    var game3 = new GameData(GameId.HP3, hp3Root);
+                    Profile.Run(game3, ClassRegistry.Load(game3), profile, pFrom, pTo, o.Players, pRepeat, Console.WriteLine);
+                    return 0;
+                }
                 if (outFile == Path.Combine(root, "docs", "reports", "hp1-coverage.md")) outFile = Path.Combine(root, "docs", "reports", "hp3-coverage.md");
                 return RunHp3(root, hp3Root, outFile, smoke ? o : null, only, check);
             }

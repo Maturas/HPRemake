@@ -130,7 +130,7 @@ namespace HP.Game.HP3.HGame
             float old = KbFrame, now = old + KbRate * dt;
             if (XLevel?.Anims != null && XLevel.Anims.TryGetSequence(Mesh, KbSeq, out var info) && info.Notifys != null)
                 foreach (var n in info.Notifys)
-                    if (n.Time > old && n.Time <= now) { AnimNotify(n.Function); if (bDeleteMe) return; }
+                    if (n.Time > old && n.Time <= now) { FireAnimNotify(n); if (bDeleteMe) return; }
             if (KbFrame != old || KbEnded) return;   // a notify changed the channel
             if (now >= KbLast)
             {

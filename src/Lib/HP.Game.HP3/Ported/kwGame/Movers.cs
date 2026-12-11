@@ -71,6 +71,100 @@ namespace HP.Game.HP3.kwGame
         public virtual void PostPersistentDataRestored() { }
     }
 
+    public partial class LoopMover
+    {
+        public override void Global_BeginPlay()
+        {
+            KeyNum = 0;
+            base.Global_BeginPlay();
+        }
+
+        public override void DoOpen()
+        {
+            bOpening = true;
+            bDelaying = false;
+            InterpolateTo((byte)NextKeyNum, MoveTime);
+            PlaySound(OpeningSound, SoundSlot.None);
+            AmbientSound = MoveAmbientSound;
+        }
+
+        public override void KeyFrameReached()
+        {
+            if (!IsInState("LoopMove")) base.KeyFrameReached();
+        }
+
+        public override void InterpolateEnd(Actor Other)
+        {
+            if (!IsInState("LoopMove")) base.InterpolateEnd(Other);
+        }
+
+        public partial class LoopMove
+        {
+            public override void BeginState(Actor a) => ((LoopMover)a).bOpening = false;
+
+            public override void Trigger(Actor a, Actor Other, Pawn EventInstigator)
+            {
+                var mover = (LoopMover)a;
+                if (mover.bLooping)
+                {
+                    UnTrigger(a, Other, EventInstigator);
+                    return;
+                }
+
+                mover.bLooping = true;
+                mover.SavedTrigger = Other;
+                mover.Instigator = EventInstigator;
+                Other?.BeginEvent();
+                mover.GotoState("LoopMove", "Open");
+            }
+
+            public override void UnTrigger(Actor a, Actor Other, Pawn EventInstigator)
+            {
+                var mover = (LoopMover)a;
+                mover.bLooping = false;
+                mover.SavedTrigger = Other;
+                mover.Instigator = EventInstigator;
+                mover.GotoState("LoopMove", "InactiveState");
+            }
+
+            public override float GetPauseTime(LoopMover self) => self.PauseTimes[self.KeyNum];
+
+            static readonly string[] _labels = { "Begin", "Open", "Close", "InactiveState" };
+            public override string[] Labels => _labels;
+
+            public override int Code(Actor a, int pc)
+            {
+                var mover = (LoopMover)a;
+                switch (pc)
+                {
+                    case 1:
+                    case 2:
+                        if (!mover.bTriggerToggle) mover.Disable("Trigger");
+                        int keyCount = Math.Min(mover.NumKeys, mover.KeyPos.Length);
+                        if (keyCount < 2) return Stop;
+                        mover.NextKeyNum = (mover.KeyNum + 1) % keyCount;
+                        mover.PrevKeyNum = mover.KeyNum;
+                        mover.DoOpen();
+                        mover.FinishInterpolation();
+                        return 100;
+                    case 100:
+                        mover.FinishedOpening();
+                        float pause = GetPauseTime(mover);
+                        if (pause > 0) mover.Sleep(pause);
+                        return 1;
+                    case 3:
+                        mover.FinishInterpolation();
+                        return 101;
+                    case 101:
+                        mover.FinishedOpening();
+                        return Stop;
+                    default:
+                        return Stop;
+                }
+            }
+        }
+    }
+
     public partial class ElevatorMover
     {
         public override void Global_BeginPlay() { base.Global_BeginPlay(); bMoveKey = true; }

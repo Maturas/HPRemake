@@ -8,8 +8,8 @@ using HP.Sim.Engine;
 // UE2 Actor.Skins is kept in HP.Sim's Actor.MultiSkins (8 slots, Skins[i] = material slot i; the students use 0–7).
 // The material tables are the class defaults (HGame.HPGenericStudent.default.MaleHairArray … HandsArray, data
 // references): the scaffold's typed Material lists stay unassigned, so the port indexes these path tables.
-// Not ported (labelled): the vendor states (Luring … PostVendorTransaction: wizard-card vendors, VendorManager — H3.md
-// hubs chunk). (The despawn delegate and spawner: StudentSpawning.cs, H3.11.)
+// The vendor states (Luring … PostVendorTransaction): VendorStudents.cs (H3.27). (The despawn delegate and spawner:
+// StudentSpawning.cs, H3.11.)
 namespace HP.Game.HP3.kwGame
 {
     public partial class KWPawn
@@ -160,8 +160,13 @@ namespace HP.Game.HP3.HGame
             /// <summary>StateIdle.BeginState: Super (the bump notification of the controller: not ported).</summary>
             public override void BeginState(Actor self) => base.BeginState(self);
 
-            /// <summary>StateIdle.Tick: Global.Tick; the vendor lure check (bIsVendor) is not ported (labelled).</summary>
-            public override void Tick(Actor self, float DeltaTime) => ((HPGenericStudent)self).Global_Tick(DeltaTime);
+            /// <summary>StateIdle.Tick: Global.Tick; the vendor lure check (bIsVendor, H3.27: VendorStudents.cs).</summary>
+            public override void Tick(Actor self, float DeltaTime)
+            {
+                var s = (HPGenericStudent)self;
+                s.Global_Tick(DeltaTime);
+                s.VendorLureCheck();
+            }
 
             /// <summary>StateIdle.CanPlayFidgets: only while walking.</summary>
             public override bool CanPlayFidgets(KWPawn self) => self.Physics == EPhysics.PHYS_Walking;

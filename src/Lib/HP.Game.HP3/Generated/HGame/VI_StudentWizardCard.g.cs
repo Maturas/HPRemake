@@ -24,7 +24,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_StudentWizardCard.GetSaleableWizardCard (overrides HGame.VI_WizardCard.GetSaleableWizardCard)</summary>
-        public override void GetSaleableWizardCard() { global::HP.Game.HP3.Unported.Call("HGame.VI_StudentWizardCard.GetSaleableWizardCard"); }
     }
 }

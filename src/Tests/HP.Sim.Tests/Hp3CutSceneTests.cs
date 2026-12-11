@@ -15,9 +15,72 @@ namespace HP.Sim.Tests;
 /// </summary>
 public class Hp3CutSceneTests
 {
+    [SkippableTheory]
+    [InlineData("GSTATE075")]
+    [InlineData(null)]
+    public void BuckbeakStorySceneTravelsToTheShack(string gameState)
+    {
+        var r = Hp3InsideHubTests.StartMap(_o, "HP3_BuckyExecuted", gameState);
+        r.Idle(60 * 300, () => !string.IsNullOrEmpty(Hp3Game.PendingTravel(r.w)));
+        Assert.True(r.Played("8180BuckExecuted") || r.Played("8180BuckExecuted_02Temp"), $"Buckbeak story scene should play: {r.Where}");
+        Assert.StartsWith("HP3_Adv5Shack", Hp3Game.PendingTravel(r.w), StringComparison.OrdinalIgnoreCase);
+        var shack = Hp3InsideHubTests.StartMap(_o, "HP3_Adv5Shack", r.w.Level.CurrentGameState);
+        Assert.True(shack.Played("8600ADV5INTRO"), $"The Shrieking Shack intro should play: {shack.Where}");
+        shack.WaitScenes();
+        Assert.NotNull(shack.Hero);
+        Assert.Null(KWCutScene.Playing(shack.w));
+        var stairs = shack.w.FindActor("CutSceneTrigger9");
+        Hp3GlaciusTests.WalkTo(shack, stairs.Location, "reach the stairs in the Shrieking Shack", () => shack.Played("8605ADV5stairs"), 60 * 25);
+        shack.WaitScenes();
+        var skeletons = shack.w.FindActor("CutSceneTrigger1");
+        Hp3GlaciusTests.WalkTo(shack, skeletons.Location, "enter the Shrieking Shack's first fight", () => shack.Played("8610ADV5IntroSkele"), 60 * 35);
+    }
+
     readonly ITestOutputHelper _o;
     public Hp3CutSceneTests(ITestOutputHelper o) { _o = o; }
 
+    [SkippableTheory]
+    [InlineData("HP3_InsideHub", 3, 1800)]
+    [InlineData("HP3_Adv1Express", 1, 150)]
+    public void SaveInCutsceneResumesTheSameActions(string map, int players, int saveTick)
+    {
+        var world = Load(map, out var host, players);
+        while (host.Tick < saveTick) host.Step(host.Tick, null);
+        var scene = Assert.IsType<KWCutScene>(KWCutScene.Playing(world));
+        Assert.Contains(scene.CutControllers, controller => controller is KWCutControllerII { CurrentAction: not null });
+
+        var saved = host.Snapshot();
+        int end = saveTick + 600;
+        while (host.Tick < end) host.Step(host.Tick, null);
+        var expected = host.Snapshot();
+
+        host.Restore(saved);
+        Assert.True(saved.AsSpan().SequenceEqual(host.Snapshot()), "The active cutscene should round-trip");
+        while (host.Tick < end) host.Step(host.Tick, null);
+        Assert.True(expected.AsSpan().SequenceEqual(host.Snapshot()), "The resumed cutscene should advance identically");
+    }
+
+    [SkippableFact]
+    public void OldCutsceneSaveRebuildsTheActionList()
+    {
+        var world = Load("HP3_InsideHub", out var host, players: 3);
+        while (host.Tick < 1800) host.Step(host.Tick, null);
+        var scene = Assert.IsType<KWCutScene>(KWCutScene.Playing(world));
+        foreach (var controller in scene.CutControllers) controller.Actions.Clear();
+        var legacy = host.Snapshot();
+
+        host.Restore(legacy);
+        for (int tick = 0; tick < 60 * 120 && KWCutScene.Playing(world) != null; tick++) host.Step(host.Tick, null);
+        Assert.Null(KWCutScene.Playing(world));
+        for (int slot = 0; slot < 3; slot++) Assert.NotNull(host.PlayerPawnOf(slot));
+    }
+
+    [SkippableFact]
+    public void ShriekingShackDirectStartPlaysItsIntro()
+    {
+        var r = Hp3InsideHubTests.StartMap(_o, "HP3_Adv5Shack", null);
+        Assert.True(r.Played("8600ADV5INTRO"), $"The Shrieking Shack intro should play from Level Select: {r.Where}");
+    }
 
     internal static World Load(string map, out SimHost host, int players = 1)
     {

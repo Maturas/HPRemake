@@ -55,6 +55,13 @@ namespace HPRemake.Content
         BoneTransform[] _lastPose, _blendFrom;
         float _blendStart, _blendLength;
 
+        /// <summary>FB1210 D2: the <see cref="CrossFade"/> weight set by the caller each frame (0..1, linear; the HP3
+        /// simulation's TweenAlpha); below 0 the blend runs by time, smoothstepped (HP2 models).</summary>
+        public float CrossFadeWeight = -1f;
+
+        /// <summary>A <see cref="CrossFade"/> blend is running (tests, logs).</summary>
+        public bool CrossFading => KeepPose && _blendFrom != null && _blendLength > 0f;
+
         /// <summary>Blends from the pose drawn last to whatever is drawn next over <paramref name="seconds"/> (KeepPose only).</summary>
         public void CrossFade(float seconds)
         {
@@ -202,11 +209,12 @@ namespace HPRemake.Content
             {
                 if (_blendFrom != null && _blendLength > 0f)
                 {
-                    float w = (UnityEngine.Time.time - _blendStart) / _blendLength;
+                    bool driven = CrossFadeWeight >= 0f;
+                    float w = driven ? CrossFadeWeight : (UnityEngine.Time.time - _blendStart) / _blendLength;
                     if (w >= 1f || w < 0f || _blendFrom.Length != local.Length) _blendLength = 0f;
                     else
                     {
-                        w = w * w * (3f - 2f * w);
+                        if (!driven) w = w * w * (3f - 2f * w);
                         local = (BoneTransform[])local.Clone();
                         for (int b = 0; b < local.Length; b++)
                             local[b] = new BoneTransform(Quat.Slerp(_blendFrom[b].Rotation, local[b].Rotation, w),

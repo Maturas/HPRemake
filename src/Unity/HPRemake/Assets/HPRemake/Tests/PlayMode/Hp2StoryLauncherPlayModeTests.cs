@@ -151,7 +151,7 @@ namespace HPRemake.Tests
             Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage));
             Submit(ui.Root.Q("launcher-tile-hp2pc"));
             yield return Frames(2);
-            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage), "HP2 → its screen (UI1: the modes are tabs)");
+            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "HP2 → its mode choice (UI2)");
             Submit(ui.Root.Q("launcher-single"));
             yield return Frames(2);
             Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage), "single player → start");

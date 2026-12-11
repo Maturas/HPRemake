@@ -160,121 +160,41 @@ namespace HP.Game.HP3.HGame
         public void DoAttack(global::HP.Sim.Engine.Actor Other) => ((CreaturesState)StateNode).DoAttack(this, Other);
         public void WingFlap() => ((CreaturesState)StateNode).WingFlap(this);
         public void EndPossess(bool bEndNow = default, global::HP.Sim.Engine.Actor Other = default) => ((CreaturesState)StateNode).EndPossess(this, bEndNow, Other);
-        /// <summary>HGame.Creatures.GetNumActivatedCreatures</summary>
-        public virtual int GetNumActivatedCreatures() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.GetNumActivatedCreatures"); return default; }
-        /// <summary>HGame.Creatures.AlterGoalTarget</summary>
-        public virtual void Global_AlterGoalTarget(ref global::HP.Sim.Engine.Actor GoalTarget, ref global::HP.Sim.Vector GoalPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.AlterGoalTarget"); }
-        /// <summary>HGame.Creatures.AlterMoveTarget</summary>
-        public virtual void Global_AlterMoveTarget(ref global::HP.Sim.Engine.Actor MoveTarget, ref global::HP.Sim.Vector movePoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.AlterMoveTarget"); }
-        /// <summary>HGame.Creatures.AlterTurnTo</summary>
-        public virtual void Global_AlterTurnTo(ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.AlterTurnTo"); }
-        /// <summary>HGame.Creatures.HandleStall</summary>
-        public virtual bool Global_HandleStall() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.HandleStall"); return default; }
-        /// <summary>HGame.Creatures.CanMove</summary>
-        public virtual bool Global_CanMove() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanMove"); return default; }
-        /// <summary>HGame.Creatures.CanMoveToRetreat</summary>
-        public virtual bool CanMoveToRetreat() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanMoveToRetreat"); return default; }
-        /// <summary>HGame.Creatures.CanMoveToAdvance</summary>
-        public virtual bool CanMoveToAdvance() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanMoveToAdvance"); return default; }
-        /// <summary>HGame.Creatures.StopMovingIfNoMoveDest</summary>
-        public virtual bool StopMovingIfNoMoveDest() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.StopMovingIfNoMoveDest"); return default; }
-        /// <summary>HGame.Creatures.ConstantlyUpdateGoal</summary>
-        public virtual bool Global_ConstantlyUpdateGoal() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.ConstantlyUpdateGoal"); return default; }
-        /// <summary>HGame.Creatures.CanFly</summary>
-        public virtual bool CanFly() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanFly"); return default; }
-        /// <summary>HGame.Creatures.CanAttack</summary>
-        public virtual bool Global_CanAttack(global::HP.Sim.Engine.Actor Enemy) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanAttack"); return default; }
-        /// <summary>HGame.Creatures.CanMeleeAttack</summary>
-        public virtual bool CanMeleeAttack(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanMeleeAttack"); return default; }
-        /// <summary>HGame.Creatures.CanAttackIfAdvance</summary>
-        public virtual bool CanAttackIfAdvance(global::HP.Sim.Engine.Actor Enemy) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanAttackIfAdvance"); return default; }
-        /// <summary>HGame.Creatures.CanDefend</summary>
-        public virtual bool CanDefend(global::HP.Sim.Engine.Actor Enemy) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanDefend"); return default; }
-        /// <summary>HGame.Creatures.CanSense</summary>
-        public virtual bool CanSense(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CanSense"); return default; }
-        /// <summary>HGame.Creatures.FindSourceOfInterest</summary>
-        public virtual global::HP.Sim.Engine.Actor FindSourceOfInterest() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.FindSourceOfInterest"); return default; }
-        /// <summary>HGame.Creatures.Feared</summary>
-        public virtual bool Feared(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Feared"); return default; }
-        /// <summary>HGame.Creatures.Hated</summary>
-        public virtual bool Hated(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Hated"); return default; }
-        /// <summary>HGame.Creatures.Liked</summary>
-        public virtual bool Liked(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Liked"); return default; }
-        /// <summary>HGame.Creatures.FindRetreatLocation</summary>
-        public virtual global::HP.Sim.Vector FindRetreatLocation(global::HP.Sim.Vector vFearedSpot) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.FindRetreatLocation"); return default; }
-        /// <summary>HGame.Creatures.FindSafeZ</summary>
-        public virtual global::HP.Sim.Vector FindSafeZ(global::HP.Sim.Vector @in) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.FindSafeZ"); return default; }
-        /// <summary>HGame.Creatures.IsSafeMovePoint</summary>
-        public virtual bool IsSafeMovePoint(global::HP.Sim.Vector movePoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.IsSafeMovePoint"); return default; }
-        /// <summary>HGame.Creatures.StartAttack</summary>
-        public virtual void Global_StartAttack(global::HP.Sim.Engine.Actor toAttack) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.StartAttack"); }
-        /// <summary>HGame.Creatures.StartAdvance</summary>
-        public virtual void StartAdvance(global::HP.Sim.Engine.Actor toAttack) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.StartAdvance"); }
-        /// <summary>HGame.Creatures.StartRetreat</summary>
-        public virtual void StartRetreat(global::HP.Sim.Engine.Actor Feared) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.StartRetreat"); }
-        /// <summary>HGame.Creatures.DoAttack</summary>
-        public virtual void Global_DoAttack(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.DoAttack"); }
-        /// <summary>HGame.Creatures.StartDefend</summary>
-        public virtual void StartDefend(global::HP.Sim.Engine.Actor Attacker) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.StartDefend"); }
-        /// <summary>HGame.Creatures.BeginState (overrides HP.Sim)</summary>
-        public override void Global_BeginState() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.BeginState"); }
-        /// <summary>HGame.Creatures.EndState (overrides HP.Sim)</summary>
-        public override void Global_EndState() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.EndState"); }
         /// <summary>HGame.Creatures.PostBeginPlay (overrides HP.Sim)</summary>
         public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PostBeginPlay"); }
-        /// <summary>HGame.Creatures.RandomlyChangeAtts</summary>
-        public virtual void RandomlyChangeAtts(float randSeed) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.RandomlyChangeAtts"); }
         /// <summary>HGame.Creatures.Tick (overrides HP.Sim)</summary>
         public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Tick"); }
         /// <summary>HGame.Creatures.Trigger (overrides HP.Sim)</summary>
         public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Trigger"); }
-        /// <summary>HGame.Creatures.TargetLost (event)</summary>
-        public virtual void TargetLost() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.TargetLost"); }
         /// <summary>HGame.Creatures.TakeDamage (overrides HP.Sim)</summary>
         public override void Global_TakeDamage(int Damage, global::HP.Sim.Engine.Pawn EventInstigator, global::HP.Sim.Vector HitLocation, global::HP.Sim.Vector Momentum, global::HP.Sim.Name DamageType) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.TakeDamage"); }
-        /// <summary>HGame.Creatures.playHitSound</summary>
-        public virtual void playHitSound() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.playHitSound"); }
-        /// <summary>HGame.Creatures.WingFlap</summary>
-        public virtual void Global_WingFlap() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.WingFlap"); }
-        /// <summary>HGame.Creatures.EndPossess</summary>
-        public virtual void Global_EndPossess(bool bEndNow, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.EndPossess"); }
         /// <summary>HGame.Creatures.GetCompanionCombatControllerType (static) (overrides kwGame.KWPawn.GetCompanionCombatControllerType)</summary>
         public static new global::System.Type GetCompanionCombatControllerType() { global::HP.Game.HP3.Unported.Call("HGame.Creatures.GetCompanionCombatControllerType"); return default; }
         /// <summary>state HGame.Creatures.Idle</summary>
         [global::HP.Sim.State]
         public partial class Idle : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Idle.Trigger"); }
         }
         /// <summary>state HGame.Creatures.DefaultState (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class DefaultState : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.DefaultState.MakeDecision"); }
         }
         /// <summary>state HGame.Creatures.CombatMove</summary>
         [global::HP.Sim.State]
         public partial class CombatMove : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CombatMove.BeginState"); }
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.CombatMove.MakeDecision"); }
         }
         /// <summary>state HGame.Creatures.Advancing extends Creatures.CombatMove</summary>
         [global::HP.Sim.State]
         // Not modelled: extends Creatures.CombatMove (a state of another class); unoverridden functions fall back to the global ones.
         public partial class Advancing : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Advancing.BeginState"); }
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Advancing.MakeDecision"); }
-            public override void StartAttack(global::HP.Game.HP3.HGame.Creatures self, global::HP.Sim.Engine.Actor toAttack) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Advancing.StartAttack"); }
-            public override void AlterGoalTarget(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor GoalTarget, ref global::HP.Sim.Vector GoalPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Advancing.AlterGoalTarget"); }
         }
         /// <summary>state HGame.Creatures.PreAttack (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class PreAttack : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PreAttack.CanMove"); return default; }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PreAttack.AlterTurnTo"); }
         }
         /// <summary>state HGame.Creatures.PreMeleeAttack extends Creatures.PreAttack (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -286,8 +206,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class Attack : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Attack.CanMove"); return default; }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Attack.AlterTurnTo"); }
         }
         /// <summary>state HGame.Creatures.MeleeAttack extends Creatures.Attack (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -299,9 +217,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class PostAttack : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PostAttack.CanMove"); return default; }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PostAttack.EndState"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.PostAttack.AlterTurnTo"); }
         }
         /// <summary>state HGame.Creatures.PostMeleeAttack extends Creatures.PostAttack (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -329,9 +244,6 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends Creatures.CombatMove (a state of another class); unoverridden functions fall back to the global ones.
         public partial class Retreating : global::HP.Game.HP3.HGame.Creatures.CreaturesState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Retreating.BeginState"); }
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Retreating.MakeDecision"); }
-            public override void AlterGoalTarget(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor GoalTarget, ref global::HP.Sim.Vector GoalPoint) { global::HP.Game.HP3.Unported.Call("HGame.Creatures.Retreating.AlterGoalTarget"); }
         }
         /// <summary>state HGame.Creatures.Tracking</summary>
         [global::HP.Sim.State]

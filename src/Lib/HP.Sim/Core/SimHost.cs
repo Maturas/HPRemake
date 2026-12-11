@@ -151,7 +151,8 @@ namespace HP.Sim
                 ExecFire = (d.Pressed & (DeviceButtons.Fire | DeviceButtons.AltFire)) != 0,
                 ExecAltFire = (d.Pressed & DeviceButtons.Jump) != 0,
                 ExecCustom = ((d.Buttons & DeviceButtons.ModernControls) != 0 ? InputFrame.ExecModernControls : 0u)
-                    | ((d.Pressed & DeviceButtons.CoopTeleport) != 0 ? InputFrame.ExecCoopTeleport : 0u),
+                    | ((d.Pressed & DeviceButtons.CoopTeleport) != 0 ? InputFrame.ExecCoopTeleport : 0u)
+                    | ((d.Pressed & DeviceButtons.Use) != 0 ? InputFrame.ExecHp3Use : 0u),   // Enter = Use | … | EndCreaturePossess
             };
             return f;
         }
@@ -451,13 +452,23 @@ namespace HP.Sim
             if (Ue2CoopHero == null || ControllerOf(0) == null) return false;
             var hero = Ue2CoopHero(World, slot);
             if (hero == null || hero.bDeleteMe || (hero.Controller is PlayerController hc && hc.PlayerIndex >= 0)) return false;
-            if (hero.Controller != null) hero.Controller.UnPossess();
             var ctrl = SpawnPlayerController(hero, slot);
             if (ctrl == null) return false;
             ctrl.GotoState("Spectating");
+            // FB1210 C9 (co-op, not the original): the game layer may bind the controller itself (HP3: a companion held by
+            // a running cut scene waits for the scene's end, as the AI controller it replaces would).
+            if (Ue2CoopTakeOver != null && Ue2CoopTakeOver(hero, ctrl)) return true;
+            if (hero.Controller != null) hero.Controller.UnPossess();
             ctrl.Possess(hero);
             return true;
         }
+
+        /// <summary>
+        /// FB1210 C9 (co-op, not the original): binds a new co-op player's controller to its hero when the game layer
+        /// needs to (true: done). HP3: a companion held by a cut scene (HP.Game.HP3.Hp3Coop.TakeOver). Null or false: the
+        /// hero's controller is unpossessed and the new one possesses it at once.
+        /// </summary>
+        public Func<Pawn, PlayerController, bool> Ue2CoopTakeOver;
 
         /// <summary>
         /// The active player-1-only section ("" when none; co-op AD1, not the original): players 2/3 are spectators and

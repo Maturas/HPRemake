@@ -219,8 +219,9 @@ namespace HP.Sim
         // are always checked; the grid files brushes under their spheres as before. Exact with respect to the hits:
         // <see cref="VerifyBrushBox"/> runs every skipped check and counts the ones that hit (tests: 0).
 
-        /// <summary>Use the brush box test (tests compare with it off).</summary>
-        public static bool BrushBoxBroadPhase = true;
+        /// <summary>Use the brush box test (tests compare with it off). Per thread (H3.29, as <see cref="ColliderGridEnabled"/>).</summary>
+        public static bool BrushBoxBroadPhase { get => !_brushBoxOff; set => _brushBoxOff = !value; }
+        [ThreadStatic] static bool _brushBoxOff;
         /// <summary>Tests: run the checks the brush box test skipped and count those that hit (<see cref="BrushBoxMisses"/>).</summary>
         [ThreadStatic] public static bool VerifyBrushBox;
         [ThreadStatic] public static long BrushBoxMisses, BrushBoxSkips;
@@ -725,8 +726,18 @@ namespace HP.Sim
                 {
                     if (a == null || a.bDeleteMe || !a.bCollideActors) continue;
                     if (!bActors && !a.bWorldGeometry) continue;
+                    var brush = a.BrushModel;
+                    if (ue2Level && a.bWorldGeometry && brush?.HasBounds == true)
+                    {
+                        // UE2 world brushes are bounded. A distant leaf hull must not reject an otherwise valid spawn.
+                        a.GetCollisionBoundingBox(out var min, out var max);
+                        const float margin = 1f;
+                        if (location.X + extent.X < min.X - margin || location.X - extent.X > max.X + margin ||
+                            location.Y + extent.Y < min.Y - margin || location.Y - extent.Y > max.Y + margin ||
+                            location.Z + extent.Z < min.Z - margin || location.Z - extent.Z > max.Z + margin) continue;
+                    }
                     var r = CheckResult.NoHit;
-                    bool free = a.BrushModel != null ? a.BrushModel.PointCheck(ref r, a, location, extent, extraNodeFlags, a.BrushToWorld())
+                    bool free = brush != null ? brush.PointCheck(ref r, a, location, extent, extraNodeFlags, a.BrushToWorld())
                                                      : ActorPointCheck(a, ref r, location, extent);
                     if (!free) { r.Actor = a; list.Add(r); }
                 }

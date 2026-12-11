@@ -63,13 +63,13 @@ namespace HP.Game.HP3.HGame
             }
         }
 
-        /// <summary>HippoFlyGame.OpenMenu: hide the HUD and open HGame.HPPageHippoFlyMenu — the menu page is not ported
-        /// (labelled above).</summary>
+        /// <summary>HippoFlyGame.OpenMenu: hide the HUD and open HGame.HPPageHippoFlyMenu (H3.26: the page's model,
+        /// HippoFlyMenu.cs).</summary>
         public virtual void OpenMenu()
         {
             var hc = Hp3Game.GetHeroController(XLevel);
             Hp3Game.HudOf(hc)?.SetHideHUD(true);
-            Unported.Call("HGame.HippoFlyGame.OpenMenu(HPPageHippoFlyMenu)");
+            OpenTrackMenu();
         }
 
         /// <summary>HippoFlyGame.PlayTrack (global): the ring and score HUD items fade out; InitTrack.</summary>
@@ -488,7 +488,8 @@ namespace HP.Game.HP3.HGame
                 self.SetTimer(0.5f, false);
             }
 
-            /// <summary>DoCountdown.Timer: the next of the three icons lights every 1.2 s (the count sound: not played);
+            /// <summary>DoCountdown.Timer: the next of the three icons lights every 1.2 s with the hero's PlayFX(CountSound) (H3.CHK
+            /// round 3: was left out; FxRandom picks, labelled);
             /// after the third, the HUD timer (type 0) or the ring counter and the game manager's StartTimer (type 1); DoGlow.</summary>
             public override void Timer(Actor a)
             {
@@ -499,6 +500,7 @@ namespace HP.Game.HP3.HGame
                     self.Icon[self.CurImage].CurFrame = 1;
                     self.CurImage++;
                     self.SetTimer(1.2f, false);
+                    Hp3Game.PlayFXSoundFx(self.Level?.PlayerHeroActor, self.CountSound, 121);
                     return;
                 }
                 var hc = Hp3Game.GetHeroController(self.XLevel);
@@ -520,7 +522,8 @@ namespace HP.Game.HP3.HGame
                 var self = (HudItemCountdown)a;
                 self.GlowIncrease = true;
                 self.GlowFrame = 0;
-                self.SetTimer(0.05f, false);   // the glow sound: not played
+                self.SetTimer(0.05f, false);
+                self.PlaySound(self.GlowSound, SoundSlot.Misc, 256f, false, 400f);   // H3.CHK round 3: PlaySound(GlowSound, 256, 400) (was left out)
             }
 
             /// <summary>DoGlow.Timer: the glow frames up (0.02 s) to 4, held 0.2 s, back down (0.12 s), then Idle.</summary>

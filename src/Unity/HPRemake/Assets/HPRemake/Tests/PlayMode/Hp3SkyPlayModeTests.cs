@@ -129,8 +129,8 @@ namespace HPRemake.Tests
             Assert.That(blockLock, Is.SameAs(blockTrigger), "the cursor locked on the second block's trigger");
             Assert.That(targetRopeParticles, Is.GreaterThan(0));
             Assert.That(blockRopeParticles, Is.GreaterThan(0));
-            Assert.That(marker.DrawType, Is.EqualTo((byte)HP.Sim.Engine.EDrawType.DT_None),
-                "the anchor's editor icon is excluded from gameplay rendering");
+            // H3.CHK2: the anchor lies inside a wall — its sprite box touches no BSP leaf, so the original never draws it.
+            Assert.That(marker.Hidden, Is.True, "the anchor's icon (sprite inside the wall) is not drawn");
         }
 
         [UnityTest]

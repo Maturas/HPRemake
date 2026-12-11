@@ -181,6 +181,19 @@ namespace HP.Sim.Engine
             // H3.1b, UE2 (HP3 Engine.dll AActor::IsBlockedBy !0xe2910): world geometry (static meshes, terrain, blocking
             // volumes) blocks whatever collides with the world. bWorldGeometry is never set in HP1/HP2 worlds.
             if (Other.bWorldGeometry) return bCollideWorld;
+            // hp3content16 (H3.24), UE2 only: HP3's IsBlockedBy (!0xe2910) takes the brush branch for an Other that is a
+            // brush *or an encroacher* (IsEncroacher: a colliding static-mesh mover) — such a mover blocks whatever collides
+            // with the world (bCollideWorld) by its bBlockActors/bBlockPlayers, whatever this actor's own bBlockActors —
+            // after letting an encroacher and an actor with bIgnoreEncroachers (pickups) pass (HP.Sim has no such field: no
+            // non-blocking pawn sets it). Before, a static-mesh mover
+            // blocked only blocking actors: the imps' wizard crackers (KWPawns, bBlockActors false) fell through FA3Harry's
+            // tower floors (ElevatorMover0). **Deviation (labelled):** applied only to a non-player, non-blocking pawn that
+            // collides with the world moving against such a mover (in the selected suite: only the imps' crackers); the
+            // reverse branch (the mover encroaching on the actor), players, blocking pawns, projectiles and other actors keep
+            // the earlier rule — the full rule cost the selected suite Hermione's Draconifors statue cast
+            // (Herm_ByInput_WholeExam) and Ch2B's DLBS01 pickup; not yet investigated (docs/milestones/H3.24.md).
+            if (XLevel != null && XLevel.IsUE2 && this is Pawn && !IsPlayer() && !bBlockActors && bCollideWorld && Other.IsEncroacherUe2() && !Other.IsBrush())
+                return Other.bBlockActors;
             if (Other.IsBrush())
                 return bCollideWorld && (IsPlayer() ? Other.bBlockPlayers : Other.bBlockActors);
             if (IsBrush())
@@ -452,9 +465,13 @@ namespace HP.Sim.Engine
             if (Owner == null) return;
             if (XLevel.IsKwV79) { physTrailerKwV79(DeltaTime); return; }
             // H3.10 (UE2): a bone-attached trailer (HP3's charge spell on the wand's 'tip' bone) is placed by its
-            // attachment (Ue2UpdateAttachment), not pulled to its owner's origin. **uncertain (labelled):** UE2's
-            // physTrailer was not traced in HP3's Engine.dll.
-            if (XLevel.IsUE2 && !AttachmentBone.IsNone && Base != null) return;
+            // attachment (Ue2UpdateAttachment), not pulled to its owner's origin.
+            // H3.22 (hp3content13): traced in HP3's Engine.dll — AActor::physTrailer (RVA 0x17eba0,
+            // work/hp3/decomp/Engine/1047eba0_AActor__physTrailer.c) does nothing unless Owner != None AND Base == None
+            // (`*(this+0x48) != 0 && *(this+0x4c) == 0`; 0x4c is Base, as AActor::SetBase reads it). A based trailer
+            // stays with its base: HP3_FA1Ron's circling Carpe Retractum targets (PHYS_Trailer, based on the turning
+            // Mover18) are given the caster as Owner by RetractumTarget.StatePullAndDrop and must not follow him.
+            if (XLevel.IsUE2 && Base != null) return;
             var loc = Owner.Location;
             if (bTrailerPrePivot) loc = loc + PrePivot;
             XLevel.FarMoveActor(this, loc, false, true);

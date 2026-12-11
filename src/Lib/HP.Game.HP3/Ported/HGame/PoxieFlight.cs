@@ -8,7 +8,7 @@ using MoveType = HP.Game.HP3.Core.Object.enumMoveType;
 // H3.4 (hp3dev4): HGame.Poxie's flight and attack (work/hp3/src/HGame/Poxie.uc statePause / stateMove / stateAttack),
 // used by the pixies and the Hogwarts Express flying books (HGame.FlyingBook extends Poxie: 'Attack' anim at 0.3666,
 // FlyingBookProjectile trail), and HGame.Pebble, the projectile they throw. Before H3.4 an active book only hovered.
-// Not ported (presentation): the sounds (Bink audio, H3D3).
+// H3.CHK: the sounds are ported (Fights.cs: Poxie/FlyingBook Play*Sound, stateMove's slide).
 namespace HP.Game.HP3.HGame
 {
     public partial class Poxie
@@ -132,6 +132,8 @@ namespace HP.Game.HP3.HGame
                     case 1:
                         if (self.bTurnBeforeMoving && Vector.Dot(self.Rotation.Vector(), Normal(self.vNewLoc - self.Location)) < 0.71f) { self.Sleep(0.0001f); return 1; }
                         self.DoMovementFlyTo();
+                        // H3.CHK: as decompiled — door_sliding02, volume 20, the RandRange in the Radius argument.
+                        self.PlaySound(new ObjRef("SoundEffects.Objects.door_sliding02"), SoundSlot.None, 20f, false, new FxRandom(self, 31).RandRange(0.5f, 0.7f));   // FxRandom (labelled)
                         self.PlayMoveStartAnim();
                         self.FinishAnim();
                         return 2;
@@ -229,13 +231,16 @@ namespace HP.Game.HP3.HGame
             PebbleBurstEmitterClass = eExplodeClass;
         }
 
-        /// <summary>Pebble.Bump: the first hero it bumps takes Damage (Crushed). Not ported: the hit sounds.</summary>
+        /// <summary>Pebble.Bump: the first hero it bumps hears sparkleball_hit01–03 (SLOT_None, volume 10, pitch 0.9–1.1;
+        /// H3.CHK) and takes Damage (Crushed).</summary>
         public override void Global_Bump(Actor Other)
         {
             base.Global_Bump(Other);
             if (!bGaveDamage && Other is HPHeroPawn)
             {
                 bGaveDamage = true;
+                var fx = new FxRandom(this, 32);   // FxRandom (labelled)
+                PlaySound(new ObjRef("SoundEffects.Magic.sparkleball_hit0" + (fx.Rand(3) + 1)), SoundSlot.None, 10f, false, null, fx.RandRange(0.9f, 1.1f));
                 Other.TakeDamage((int)Damage, Instigator, Location, Vector.Zero, "Crushed");
             }
         }

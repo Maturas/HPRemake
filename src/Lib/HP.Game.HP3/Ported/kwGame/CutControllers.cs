@@ -13,8 +13,65 @@ namespace HP.Game.HP3.kwGame
     /// PendingController, in stasis, and gets the pawn back when the thread ends) and runs the actions (state Scripting,
     /// whose code is KWCutControllerII's in HP3: CutFactory.bUseOldCutscenes is false). Animation channels: H3.3 step 2.
     /// </summary>
-    public partial class KWCutController
+    public partial class KWCutController : ISnapshotActorExtension
     {
+        bool ISnapshotActorExtension.HasSnapshotExtension => Actions.Count > 0;
+
+        void ISnapshotActorExtension.WriteSnapshotExtension(Snapshot.SnapWriter writer)
+        {
+            writer.I32(Actions.Count);
+            foreach (var action in Actions)
+            {
+                writer.TypeRef(action?.GetType());
+                if (action == null) continue;
+                foreach (var field in Snapshot.Layout.For(action.GetType()).Fields)
+                    writer.Value(field.FieldType, field.GetValue(action));
+            }
+            int IndexOf(KWScriptedAction action) => action == null ? -1 : Actions.IndexOf(action);
+            writer.I32(IndexOf(CurrentAction));
+            writer.I32(IndexOf(CurrentAnimation));
+            if (this is KWCutControllerII modern) writer.I32(IndexOf(modern.CurrentAction));
+        }
+
+        void ISnapshotActorExtension.ReadSnapshotExtension(Snapshot.SnapReader reader)
+        {
+            int count = reader.I32();
+            if (count < 1 || count > reader.Remaining / 4) throw new System.IO.InvalidDataException("invalid cutscene action count");
+            for (int i = 0; i < count; i++)
+            {
+                var type = reader.TypeRef();
+                KWScriptedAction action = null;
+                if (type != null)
+                {
+                    if (!typeof(KWScriptedAction).IsAssignableFrom(type) || type.IsAbstract)
+                        throw new System.IO.InvalidDataException("invalid cutscene action type");
+                    action = (KWScriptedAction)Activator.CreateInstance(type);
+                    foreach (var field in Snapshot.Layout.For(type).Fields)
+                        field.SetValue(action, reader.Value(field.FieldType));
+                }
+                Actions.Add(action);
+            }
+            KWScriptedAction ReadAction()
+            {
+                int index = reader.I32();
+                if (index == -1) return null;
+                if ((uint)index >= (uint)Actions.Count) throw new System.IO.InvalidDataException("invalid cutscene action index");
+                return Actions[index];
+            }
+            CurrentAction = ReadAction() as KWLatentScriptedAction;
+            CurrentAnimation = ReadAction() as KWACTION_PlayAnim;
+            if (this is KWCutControllerII modern) modern.CurrentAction = ReadAction();
+        }
+
+        public override void Ue2SnapshotRestored()
+        {
+            base.Ue2SnapshotRestored();
+            // Older saves skipped the action objects. Resume their current action from its entry point.
+            if (!bScriptLoaded || Actions.Count != 0 || !IsInState("Scripting")) return;
+            LoadScript();
+            GotoLabel("Begin");
+        }
+
         public override void Global_BeginPlay() { FullBodyAnimChannel = 0; }
 
         public virtual void CLog(string Str) => CutLog.Add(XLevel, "[" + ScriptFileName + "." + pawntag + "]:" + Str);
@@ -265,8 +322,19 @@ namespace HP.Game.HP3.kwGame
             return true;
         }
 
-        /// <summary>Scripting.EndState: reset run/walk animation overrides (KWAction_SetRunAnims/SetWalkAnims).</summary>
-        internal void Scripting_EndState() { }
+        /// <summary>Scripting.EndState: reset run/walk animation overrides (KWAction_SetRunAnims/SetWalkAnims): RunAnims
+        /// cleared, WalkAnims back to the class defaults (H3.CHK2: was empty).</summary>
+        internal void Scripting_EndState()
+        {
+            if (!(Pawn is KWPawn kp)) return;   // KWPawn = KWPawn(Pawn): None for other pawns (accessed-none in the original)
+            if (bResetRunAnims)
+                for (int i = 0; i < 4; i++) kp.RunAnims[i] = Name.None;
+            if (bResetWalkAnims)
+            {
+                var d = CutMoveAnims.DefaultWalkAnims(kp);
+                for (int i = 0; i < 4; i++) kp.WalkAnims[i] = d[i];
+            }
+        }
 
         public partial class Scripting
         {

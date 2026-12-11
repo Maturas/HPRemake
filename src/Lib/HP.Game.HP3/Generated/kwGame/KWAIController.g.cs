@@ -320,14 +320,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void Global_DisplayDebug(global::HP.Game.HP3.Engine.Canvas Canvas, ref float YL, ref float YPos) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.DisplayDebug"); }
         /// <summary>kwGame.KWAIController.NotifyEventDoJumpUp</summary>
         public virtual bool Global_NotifyEventDoJumpUp(global::HP.Sim.Vector vJumpDir) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.NotifyEventDoJumpUp"); return default; }
-        /// <summary>kwGame.KWAIController.DoMoveTo</summary>
-        public virtual void DoMoveTo(global::HP.Sim.Engine.Actor A, global::HP.Sim.Vector V = default, global::HP.Sim.Engine.Actor FocusActor = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.DoMoveTo"); }
-        /// <summary>kwGame.KWAIController.MoveToDone</summary>
-        public virtual bool Global_MoveToDone() { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.MoveToDone"); return default; }
-        /// <summary>kwGame.KWAIController.DoTurnTo</summary>
-        public virtual void DoTurnTo(global::HP.Sim.Engine.Actor A, global::HP.Sim.Vector V = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.DoTurnTo"); }
-        /// <summary>kwGame.KWAIController.TurnToDone</summary>
-        public virtual bool Global_TurnToDone() { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.TurnToDone"); return default; }
         /// <summary>kwGame.KWAIController.NotifyOnEvent</summary>
         public virtual void Global_NotifyOnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.NotifyOnEvent"); }
         /// <summary>kwGame.KWAIController.SetVarsForCompanionFighting</summary>
@@ -443,25 +435,21 @@ namespace HP.Game.HP3.kwGame
         [global::HP.Sim.State]
         public partial class stateDoMoveTo : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override bool MoveToDone(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateDoMoveTo.MoveToDone"); return default; }
         }
         /// <summary>state kwGame.KWAIController.stateDoMoveToDone</summary>
         [global::HP.Sim.State]
         public partial class stateDoMoveToDone : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override bool MoveToDone(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateDoMoveToDone.MoveToDone"); return default; }
         }
         /// <summary>state kwGame.KWAIController.stateDoTurnTo (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateDoTurnTo : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override bool TurnToDone(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateDoTurnTo.TurnToDone"); return default; }
         }
         /// <summary>state kwGame.KWAIController.stateDoTurnToDone</summary>
         [global::HP.Sim.State]
         public partial class stateDoTurnToDone : global::HP.Game.HP3.kwGame.KWAIController.KWAIControllerState
         {
-            public override bool TurnToDone(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("kwGame.KWAIController.stateDoTurnToDone.TurnToDone"); return default; }
         }
         /// <summary>state kwGame.KWAIController.stateTCWaitToMoveToJumpLoc (has state code: not generated)</summary>
         [global::HP.Sim.State]

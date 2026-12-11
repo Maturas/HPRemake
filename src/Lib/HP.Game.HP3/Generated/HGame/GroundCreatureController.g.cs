@@ -47,8 +47,6 @@ namespace HP.Game.HP3.HGame
         public void HasNoGoal() => ((GroundCreatureControllerState)StateNode).HasNoGoal(this);
         public void HasNoMove() => ((GroundCreatureControllerState)StateNode).HasNoMove(this);
         public void Stalled() => ((GroundCreatureControllerState)StateNode).Stalled(this);
-        /// <summary>HGame.GroundCreatureController.MakeDecision</summary>
-        public virtual void Global_MakeDecision(float dtime) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.MakeDecision"); }
         /// <summary>HGame.GroundCreatureController.WantToMove: declared in states only, empty global body</summary>
         public virtual bool Global_WantToMove() { return default; }
         /// <summary>HGame.GroundCreatureController.DecideTurnTo: declared in states only, empty global body</summary>
@@ -71,20 +69,6 @@ namespace HP.Game.HP3.HGame
         // Not modelled: extends KWGame.KWAIController.StateMoving (a state of another class); unoverridden functions fall back to the global ones.
         public partial class StateCreatureMoving : global::HP.Game.HP3.HGame.GroundCreatureController.GroundCreatureControllerState
         {
-            public override bool ReachedDestination(global::HP.Game.HP3.kwGame.KWAIController self, global::HP.Sim.Vector point) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.ReachedDestination"); return default; }
-            public override void MakeDecision(global::HP.Game.HP3.HGame.GroundCreatureController self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.MakeDecision"); }
-            public override bool WantToMove(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.WantToMove"); return default; }
-            public override void DecideGoalTarget(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.DecideGoalTarget"); }
-            public override void DecideMoveTarget(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.DecideMoveTarget"); }
-            public override void DecideTurnTo(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.DecideTurnTo"); }
-            public override void GoalChanged(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.GoalChanged"); }
-            public override void HasNoGoal(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.HasNoGoal"); }
-            public override void HasNoMove(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.HasNoMove"); }
-            public override void MoveTargetReached(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.MoveTargetReached"); }
-            public override void GoalReached(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.GoalReached"); }
-            public override void Stalled(global::HP.Game.HP3.HGame.GroundCreatureController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.Stalled"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.Tick"); }
-            public override void StopMoving(global::HP.Game.HP3.kwGame.KWAIController self) { global::HP.Game.HP3.Unported.Call("HGame.GroundCreatureController.StateCreatureMoving.StopMoving"); }
         }
     }
 }

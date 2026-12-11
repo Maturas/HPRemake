@@ -423,7 +423,9 @@ namespace HP.Game.HP3.kwGame
             else Controlled.SetLocation(vFlyToDest);
             var c = Controlled;
             if (!bFlyToStayLockedToActor) GotoState("StateInactive");
-            c.OnFlyToDone();
+            // hp3content18: the move can end the pawn (a pixie hit while flying: Controlled cleared) — UnrealScript's
+            // "Accessed None" skips the call instead of failing.
+            c?.OnFlyToDone();
         }
 
         public partial class StateFlyTo
@@ -455,7 +457,7 @@ namespace HP.Game.HP3.kwGame
                     if ((v1 - self.Controlled.Location).Size() > max) v1 = self.Controlled.Location + (v1 - self.Controlled.Location).SafeNormal() * max;
                     self.Controlled.MoveSmooth(v1 - self.Controlled.Location);
                 }
-                else self.Controlled.SetLocation(v1);
+                else self.Controlled?.SetLocation(v1);
             }
 
             /// <summary>StateFlyTo.BeginState: save the pawn's physics, rotate-only physics while flying; no time: finish.</summary>
@@ -833,13 +835,14 @@ namespace HP.Game.HP3.kwGame
         /// PlayMusic, ALAudio.dll!0x10006120: ..\Music\&lt;Song&gt;.ogg streamed; a non-stab song first stops every song
         /// with the fade time; bLoop → looping source). Presentation events: <see cref="SimEventKind.StreamMusic"/>
         /// (Asset = song, A = fade, B = 1 for a stab, C = 1 to loop) and <see cref="SimEventKind.StopStreamMusic"/>
-        /// (Id 0 = all, A = fade). Not the original: no song handle is kept (HP3 scripts stop all music).
+        /// (Id 0 = all, A = fade). Stream handles distinguish overlapping tracks when syncing to a joining client.
         /// </summary>
         public static void MusicEvent(World w, string song, float fade, bool loop, bool stab = false, KWCutScene scene = null)
         {
             if (w?.Level == null) return;
             if (string.IsNullOrEmpty(song)) w.Events.Add(new SimEvent(SimEventKind.StopStreamMusic, w.Level, null, fade));
-            else w.Events.Add(new SimEvent(SimEventKind.StreamMusic, w.Level, song, fade, stab ? 1f : 0f, loop ? 1f : 0f));
+            else w.Events.Add(new SimEvent(SimEventKind.StreamMusic, w.Level, song, fade, stab ? 1f : 0f, loop ? 1f : 0f,
+                slot: 0, id: ++w.Level.KwMusicHandles, duration: 0f, noOverride: false));
             // The song now heard (a non-stab song stops every other one; a stop ends it) and the scene that started it.
             if (string.IsNullOrEmpty(song) || !stab)
                 lock (_song) { _song.Remove(w); if (!string.IsNullOrEmpty(song)) _song.Add(w, new SongState { Song = song, Loop = loop, Scene = scene }); }

@@ -227,7 +227,12 @@ namespace HP.Game.HP3.kwGame
                 self.Velocity *= 0.5f;
                 self.Velocity = MirrorVectorByNormal(self.Velocity, HitNormal);
                 self.bBouncingIntoPlace = true;
-                if (self.fBounceIntoPlaceTimeout >= 0f && Math.Abs(self.Velocity.Z) <= 10f) self.Velocity.Z = 0f;
+                if (self.fBounceIntoPlaceTimeout >= 0f)
+                {
+                    // H3.CHK: the bounce sound (BounceSound at |Velocity.Z| / 100) was not ported.
+                    if (Math.Abs(self.Velocity.Z) > 10f) self.PlaySound(self.BounceSound, SoundSlot.Misc, Math.Abs(self.Velocity.Z) / 100f);
+                    else self.Velocity.Z = 0f;
+                }
             }
             public override void Touch(Actor self, Actor Other) => ((KWPickup)self).PickupTouch(Other);
             public override bool ValidTouch(HP.Game.HP3.Engine.Pickup self, Actor Other) => self.PickupValidTouch(Other);
@@ -471,11 +476,29 @@ namespace HP.Game.HP3.HGame
 
     public partial class SaveBook
     {
-        /// <summary>HGame.SaveBook.BeginPlay: Super; vLoc; the SaveBookFX attachment is not ported (emitter).</summary>
+        /// <summary>HGame.SaveBook.BeginPlay: Super; vLoc; the TempAttachType actor (HGame.SaveBookFX, the book's sparkles)
+        /// spawned, owned by the book and trailing it (PHYS_Trailer). H3.CHK round 3: the attachment was not ported (the
+        /// save books had no sparkles).</summary>
         public override void Global_BeginPlay()
         {
             base.Global_BeginPlay();
             vLoc = Location;
+            if (TempAttachType != null)
+            {
+                TempAttachedActor = Spawn(TempAttachType, this);
+                TempAttachedActor?.SetPhysics(EPhysics.PHYS_Trailer);
+            }
+        }
+
+        /// <summary>HGame.SaveBook.Destroyed: Super; the attachment killed (an emitter) or destroyed (H3.CHK round 3).</summary>
+        public override void Global_Destroyed()
+        {
+            base.Global_Destroyed();
+            if (TempAttachedActor != null)
+            {
+                if (TempAttachedActor is HP.Game.HP3.Engine.Emitter em) em.Kill();
+                else TempAttachedActor.Destroy();
+            }
         }
 
         /// <summary>HGame.SaveBook.OnSaveGame: hero OnSaveGame; a dead hero does not save; heal up to fMinHealthPercent;

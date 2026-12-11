@@ -18,11 +18,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.PortraitPasswordTrigger.Activate (overrides HP.Sim)</summary>
-        public override void Activate(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn Instigator) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordTrigger.Activate"); }
-        /// <summary>HGame.PortraitPasswordTrigger.InformValidPassword</summary>
-        public virtual void InformValidPassword() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordTrigger.InformValidPassword"); }
-        /// <summary>HGame.PortraitPasswordTrigger.InformNoPassword</summary>
-        public virtual void InformNoPassword() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordTrigger.InformNoPassword"); }
     }
 }

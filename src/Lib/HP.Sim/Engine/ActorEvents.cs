@@ -117,7 +117,10 @@
         public virtual void Global_Falling() { }
         public virtual void Global_Landed(Vector HitNormal) { }
         public virtual void Global_ZoneChange(ZoneInfo NewZone) { }
-        public virtual void Global_Trigger(Actor Other, Pawn EventInstigator) { }
+        public virtual void Global_Trigger(Actor Other, Pawn EventInstigator)
+        {
+            if (XLevel?.IsUE2 == true) XLevel.TriggerUe2Material(ObjectName);
+        }
         public virtual void Global_UnTrigger(Actor Other, Pawn EventInstigator) { }
         public virtual void Global_BeginEvent() { }
         public virtual void Global_EndEvent() { }

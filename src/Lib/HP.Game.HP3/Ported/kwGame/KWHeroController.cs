@@ -21,6 +21,10 @@ namespace HP.Game.HP3.kwGame
     /// </summary>
     public partial class KWHeroController
     {
+        /// <summary>kwGame.KWHeroController.NotifyTouch (hp3content9): the global function is empty in the original (only
+        /// the sliding states use it).</summary>
+        public virtual void Global_NotifyTouch(Actor Other) { }
+
         // ------------------------------------------------------------------------------------------------
         // Input (kwGame.KWPlayerInput, "within KWHeroController")
 
@@ -299,6 +303,7 @@ namespace HP.Game.HP3.kwGame
             base.Global_Possess(NewPawn);
             KWPawn = Pawn as KWPawn;
             makeCursor();
+            if (PlayerIndex > 0 && NewPawn?.Tag == Hp3Coop.GuestTag) Hp3Coop.RefreshHealthHud(XLevel);
         }
 
         /// <summary>kwGame.KWHeroController.UnPossess: Pawn.UnPossessed, saved moves cleared (none), Pawn = KWPawn = None
@@ -411,7 +416,11 @@ namespace HP.Game.HP3.kwGame
             Camera?.Destroy();
             Camera = null;
             base.Ue2Leave();
-            guest?.Destroy();
+            if (guest != null)
+            {
+                guest.Destroy();
+                Hp3Coop.RefreshHealthHud(XLevel);
+            }
         }
 
         // ------------------------------------------------------------------------------------------------

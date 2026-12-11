@@ -23,6 +23,65 @@ public class Hp3Ch2Tests
 
     internal static Hp3InsideHubTests.Run Start(ITestOutputHelper o) => Hp3InsideHubTests.StartMap(o, "HP3_Ch2Draconifors", "GSTATE060");
 
+    /// <summary>
+    /// A local guest casts Lapifors at the first statue. FB1210 C11 (co-op, not the original): the caster controls the
+    /// rabbit (before: the leading player's controller took it) and leads while it lives; the leader's own hero stays
+    /// his and visible; when the rabbit is given back the caster plays his hero again and the leader leads again.
+    /// </summary>
+    [SkippableFact]
+    public void LocalGuestCanCastAtTheFirstLapiforsStatue()
+    {
+        var r = Hp3InsideHubTests.StartMap(_o, "HP3_Ch2Draconifors", "GSTATE060", players: 3);
+        r.controller = Hp3Game.GetHeroController(r.w);
+        var leadController = r.controller;
+        int guestSlot = r.controller.PlayerIndex == 2 ? 1 : 2;
+        var guest = Assert.IsAssignableFrom<KWHeroController>(r.host.ControllerOf(guestSlot));
+        var caster = Assert.IsAssignableFrom<HPHeroPawn>(guest.Pawn);
+        var statue = Assert.IsType<LapiforsStatue>(r.w.FindActor("LapiforsStatue1"));
+        Hp3InsideHubTests.NavWalk(r, statue, 60 * 60, "reach the first Lapifors statue",
+            () => r.Hero != null && (r.Hero.Location - statue.Location).Size2D() < 150f && KWCutScene.Playing(r.w) == null);
+        var leadHero = Assert.IsAssignableFrom<HPHeroPawn>(r.Hero);
+        var away = r.Hero.Location - statue.Location;
+        var stand = r.Hero.Location + new Vector(away.X, away.Y, 0).SafeNormal() * 45f;
+        Assert.True(r.w.FarMoveActor(caster, stand, false, false));
+        Assert.Same(statue, Hp3Ch1Tests.AimAndLock(r.host, guest, statue));
+        r.Step(null);
+        r.Idle(60 * 4, () => guest.Pawn is LapiforPawn);
+
+        Assert.IsType<LapiforsSpell>(caster.Wand.LastCastedSpell);
+        var rabbit = Assert.IsType<LapiforPawn>(guest.Pawn);
+        r.WaitScenes();
+        _o.WriteLine($"slot {guestSlot} ({caster.GetType().Name}) cast Lapifors and controls the rabbit; slot {leadController.PlayerIndex} keeps {leadController.Pawn?.GetType().Name}");
+        Assert.Same(rabbit, guest.Pawn);
+        Assert.Same(leadHero, leadController.Pawn);
+        Assert.Same(rabbit, r.w.Level.PlayerHeroActor);
+        Assert.Same(caster, rabbit.aSavedActor);
+        Assert.Equal("PlayerHopping", guest.GetStateName().ToString());
+        Assert.False(leadHero.bHidden);
+        int other = Enumerable.Range(0, 3).Single(slot => slot != guestSlot && slot != leadController.PlayerIndex);
+        Assert.False(Assert.IsAssignableFrom<HPHeroPawn>(r.host.PlayerPawnOf(other)).bHidden);
+
+        // The guest's own input hops the rabbit; the leader's input still moves his hero.
+        var r0 = rabbit.Location;
+        var l0 = leadHero.Location;
+        var input = new DeviceInput[3];
+        input[guestSlot] = new DeviceInput { aForward = 1f };
+        input[leadController.PlayerIndex] = new DeviceInput { aStrafe = 1f };
+        for (int i = 0; i < 60; i++) r.Step(input);
+        _o.WriteLine($"rabbit moved {(rabbit.Location - r0).Size2D():0.0}, leader moved {(leadHero.Location - l0).Size2D():0.0}");
+        Assert.True((rabbit.Location - r0).Size2D() > 20f);
+        Assert.True((leadHero.Location - l0).Size2D() > 20f);
+
+        // Given back: the caster plays his hero again, the leader leads again.
+        rabbit.OnEvent("EndCreaturePossessNoFade");
+        r.Idle(5);
+        Assert.Same(caster, guest.Pawn);
+        Assert.Same(leadHero, leadController.Pawn);
+        Assert.Same(leadHero, r.w.Level.PlayerHeroActor);
+        Assert.True(leadHero.bIsMainPlayer);
+        Assert.False(caster.bIsMainPlayer);
+    }
+
     /// <summary>Casts at <paramref name="target"/> by input: the camera turned onto it, fire held until the cast leaves
     /// (the cursor locks it), released.</summary>
     internal static void CastAt(Hp3InsideHubTests.Run r, Actor target, int holdTicks = 60)

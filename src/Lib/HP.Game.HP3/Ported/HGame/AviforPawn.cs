@@ -12,7 +12,8 @@ using static HP.Sim.UScript;
 // (KWPawn.SwitchControlToPawn) and the hero controller to PlayerFlapping; the flap button (bFlap, held) flaps; the
 // camera turns it; StateActive.Tick runs the flight (ProcessWalking/ProcessFalling); the flight path pulls it back
 // toward its PathManager's track (ModifyVelocity, from the UE2 physics).
-// Not ported (labelled): sounds (PlayFX's sound groups, the possessed/flap/land squawks, the wand's silence), the motion
+// H3.CHK round 3: PlayFX's sound groups (possessed, flaps, coast, land, shoot, hit) play (FxRandom picks, labelled). Not
+// ported (labelled): the wand's silence (PlaySound(silence, SLOT_Talk) on the hero's wand), the motion
 // trail effects (SetupMotionFX/SetMotionFXLength: MotionFX emitters), the debug lines (DrawLines). hp3content5: the
 // Draconifors flame shot is ported (PressedFire, the fire pickup in Touch, StateActive.PlayFlameShoot, StateFlameshoot;
 // DraconisFors.cs); ProcessFlameShoot has no caller in the original, so it stays empty. Animations: PlayFX's animation part on the pawn's main channel (the original plays them on
@@ -37,9 +38,11 @@ namespace HP.Game.HP3.HGame
         static int IMax(float a, float b) => Math.Max(UScript.Int(a), UScript.Int(b));
 
         /// <summary>Actor.PlayFX's animation part (KWPawn.PlayFX → Actor.PlayFX): the group's anim if the mesh has it, at
-        /// its rate (else fDefaultAnimRate) and tween (else fDefaultTweenTime), looped when bLoop. Sounds: not played.</summary>
-        float PlayFXAnim(HP.Game.HP3.Core.Object.AnimGroup anim)
+        /// its rate (else fDefaultAnimRate) and tween (else fDefaultTweenTime), looped when bLoop. H3.CHK round 3: the sound
+        /// part first (a group of <paramref name="sounds"/>, KWPawn.PlayFXSoundFx: FxRandom picks, labelled).</summary>
+        float PlayFXAnim(HP.Game.HP3.Core.Object.AnimGroup anim, System.Collections.Generic.List<HP.Game.HP3.Core.Object.SoundGroup> sounds = null, int salt = 0)
         {
+            PlayFXSoundFx(sounds, salt);
             if (anim.anim.IsNone || !HasAnim(anim.anim)) return 0f;
             float fRate = anim.rate <= 0f ? 1f : anim.rate;   // fDefaultAnimRate (Actor default 1; not a sim field)
             float fTween = anim.tweenTime <= 0f ? 0.2f : anim.tweenTime;   // fDefaultTweenTime (Creatures default 0.2)
@@ -109,6 +112,7 @@ namespace HP.Game.HP3.HGame
             if (E == "GoActive")
             {
                 if (bIsMainPlayer || Controller is PlayerController) return;
+                CoopCasterLeads();   // FB1210 C11 (co-op, not the original): the caster flies the bird
                 aSavedActor = Level.PlayerHeroActor as HPCharacter;
                 if (Controller == null) CreateKWAIController();
                 aSavedActor?.PreOnTookControlOfCreature(this);
@@ -134,7 +138,12 @@ namespace HP.Game.HP3.HGame
 
         public override bool OnTelepitTouch(TelePit tp) { EndPossess(); return true; }
 
-        public override bool Global_OnHandleSpell(baseSpell spell, Vector vHitLocation, Pawn castedBy) { OnEvent("GoActive"); return true; }
+        public override bool Global_OnHandleSpell(baseSpell spell, Vector vHitLocation, Pawn castedBy)
+        {
+            CoopCaster = castedBy;   // FB1210 C11 (co-op): the player who cast Draconifors flies the bird
+            OnEvent("GoActive");
+            return true;
+        }
 
         /// <summary>AviforPawn.EndPossess: now, or once it has existed a second.</summary>
         public override void Global_EndPossess(bool bEndNow, Actor Other)
@@ -154,6 +163,7 @@ namespace HP.Game.HP3.HGame
             (aSavedActor.Controller as HPHeroController)?.OnEndCreaturePossess();
             HeroController = null;
             aStatue?.OnEvent("showself");
+            CoopRestoreLead();   // FB1210 C11 (co-op): the level's leader leads again
             if (!EventToSendOnEndCreaturePossess.IsNone) TriggerEvent(EventToSendOnEndCreaturePossess, this, this);
             Destroy();
         }
@@ -169,7 +179,8 @@ namespace HP.Game.HP3.HGame
             PlayPossessedSound();
         }
 
-        public virtual void PlayPossessedSound() { }
+        /// <summary>AviforPawn.PlayPossessedSound: PlayFX(PossessedSounds) (H3.CHK round 3; FxRandom picks).</summary>
+        public virtual void PlayPossessedSound() => PlayFXSoundFx(PossessedSounds, 101);
 
         /// <summary>AviforPawn.PreCutPossess: Super; stopped, no physics, no constant acceleration, no roll; StateIdle.</summary>
         public override void Global_PreCutPossess()
@@ -241,7 +252,7 @@ namespace HP.Game.HP3.HGame
         /// <summary>AviforPawn.PlayHitSomething: the hit animation once per new obstacle (its sounds: not played).</summary>
         public virtual void PlayHitSomething(Actor hitAct)
         {
-            if (LastBumped != hitAct) PlayFXAnim(HitSomethingAnim);
+            if (LastBumped != hitAct) PlayFXAnim(HitSomethingAnim, HitSomethingSounds, 102);
             LastBumped = hitAct;
         }
 
@@ -342,7 +353,7 @@ namespace HP.Game.HP3.HGame
             public override void PlaySmallFlap(AviforPawn self)
             {
                 self.SmallFlap.tweenTime = self.AnimSequence == self.SmallFlap.anim ? 0.05f : 0.1f;
-                self.PlayFXAnim(self.SmallFlap);
+                self.PlayFXAnim(self.SmallFlap, self.FlapSounds, 103);
             }
 
             /// <summary>StateActive.PlayFlap: the flap animation unless one is already playing (bNoFlapAnimInterrupt).</summary>
@@ -350,7 +361,7 @@ namespace HP.Game.HP3.HGame
             {
                 if (Speed <= 0f) Speed = 1f;
                 if (!self.bNoFlapAnimInterrupt || (self.AnimSequence != self.Flap.anim && self.AnimSequence != self.SmallFlap.anim) || self.AnimRate == 0f)
-                    self.PlayFXAnim(self.Flap);
+                    self.PlayFXAnim(self.Flap, self.FlapSounds, 104);
                 self.SetMotionFXLength(1f);
             }
 
@@ -529,7 +540,7 @@ namespace HP.Game.HP3.HGame
                     self.AttachToBone(self.FlameSpell, self.StartSpellBone);
                     self.FlameSpell.Launch();
                 }
-                if (self.Physics == EPhysics.PHYS_Falling) self.PlayFXAnim(self.FireAir);
+                if (self.Physics == EPhysics.PHYS_Falling) self.PlayFXAnim(self.FireAir, self.ShootSounds, 105);
                 else self.GotoState("StateFlameshoot");
             }
 
@@ -538,7 +549,7 @@ namespace HP.Game.HP3.HGame
             {
                 var self = (AviforPawn)a;
                 self.bPhysicsAnimUpdate = true;
-                self.PlayFXAnim(self.Land);
+                self.PlayFXAnim(self.Land, self.LandSounds, 106);
                 if (self.bInPerchVolume) self.LastGroundZ = self.Location.Z;
                 self.bInPerchVolume = false;
             }
@@ -552,7 +563,7 @@ namespace HP.Game.HP3.HGame
                 var self = (AviforPawn)a;
                 if (self.Physics != EPhysics.PHYS_Falling) return;
                 if (self.bWingFlap) self.PlayFlap(1f);
-                else self.PlayFXAnim(self.Coast);
+                else self.PlayFXAnim(self.Coast, self.CoastSounds, 107);
             }
 
             /// <summary>StateActive.Falling (event): physics animation off, the glide.</summary>
@@ -560,7 +571,7 @@ namespace HP.Game.HP3.HGame
             {
                 var self = (AviforPawn)a;
                 self.bPhysicsAnimUpdate = false;
-                self.PlayFXAnim(self.Coast);
+                self.PlayFXAnim(self.Coast, self.CoastSounds, 108);
             }
 
             static readonly string[] _labels = { "Begin", "Remind" };
@@ -609,7 +620,7 @@ namespace HP.Game.HP3.HGame
                 switch (pc)
                 {
                     case 0:
-                        self.PlayFXAnim(self.FireGround);
+                        self.PlayFXAnim(self.FireGround, self.ShootSounds, 109);
                         self.FinishAnim();
                         return 1;
                     case 1:
@@ -691,6 +702,23 @@ namespace HP.Game.HP3.HGame
             // hp3content5: defuser.ini "Space/RightMouse = Jump | EndCOMCPopup | WingFlap | bWingFlap" — the press also runs
             // exec WingFlap (the Draconifors bird flaps per press: bHoldButtonToFlap false).
             if (f.ExecJump) WingFlap();
+            // hp3content11: defuser.ini "Enter = Use | BypassCutscene | EndCreaturePossess" (InputFrame.ExecHp3Use).
+            if ((f.ExecCustom & InputFrame.ExecHp3Use) != 0) EndCreaturePossess();
+        }
+
+        /// <summary>HPHeroController.EndCreaturePossess (exec): not in a cut scene (the player-control check too); the
+        /// controlled creature allows it (bUserIsTryingToEnd); its EndPossess. (PlayerFlappingHippo: empty, below.)</summary>
+        public virtual void Global_EndCreaturePossess()
+        {
+            if (bInCutScene(true)) return;
+            if (!(Pawn is HPPawn hp) || !hp.AllowEndPossess(true)) return;
+            (KWPawn as Creatures)?.EndPossess();
+        }
+
+        public partial class PlayerFlappingHippo
+        {
+            /// <summary>PlayerFlappingHippo.EndCreaturePossess: empty (Buckbeak's flight is not ended by the key).</summary>
+            public override void EndCreaturePossess(HPHeroController self) { }
         }
 
         /// <summary>HPHeroController.WingFlap (exec): not in a cut scene; a creature flaps.</summary>
@@ -762,7 +790,7 @@ namespace HP.Game.HP3.kwGame
         protected override void Ue2ModifyVelocity(float DeltaTime, Vector OldVelocity) => ModifyVelocity(DeltaTime, OldVelocity);
 
         /// <summary>kwGame.KWPawn.ModifyVelocity (event): sliding on the ground and moving backwards against the slide
-        /// direction → the speed boosted along it (sliding itself is not ported, so bIsSliding stays false).</summary>
+        /// direction → the speed boosted along it (sliding: Sliding.cs).</summary>
         public virtual void Global_ModifyVelocity(float DeltaTime, Vector OldVelocity)
         {
             if (Physics == EPhysics.PHYS_Walking && bIsSliding)

@@ -62,12 +62,12 @@ namespace HPRemake.Game
         {
             var level = CurrentLevelMessage();
             Net.SendLevel(level, client);
-            SendActiveHp2Tracks(level, client);
+            SendActiveStreamTracks(level, client);
         }
 
-        void SendActiveHp2Tracks(LevelMessage level, ulong? client = null)
+        void SendActiveStreamTracks(LevelMessage level, ulong? client = null)
         {
-            if (!Options.IsHp2 || Hp2Music == null || Net.ConnectedClients == 0) return;
+            if (Hp2Music == null || Net.ConnectedClients == 0) return;
             var tracks = new List<SimEvent>();
             Hp2Music.ReadJoiningTracks(tracks);
             if (tracks.Count > 0) Net.SendEvents(level.FirstTick, level.Epoch, tracks, client);
@@ -88,7 +88,7 @@ namespace HPRemake.Game
                 Net.BeginEpoch(_epoch);
                 var level = CurrentLevelMessage(checkpoint);
                 Net.SendLevel(level);
-                SendActiveHp2Tracks(level);
+                SendActiveStreamTracks(level);
                 _snapshotDue = true;
             }
         }
@@ -174,6 +174,20 @@ namespace HPRemake.Game
             f.Clear();
             var ps = Sim as IPresentationSource;
             var hp = Sim as HPSimulation;
+            var hp3 = Hp3Sim;
+            if (hp3 != null)
+            {
+                f.HasHp3View = true;
+                f.Hp3CutSceneSlot = SharedCutSceneSlot();
+                f.Hp3DementorSlot = DementorPlayerSlot();
+                f.Hp3CreatureSlot = CreatureSlot();
+                hp3.ReadCastChannels(f.Hp3CastChannels);
+                hp3.ReadBoneTurns(f.Hp3BoneTurns);
+                hp3.ReadEmitters(f.Hp3Emitters);
+                f.Hp3MaterialRevision = hp3.World.MaterialSwitchRevision;
+                foreach (var state in hp3.World.MaterialSwitchStates)
+                    f.Hp3MaterialSwitches.Add(state.Key, state.Value);
+            }
             bool p1Only = ps != null && ps.InPlayer1OnlySection();
             for (int s = 0; s < PresentationFrame.MaxSlots && s < Sim.MaxPlayers; s++)
             {
@@ -185,8 +199,13 @@ namespace HPRemake.Game
                     sp.HasFlash = ps.TryReadViewFlash(s, out sp.FlashR, out sp.FlashG, out sp.FlashB, out sp.FlashW);
                     sp.CutScene = ps.InCutScene(s);
                 }
-                sp.PawnState = hp?.PawnState(s) ?? Hp2Sim?.Host.PawnOf(s)?.GetStateName().ToString();
-                sp.Subtitle = hp?.ReadSubtitle(s) ?? Hp2Sim?.ReadSubtitle(s);
+                sp.PawnState = hp?.PawnState(s) ?? (Hp2Sim?.Host ?? Hp3Sim?.Host)?.PawnOf(s)?.GetStateName().ToString();
+                sp.Subtitle = hp?.ReadSubtitle(s) ?? Hp2Sim?.ReadSubtitle(s) ?? hp3?.ReadSubtitle(s);
+                if (hp3 != null)
+                {
+                    float fov = hp3.ReadFov(s, out bool scripted);
+                    if (scripted) sp.ScriptFov = fov;
+                }
                 sp.WaitingForParty = WaitingForParty(s);
                 f.Slots[s] = sp;
             }
@@ -261,7 +280,10 @@ namespace HPRemake.Game
             ClientPoses.Current.Clear();
             ClientPoses.Buffer.Clear();
             Remote.Reset();
+            if (Options.IsHp3) Level?.Ue2Resources?.PresentMaterialSwitches(Remote.Current.Hp3MaterialSwitches, -1);
             _eventQueue.Clear();
+            _clientPendingLevel = null;
+            LoadingTravel = null;
             _hudVersion = -1;
             Hud?.Clear();
             Hp2Music?.StopAll();
@@ -341,6 +363,12 @@ namespace HPRemake.Game
             if (Remote == null) return;
             double rt = ClientPoses.Buffer.RenderTick;
             Remote.Select(rt);
+            if (Level != null)
+            {
+                FaithfulLighting.ApplyScriptLights(Level, Remote.LightBrightnessOf);
+                if (Options.IsHp3)
+                    Level.Ue2Resources?.PresentMaterialSwitches(Remote.Current.Hp3MaterialSwitches, Remote.Current.Hp3MaterialRevision);
+            }
 
             _localSlots.Clear();
             foreach (var p in Locals.Players) if (p.Slot >= 0) _localSlots.Add(p.Slot);
@@ -364,6 +392,7 @@ namespace HPRemake.Game
             // Music is the session's: player 1's pawn, as on the host (a pawn that joined after the level's MusicEvents
             // has no song of its own); without a player 1, the first local player's.
             if (Audio != null) Audio.MusicSlot = Remote.Current.Slots[0].Present || _localSlots.Count == 0 ? 0 : _localSlots[0];
+            ClearCreatureViews();
             foreach (var p in Locals.Players)
             {
                 if (p.View != null) p.View.FollowSlot = FollowSlotFor(p.Slot);
@@ -407,7 +436,8 @@ namespace HPRemake.Game
                 if (p.Slot < 0 || p.View == null) continue;
                 var px = p.View.Camera.pixelRect;
                 float aspect = px.height > 0 ? px.width / px.height : 4f / 3f;
-                int sizeX = Mathf.Max(1, Mathf.RoundToInt(HudPresenter.CanvasHeight * aspect));
+                int canvasHeight = Options.IsHp3 ? Hp3HudRenderer.CanvasHeight : HudPresenter.CanvasHeight;
+                int sizeX = Mathf.Max(1, Mathf.RoundToInt(canvasHeight * aspect));
                 views.Add(new ViewMessage.View { Slot = p.Slot, SizeX = sizeX, Subtitles = subs, ModernSubtitles = modern });
                 key.Append(p.Slot).Append(':').Append(sizeX).Append(subs ? 's' : '-').Append(modern ? 'm' : '-').Append(';');
             }

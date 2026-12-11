@@ -24,10 +24,13 @@ namespace HP.Sim
     // per-actor test (LineMayHit and the primitive's LineCheck) is unchanged, so hits and their order stay the same.
     public sealed partial class World
     {
-        /// <summary>Use the collider grid in <see cref="MultiLineCheck"/> (false: the plain list scan; tests compare both).</summary>
-        public static bool ColliderGridEnabled = true;
-        /// <summary>Use it in UE2 (HP3) worlds as well (N11; false: the linear scan as before).</summary>
-        public static bool ColliderGridUe2 = true;
+        /// <summary>Use the collider grid in <see cref="MultiLineCheck"/> (false: the plain list scan; tests compare both).
+        /// H3.29: per thread (the thread that ticks the world), no longer process-wide — tests that switch it off ran in
+        /// parallel with other tests' worlds and changed them mid-run (Hp3Express and T28 failed together once).</summary>
+        public static bool ColliderGridEnabled { get => !_gridOff; set => _gridOff = !value; }
+        /// <summary>Use it in UE2 (HP3) worlds as well (N11; false: the linear scan as before). Per thread (H3.29).</summary>
+        public static bool ColliderGridUe2 { get => !_gridUe2Off; set => _gridUe2Off = !value; }
+        [ThreadStatic] static bool _gridOff, _gridUe2Off;   // thread statics cannot have initialisers: false = on
 
         /// <summary>The sphere a collider is filed under: <see cref="BoundSphere"/>, or for a UE2 static-mesh primitive the
         /// rotation-invariant superset (see the remarks above).</summary>

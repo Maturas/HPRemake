@@ -326,13 +326,20 @@ namespace HP.Game.HP3.HGame
             if (CurrentWave >= NumArmorWaves) return true;
             if (_PeevesType != enumPeevesType.RictusempraPeeves)
             {
-                if (CurrentWave == NumArmorWaves - 1) foreach (var p in ArmorPiece.ToList()) BustOffPiece(p);
+                // H3.CHK: the armour's bust-off sounds (PlayFX(, BustOffPieceSounds): 3 on the last wave, one per piece
+                // before) were not ported.
+                if (CurrentWave == NumArmorWaves - 1)
+                {
+                    foreach (var p in ArmorPiece.ToList()) BustOffPiece(p);
+                    for (int k = 0; k < 3; k++) ActorFx.PlayFX(this, default, BustOffPieceSounds, 71 + k);   // FxRandom draws (labelled)
+                }
                 else
                     for (int i = 0; i < 5; i++)
                     {
                         var a = ArmorRemoveWaves[CurrentWave].ArmorToRemove[i];
                         if (a == enumPeevesArmor.ArmorNone) break;
                         BustOffPiece(RemovableArmorPiece[(int)a - 1]);
+                        ActorFx.PlayFX(this, default, BustOffPieceSounds, 81 + i);   // FxRandom draws (labelled)
                     }
             }
             if (CurrentWave == NumArmorWaves - 1 && Scroll != null && bThrowScrollWhenDefeated)

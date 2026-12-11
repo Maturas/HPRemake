@@ -263,7 +263,6 @@ namespace HPRemake.Game
                     var r = ReadRecord(game, slot);
                     if (r == null) return false;
                     Played(game);
-                    // HPPageLoadBase.FindHighestPlayedLevel: the furthest level reached.
                     StartHp3(slot, string.IsNullOrEmpty(r.Current) ? r.Levels.Last() : r.Current, players);
                     return true;
                 }
@@ -285,22 +284,36 @@ namespace HPRemake.Game
             var r = ReadRecord(game, slot);
             if (r == null || !r.Levels.Contains(map, StringComparer.OrdinalIgnoreCase)) return false;
             Played(game);
-            if (game == "hp3pc") { StartHp3(slot, map, players); return true; }
+            if (game == "hp3pc") { StartHp3(slot, map, players, replay: true); return true; }
             StartPs1(game, slot, map, r.Carry, true);
             return true;
         }
 
         void Played(string game) => SettingsService.Instance?.Set(x => x.LastPlayedGame = game);
 
-        void StartHp3(int slot, string map, int players)
+        void StartHp3(int slot, string map, int players, bool replay = false)
         {
-            _app.StartHp3Level(map, players);
-            // HPPageLoadLevel / the level start's bookmark save: the level joins the slot's bookmarks.
-            var r = ReadRecord("hp3pc", slot) ?? new SlotRecord();
-            if (!r.Levels.Contains(map, StringComparer.OrdinalIgnoreCase)) r.Levels.Add(map);
-            r.Current = r.Levels.OrderBy(m => Array.FindIndex(LauncherCatalog.Hp3Levels, x => string.Equals(x.map, m, StringComparison.OrdinalIgnoreCase))).Last();
-            WriteRecord("hp3pc", slot, r);
+            _app.StartHp3Level(map, players, slot);
+            var session = _app.Session;
+            if (session?.Hp3Sim == null) return;
             Hp3Slot = slot;
+            if (replay)
+            {
+                session.Saves = new SaveStore(Path.Combine(session.Saves.Directory, "replay"));
+                return;
+            }
+
+            void Bookmark(string entered)
+            {
+                if (session != _app.Session || session.Hp3Sim == null) return;
+                var r = ReadRecord("hp3pc", slot) ?? new SlotRecord();
+                if (!r.Levels.Contains(entered, StringComparer.OrdinalIgnoreCase)) r.Levels.Add(entered);
+                r.Current = entered;
+                WriteRecord("hp3pc", slot, r);
+            }
+
+            Bookmark(session.Options.Map);
+            session.LevelChanged += Bookmark;
         }
 
         /// <summary>The HP3 slot of the running game (-1: none).</summary>
@@ -366,6 +379,8 @@ namespace HPRemake.Game
 
         // ============================================================================================ extras
 
+        const string NotYet = "Not available yet";
+
         public List<LauncherExtra> Extras(string game)
         {
             var l = new List<LauncherExtra>();
@@ -375,29 +390,32 @@ namespace HPRemake.Game
                 {
                     int u = HP.Game.HP1.Quidditch.QuidLeague.Default.Unlocked;
                     l.Add(new LauncherExtra { Id = "quidditch", Title = "Quidditch",
-                        Text = u > 1 ? "Broomstick practice and the Quidditch league (the book's Quidditch page)."
-                             : u > 0 ? "Broomstick practice (the league unlocks as in the original)."
-                             : "Locked until the story unlocks broom practice (the page shows it locked, as the original)." });
-                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = "The book's credits (FECreditsPage)." });
+                        // UI2 (owner 2026-12-10: no over-explaining labels): a word only where the state limits the page
+                        // (the book's Quidditch page: practice, then the league as the story unlocks them).
+                        Text = u > 1 ? null : u > 0 ? "Practice only" : "Locked" });
+                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits" });   // the book's FECreditsPage
                     break;
                 }
                 case "hp2pc":
                     // The experimental PvP duel (H2.11) is no extra any more (owner feedback 2026-11-19 (1)): the Local co-op start
                     // screen has its tile (GameUi.LauncherStart, BuildGameStart) and the online lobby its PvP mode.
-                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = "The book's credits page (FECreditsPage)." });
+                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits" });   // the book's FECreditsPage
                     break;
+                // UI2: the disabled extras say only "Not available yet". Why: HP3's credits page (HPPageCredits) is not
+                // ported; the PS1 front ends (Quidditch Cup, the wizard-card gallery, Duelling, Quidditch league and
+                // training) are not reverse engineered; the PS1 credits are native code.
                 case "hp3pc":
-                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = "Not available yet: HP3's credits page (HPPageCredits) is not ported.", Enabled = false });
+                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = NotYet, Enabled = false });
                     break;
                 case "hp1ps1":
-                    l.Add(new LauncherExtra { Id = "quidditchcup", Title = "Quidditch Cup", Text = "Not available yet: the PS1 front end is not reverse engineered.", Enabled = false });
-                    l.Add(new LauncherExtra { Id = "gallery", Title = "Gallery", Text = "Not available yet (wizard-card slide show of the PS1 front end).", Enabled = false });
-                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = "Not available yet (the PS1 credits are native code).", Enabled = false });
+                    l.Add(new LauncherExtra { Id = "quidditchcup", Title = "Quidditch Cup", Text = NotYet, Enabled = false });
+                    l.Add(new LauncherExtra { Id = "gallery", Title = "Gallery", Text = NotYet, Enabled = false });
+                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = NotYet, Enabled = false });
                     break;
                 case "hp2ps1":
-                    l.Add(new LauncherExtra { Id = "duelling", Title = "Duelling", Text = "Not available yet: the PS1 front end is not reverse engineered.", Enabled = false });
-                    l.Add(new LauncherExtra { Id = "quidditch", Title = "Quidditch", Text = "League and training: not available yet.", Enabled = false });
-                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = "Not available yet (the PS1 credits are native code).", Enabled = false });
+                    l.Add(new LauncherExtra { Id = "duelling", Title = "Duelling", Text = NotYet, Enabled = false });
+                    l.Add(new LauncherExtra { Id = "quidditch", Title = "Quidditch", Text = NotYet, Enabled = false });
+                    l.Add(new LauncherExtra { Id = "credits", Title = "Credits", Text = NotYet, Enabled = false });
                     break;
             }
             return l;

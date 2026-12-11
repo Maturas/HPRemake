@@ -23,11 +23,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_PumpkinPasty.Purchased (overrides HGame.VendorItem.Purchased)</summary>
-        public override void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VI_PumpkinPasty.Purchased"); }
-        /// <summary>HGame.VI_PumpkinPasty.IsValid (overrides HGame.VendorItem.IsValid)</summary>
-        public override bool IsValid() { global::HP.Game.HP3.Unported.Call("HGame.VI_PumpkinPasty.IsValid"); return default; }
-        /// <summary>HGame.VI_PumpkinPasty.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.VI_PumpkinPasty.Tick"); }
     }
 }

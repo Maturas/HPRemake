@@ -17,21 +17,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.MenuObject.TriggerMenuExitEvent</summary>
-        public virtual void TriggerMenuExitEvent(int ID) { global::HP.Game.HP3.Unported.Call("HGame.MenuObject.TriggerMenuExitEvent"); }
         /// <summary>state HGame.MenuObject.Waiting</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class Waiting : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.MenuObject.Waiting.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.MenuObject.Waiting.Trigger"); }
         }
         /// <summary>state HGame.MenuObject.Menu</summary>
         [global::HP.Sim.State]
         public partial class Menu : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.MenuObject.Menu.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.MenuObject.Menu.EndState"); }
         }
     }
 }

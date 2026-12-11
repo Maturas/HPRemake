@@ -111,11 +111,50 @@ namespace HPRemake.Game
             // KWHud.PostRender: overlay pages (not ported), then CutTextController.RenderHud unless bHideHUD.
             if (!hud.bHideHUD && cutText && hud.CutTextController != null && !hud.CutTextController.bDeleteMe)
                 DrawCutText(c, hud.CutTextController, subtitles);
+            // H3.25: the final credits page (HGame.HPPageCredits) over everything, player 1's (ClientOpenMenu).
+            if (Credits != null && slot == 0 && sim.FinalCreditsOpen) { DrawCredits(c, Credits); drawn.Append("credits | "); }
             _last[slot] = drawn.Length > 0 ? drawn.ToString(0, drawn.Length - 3) : null;
             return cb.backend.Frame;
         }
 
         static readonly ObjRef CutBorder = new ObjRef("KWMenu.HUD.CutBorder");
+
+        /// <summary>H3.25: the final credits roll GameUi drives (null: none).</summary>
+        public static HP.Game.HP3.HGame.CreditsRoll Credits;
+        static readonly ObjRef[] CreditFonts =
+        {
+            new ObjRef("HGame.HPHugeInkFont"), new ObjRef("HGame.HPBigInkFont"), new ObjRef("HGame.HPMedInkFont"),
+            new ObjRef("HGame.HPSmallInkFont"), new ObjRef("HGame.HPTinyInkFont"),
+        };
+
+        /// <summary>
+        /// HGame.HPPageCredits.Credits_OnDraw (H3.25): DrawColor black, DrawTile(BGTexture = KWMenu.HUD.CutBorder, SizeX,
+        /// SizeY, 1, 1, 1, 1) over the whole canvas; then each valid line in its colour (FontColor[0..2], all white) and font
+        /// (GetFont: SizeX ≤ 512 → Med/Small/Tiny, ≤ 640 → Big/Med/Small, else Huge/Big/Med for sizes 0/1/2), centred on
+        /// 0.5 · SizeX and on LS.Y · SizeY.
+        /// </summary>
+        static void DrawCredits(Canvas c, HP.Game.HP3.HGame.CreditsRoll roll)
+        {
+            var fontSave = c.Font; var colorSave = c.DrawColor; byte styleSave = c.Style;
+            c.Style = 1;   // STY_Normal (the GUI canvas's; a masked style would drop the border texture's black texels)
+            c.DrawColor = new UColor { R = 0, G = 0, B = 0, A = 255 };
+            c.SetPos(0f, 0f);
+            c.DrawTile(CutBorder, c.SizeX, c.SizeY, 1f, 1f, 1f, 1f);
+            float center = 0.5f * c.SizeX;
+            int baseFont = c.SizeX <= 512 ? 2 : c.SizeX <= 640 ? 1 : 0;
+            for (int i = 0; i < roll.LS.Length; i++)
+            {
+                var l = roll.LS[i];
+                if (!l.Valid || string.IsNullOrEmpty(l.Text)) continue;
+                c.DrawColor = new UColor { R = 255, G = 255, B = 255, A = 255 };
+                c.Font = CreditFonts[baseFont + l.FontSize];
+                float xl = 0f, yl = 0f;
+                c.TextSize(l.Text, ref xl, ref yl);
+                c.SetPos(center - xl / 2f, l.Y * c.SizeY - yl / 2f);
+                c.DrawText(l.Text);
+            }
+            c.Font = fontSave; c.DrawColor = colorSave; c.Style = styleSave;
+        }
 
         /// <summary>
         /// kwGame.KWCutTextController.RenderHud's drawing (the slide itself runs in the simulation, KWHud.Tick):

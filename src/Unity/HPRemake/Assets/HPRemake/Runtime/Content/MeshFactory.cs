@@ -80,8 +80,10 @@ namespace HPRemake.Content
 
         public Task<DecodedMesh> DecodeAsync(string fullPath) =>
             _decoded.GetOrAdd(fullPath, p => new Lazy<Task<DecodedMesh>>(() => Task.Run(() =>
-                // "SkeletalMesh" first: HP3 names a mesh and its MeshAnimation alike (HPCharacters_32.harry); others fall back.
-                _src.TryResolve(p, "SkeletalMesh", out var pkg, out var e) && MeshReader.IsMeshClass(e.ClassName) ? Decode(pkg, e, p) : null))).Value;
+                // "SkeletalMesh" first: HP3 names a mesh and its MeshAnimation alike (HPCharacters_32.harry); then "VertMesh":
+                // HGame names the transformation meshes like their classes (HGame.McGonaCat); others fall back.
+                (_src.TryResolve(p, "SkeletalMesh", out var pkg, out var e) && MeshReader.IsMeshClass(e.ClassName)) ||
+                (_src.TryResolve(p, "VertMesh", out pkg, out e) && MeshReader.IsMeshClass(e.ClassName)) ? Decode(pkg, e, p) : null))).Value;
 
         public DecodedMesh Decode(Package pkg, ExportEntry e, string key)
         {
@@ -168,8 +170,8 @@ namespace HPRemake.Content
             for (int i = 0; i < pointCount; i++)
                 pointPos[i] = d.IsSkeletal ? UnrealSpace.SkeletalToUnity(d.Skeletal.Points[i], d.IsUe2)
                                            : (m.Verts.Length > i ? UnrealSpace.UnrealToUnityUnscaled(UMesh.UnpackVert(m.Verts[i])) : Vector3.zero);
-            // UE2 (HP3) wedges carry float UVs (SkeletalMesh.ExtWedges, Ue2SkeletalMeshReader).
-            var ext = d.IsSkeletal && d.Skeletal.ExtWedges.Length == nv && m.PackageVersion >= 100 ? d.Skeletal.ExtWedges : null;
+            // UE2 (HP3) wedges carry float UVs (LodMesh.ExtWedges: Ue2SkeletalMeshReader, Ue2VertMeshReader).
+            var ext = m.ExtWedges.Length == nv && m.PackageVersion >= 100 ? m.ExtWedges : null;
             for (int i = 0; i < nv; i++)
             {
                 var w = m.Wedges[i];

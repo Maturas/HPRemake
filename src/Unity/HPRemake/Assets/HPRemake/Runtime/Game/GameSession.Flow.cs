@@ -45,8 +45,8 @@ namespace HPRemake.Game
                 var a = Environment.GetCommandLineArgs();
                 string dir = null;
                 for (int i = 0; i + 1 < a.Length; i++) if (a[i].Equals("-savedir", StringComparison.OrdinalIgnoreCase)) dir = a[i + 1];
-                // Keep each game's automatic saves and checkpoint loads in its own slots.
-                string folder = Options.IsHp3 ? "saves-hp3"
+                // Separate the HP2 and HP3 online host's checkpoints from local play.
+                string folder = Options.IsHp3 ? (Role == NetRole.Host ? "saves-hp3-online" : "saves-hp3")
                     : Options.IsHp2 ? (Role == NetRole.Host ? "saves-hp2-online" : "saves-hp2")
                     : "saves";
                 _saves = new SaveStore(dir ?? Path.Combine(Application.persistentDataPath, folder));
@@ -139,6 +139,11 @@ namespace HPRemake.Game
         void UpdateFlow()
         {
             if (Role == NetRole.Client || Sim == null) return;
+            // Owner rule R1 (2026-12-10, coop-rules.md §8a; not the original): online, a guest's co-op teleport always
+            // works (to the host when nobody waits at a gather trigger); the prompt stays gather-only.
+            var coopHost = HPSim?.Host ?? Hp2Sim?.Host ?? Hp3Sim?.Host;
+            if (coopHost != null) coopHost.World.CoopTeleportToHostAlways = Role == NetRole.Host;
+            ClearCreatureViews();
             if (Locals != null)
                 foreach (var p in Locals.Players)
                     if (p.View != null) p.View.FollowSlot = FollowSlotFor(p.Slot);
@@ -262,6 +267,10 @@ namespace HPRemake.Game
             if (ron >= 0) return slot == ron ? -1 : ron;
             int shared = CoopCutSceneView ? SharedCutSceneSlot() : -1;
             if (shared >= 0 && shared != slot) return shared;
+            // FB1210 C10 (co-op, not the original): the others follow a partner's Lapifors rabbit / Draconifors bird unless
+            // they chose their own view (LocalPlayer.CreatureOwnView; a remote seat's choice is its own machine's).
+            int creature = CreatureSlot();
+            if (creature >= 0 && creature != slot && !CreatureOwnView(slot)) return creature;
             if (slot <= 0 || !(Presentation is IPresentationSource ps)) return -1;
             if (SpectatorViews && ps.InPlayer1OnlySection()) return 0;
             return -1;
@@ -275,9 +284,28 @@ namespace HPRemake.Game
             return slot > 0 && SpectatorViews && Presentation is IPresentationSource ps && ps.InPlayer1OnlySection();
         }
 
-        int DementorPlayerSlot() => HP.Game.HP3.kwGame.Hp3Game.DementorPuzzleController(Hp3Sim?.World)?.PlayerIndex ?? -1;
+        /// <summary>FB1210 C10: the slot whose player controls a creature (host/local: the simulation; guest: the host's frame).</summary>
+        public int CreatureSlot() => Remote?.Current.Hp3CreatureSlot ?? Hp3Sim?.CreatureSlot() ?? -1;
 
-        int SharedCutSceneSlot() => Hp3Sim != null ? Hp3Sim.LockedCutSceneSlot()
+        bool CreatureOwnView(int slot)
+        {
+            if (Locals == null) return false;
+            foreach (var p in Locals.Players) if (p.Slot == slot) return p.CreatureOwnView;
+            return false;
+        }
+
+        /// <summary>FB1210 C10: the own-view choice lasts while the creature lives; the next one is followed again.</summary>
+        void ClearCreatureViews()
+        {
+            if (Locals == null || CreatureSlot() >= 0) return;
+            foreach (var p in Locals.Players) p.CreatureOwnView = false;
+        }
+
+        int DementorPlayerSlot() => Remote?.Current.Hp3DementorSlot
+            ?? HP.Game.HP3.kwGame.Hp3Game.DementorPuzzleController(Hp3Sim?.World)?.PlayerIndex ?? -1;
+
+        int SharedCutSceneSlot() => Options.IsHp3
+            ? Remote?.Current.Hp3CutSceneSlot ?? Hp3Sim?.LockedCutSceneSlot() ?? -1
             : Presentation is IPresentationSource ps && ps.InCutScene(0) ? 0 : -1;
 
         public bool WaitingForParty(int slot)
@@ -381,22 +409,29 @@ namespace HPRemake.Game
         /// <summary>
         /// Not the original (co-op): a save written with fewer players than are seated now (a single-player slot loaded in
         /// local co-op) restores a world without their pawns: every seated slot gets its player again.
+        /// HP3 also drops saved seats whose players are gone.
         /// </summary>
         void ReseatPlayers()
         {
             if (Slots == null || Sim == null) return;
+            bool removeUnowned = Options.IsHp3;
             for (int s = 0; s < Slots.Capacity && s < Sim.MaxPlayers; s++)
-                if (!Slots.IsFree(s) && !Sim.HasPlayer(s)) Sim.AddPlayer(s);
+            {
+                bool seated = !Slots.IsFree(s);
+                bool hasPlayer = Sim.HasPlayer(s);
+                if (seated && !hasPlayer) Sim.AddPlayer(s);
+                else if (removeUnowned && !seated && hasPlayer) Sim.RemovePlayer(s);
+            }
         }
 
         void RestoreSnapshot(byte[] snapshot, bool checkpoint = false)
         {
-            int musicHandles = Hp2Sim?.World.Level.KwMusicHandles ?? 0;
+            var musicWorld = Hp2Sim?.World ?? Hp3Sim?.World;
+            int musicHandles = musicWorld?.Level.KwMusicHandles ?? 0;
             Sim.Restore(snapshot);
-            if (Hp2Sim != null)
+            if (musicWorld?.Level is { } level)
             {
                 // A same-map restore keeps the active streams. Reserve their handles for this presentation session.
-                var level = Hp2Sim.World.Level;
                 level.KwMusicHandles = Math.Max(level.KwMusicHandles, musicHandles);
             }
             ReseatPlayers();

@@ -87,6 +87,9 @@ namespace HPRemake.Game
             public bool Moved, IsMover, NeedsPlacement;
             public bool LastHidden;
             public string AnimSource;
+            /// <summary>FB1210 D2: the main-channel tween seconds left the last frame (Ue2TweenSource); a larger value is a
+            /// new tween.</summary>
+            public float TweenLeft;
             /// <summary>The simulation has posed this actor at least once (AnimSequence found in the mesh).</summary>
             public bool SimPosed;
             /// <summary>The pose changed this frame and is applied once at the end of Present (L1).</summary>
@@ -408,6 +411,9 @@ namespace HPRemake.Game
         readonly Dictionary<int, string> _ue2ChannelsNow = new Dictionary<int, string>();
         /// <summary>Owner actor id → "stage:sequence@frame a=alpha …" of the UE2 channels drawn this frame (tests, logs).</summary>
         public IReadOnlyDictionary<int, string> Ue2ChannelsNow => _ue2ChannelsNow;
+        /// <summary>Tests (H3.29, the NetLobby flake): owner actor id → why its last fed UE2 channel was not drawn.</summary>
+        public IReadOnlyDictionary<int, string> Ue2ChannelSkips => _ue2ChannelSkips;
+        readonly Dictionary<int, string> _ue2ChannelSkips = new Dictionary<int, string>();
         const int Ue2ChannelKeyBase = -40000000;
 
         void PresentUe2Channels()
@@ -419,11 +425,11 @@ namespace HPRemake.Game
             _ue2ChannelSeen.Clear();
             foreach (var c in _ue2Channels)
             {
-                if (!_visuals.TryGetValue(c.Owner, out var o) || o.Anim == null) continue;
+                if (!_visuals.TryGetValue(c.Owner, out var o) || o.Anim == null) { _ue2ChannelSkips[c.Owner] = o == null ? "no visual" : "no animator"; continue; }
                 int key = Ue2ChannelKeyBase - c.Owner * 64 - c.Stage;
                 // SetBlendChannel keeps a stage's sequence: a new sequence on the channel (castaim → Cast1) starts it anew.
                 if (_ue2ChannelSeq.TryGetValue(key, out var was) && !string.Equals(was, c.Sequence, StringComparison.OrdinalIgnoreCase)) o.Anim.RemoveChannel(key);
-                if (!o.Anim.SetBlendChannel(key, c.Bone, c.Sequence, c.Frame, c.Alpha, c.Stage)) continue;
+                if (!o.Anim.SetBlendChannel(key, c.Bone, c.Sequence, c.Frame, c.Alpha, c.Stage)) { _ue2ChannelSkips[c.Owner] = $"SetBlendChannel({c.Bone}, {c.Sequence}) false on {o.DrawnMesh}"; continue; }
                 _ue2ChannelSeq[key] = c.Sequence;
                 _ue2ChannelOwner[key] = c.Owner;
                 _ue2ChannelSeen.Add(key);
@@ -616,9 +622,28 @@ namespace HPRemake.Game
             return ev;
         }
 
+        /// <summary>
+        /// FB1210 D2 (HP3): actors whose main-channel tweens are drawn — (actor id, main sequence, seconds of its tween
+        /// left (0 when none), the tween's progress TweenAlpha) — the Dementors (Hp3Simulation.ReadTweens). When a tween
+        /// starts the presenter blends from the pose it drew last into the new animation, weighted by the sim's
+        /// TweenAlpha (UnrealAnimator.CrossFade / CrossFadeWeight), as UE2's PlayAnim/LoopAnim TweenTime (the Dementors'
+        /// idle/Flee loops tween 0.05-2.3 s). Null: none. **Not the original (labelled):** other actors still change
+        /// sequence at once; an online client gets no tweens (the presentation feed does not carry them).
+        /// </summary>
+        public Action<List<(int Owner, string Sequence, float Seconds, float Alpha)>> Ue2TweenSource;
+        readonly List<(int Owner, string Sequence, float Seconds, float Alpha)> _tweens = new List<(int, string, float, float)>();
+        readonly Dictionary<int, (string Sequence, float Seconds, float Alpha)> _tweenOf = new Dictionary<int, (string, float, float)>();
+
         public void Present()
         {
             if (Poses == null) return;
+            _tweenOf.Clear();
+            if (Ue2TweenSource != null)
+            {
+                _tweens.Clear();
+                Ue2TweenSource(_tweens);
+                foreach (var t in _tweens) _tweenOf[t.Owner] = (t.Sequence, t.Seconds, t.Alpha);
+            }
             long tp = PerfDetail.Now();
             _ids.Clear();
             Poses.CollectIds(_ids);
@@ -688,6 +713,24 @@ namespace HPRemake.Game
                     MeshChanges++;
                 }
                 else if (v.MeshPath == null) v.MeshPath = s.Mesh;
+                // H3.27: Fred and George's table cards (placed static meshes, level visuals) take the card they sell
+                // (VI_WizardCard.SetSkin: Skins[0] = the card's): when the simulation's Skins change, the placed visual is
+                // hidden and the static mesh built again with them.
+                if ((v.Kind == Kind.Level || v.Kind == Kind.Spawned && !ReferenceEquals(v.SkinsSeen, s.Skins))
+                    && s.DrawType == 8 && s.Skins != null && !string.IsNullOrEmpty(s.StaticMesh) && UseMeshes && Content != null
+                    && (string.Equals(s.ClassName, "VI_WizardCard", StringComparison.OrdinalIgnoreCase) || string.Equals(s.ClassName, "VI_FinalWizardCard", StringComparison.OrdinalIgnoreCase)))
+                {
+                    Release(v, stillExists: true);
+                    var nv = new Visual { Kind = Kind.Spawned, Go = new GameObject($"Actor {s.Id} ({s.ClassName})") };
+                    nv.Go.transform.SetParent(transform, false);
+                    GameObject q = null;
+                    try { q = Ue2LevelBuilder.BuildSpawnedStaticMesh(Content, nv.Go.transform, s.StaticMesh, s.Skins, s.DrawScale > 0 ? s.DrawScale : 1f, Vector3.one); }
+                    catch (Exception ex) { Debug.LogWarning($"[Presenter] static mesh {s.StaticMesh}: {ex.Message}"); }
+                    if (q == null) { Destroy(nv.Go); nv = new Visual { Kind = Kind.None }; }
+                    nv.BuiltScale = s.DrawScale > 0 ? s.DrawScale : 1f;
+                    nv.SkinsSeen = s.Skins;
+                    _visuals[id] = v = nv;
+                }
                 switch (v.Kind)
                 {
                     case Kind.Player:
@@ -1348,6 +1391,17 @@ namespace HPRemake.Game
             {
                 // Sim-driven: AnimFrame is the position in the sequence (0..1, UE1 AActor::AnimFrame).
                 anim.Playing = false;
+                // FB1210 D2: an actor whose main-channel tweens are drawn (Ue2TweenSource) keeps its last pose and, when a
+                // tween starts (a new sequence, or the same one restarted: the seconds left went up), blends from it over
+                // the sim's tween time left (UE2 PlayAnim/LoopAnim TweenTime).
+                if (_tweenOf.TryGetValue(s.Id, out var tween))
+                {
+                    anim.KeepPose = true;
+                    bool started = tween.Seconds > 0f && (anim.Sequence != seq || tween.Seconds > v.TweenLeft + 1e-4f);
+                    if (started && anim.Sequence >= 0) anim.CrossFade(tween.Seconds);
+                    anim.CrossFadeWeight = tween.Seconds > 0f ? tween.Alpha : 1f;   // the sim's TweenAlpha (linear)
+                    v.TweenLeft = tween.Seconds;
+                }
                 if (anim.Sequence != seq) { anim.Sequence = seq; anim.Loop = true; }
                 float len = anim.Length;
                 anim.Time = Mathf.Clamp01(s.AnimFrame) * len;
@@ -1955,6 +2009,9 @@ namespace HPRemake.Game
                 v.Anim.Playing = false;
                 v.DrawnMesh = meshPath;
                 v.Hp2Swap = hp2;
+                // H3.CHK round 3: a movie skin (the transformation actors' Bink atlases) starts when this visual is first
+                // drawn (UMovieTexture::ConstantTimeTick): its renderers are the movie's users from now on.
+                MovieTextures.NoteUsers(v.Go);
                 return true;
             }
             catch (Exception ex)

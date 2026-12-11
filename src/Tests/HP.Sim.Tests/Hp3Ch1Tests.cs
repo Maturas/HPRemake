@@ -45,7 +45,10 @@ public class Hp3Ch1Tests
     [InlineData("HP3_Ch1CarpeRetractumB")]
     [InlineData("HP3_Ch2Draconifors")]
     [InlineData("HP3_Ch2DraconiforsB")]
-    public void LocalSeatsJoinAndGatherAfterTheChallengeIntro(string map)
+    [InlineData("HP3_Ch3Glacius")]
+    [InlineData("HP3_Ch3GlaciusB")]
+    [InlineData("HP3_Adv5Shack")]
+    public void LocalSeatsJoinAndGatherAfterTheOpeningScene(string map)
     {
         var w = Hp3CutSceneTests.Load(map, out var host, players: 3);
         Assert.All(Enumerable.Range(0, 3), slot => Assert.True(host.HasPlayer(slot), $"seat {slot} joined {map}"));
@@ -74,6 +77,19 @@ public class Hp3Ch1Tests
             Assert.InRange((hero.Location - lead.Location).Size(), 0f, 150f);
         });
 
+        if (map == "HP3_Ch3Glacius")
+        {
+            var health = Assert.IsType<HudItemHealth>(Hp3Game.HudOf(lead.Controller as PlayerController)?.Item(0));
+            Assert.All(party, hero => Assert.Contains(health.Icon, icon => icon.Pawn == hero));
+            GlaciusGuestFreezesTheFirePit(w, host, lead, party);
+            host.RemovePlayer(2);
+            Assert.DoesNotContain(health.Icon, icon => icon.Pawn == party[2]);
+            Assert.True(host.AddPlayer(2));
+            var rejoined = Assert.IsType<Hermione>(host.PlayerPawnOf(2));
+            Assert.NotSame(party[2], rejoined);
+            Assert.Contains(health.Icon, icon => icon.Pawn == rejoined);
+            return;
+        }
         if (map != "HP3_Ch1CarpeRetractum") return;
         Assert.True(sawCamera);
         var caster = Assert.IsAssignableFrom<HPHeroController>(host.ControllerOf(2));
@@ -91,6 +107,26 @@ public class Hp3Ch1Tests
         for (int i = 0; i < 15 && focus.CameraToBeControlled == null; i++) host.Step(host.Tick, null);
         Assert.Same(leadController, focus.PlayerController);
         Assert.Same(leadController.Camera, focus.CameraToBeControlled);
+    }
+
+    void GlaciusGuestFreezesTheFirePit(World w, SimHost host, HPHeroPawn lead, HPHeroPawn[] party)
+    {
+        var r = new Hp3InsideHubTests.Run { w = w, host = host, controller = Hp3Game.GetHeroController(w), o = _o };
+        foreach (var name in new[] { "Trigger87", "Trigger86" })
+        {
+            var trigger = w.FindActor(name);
+            Hp3GlaciusTests.WalkTo(r, trigger.Location, $"enter the fire pit room through {name}", () => !trigger.bCollideActors, 60 * 25);
+        }
+
+        var pit = Assert.IsType<SalamanderBase>(w.FindActor("SalamanderBase1"));
+        Hp3GlaciusTests.Approach(r, pit, 220f);
+        var caster = Assert.IsAssignableFrom<HPHeroController>(host.ControllerOf(2));
+        w.PlaceBeside(caster.Pawn, lead, 2, party);
+        Assert.True(pit.IsInState("Burning"));
+        Assert.Same(pit, AimAndLock(host, caster, pit));
+        r.Idle(180, () => !pit.IsInState("Burning"));
+        Assert.IsType<GlaciusSpell>(party[2].Wand?.LastCastedSpell);
+        Assert.False(pit.IsInState("Burning"));
     }
 
     [SkippableFact]
@@ -713,6 +749,14 @@ public class Hp3Ch1Tests
             for (int i = 0; i < 110; i++) host.Step(host.Tick, null);
         }
         for (int i = 0; i < 120; i++) host.Step(host.Tick, null);
+        var collectRaisedShield = new Hp3Autopilot(w, new[] { Hp3Autopilot.P(thirdShield.Location.X, thirdShield.Location.Y, 5f) });
+        for (int i = 0; i < 180 && !thirdShield.bDeleteMe; i++)
+        {
+            var input = new DeviceInput();
+            collectRaisedShield.Think(ref input);
+            host.Step(host.Tick, new[] { input });
+        }
+        Assert.True(thirdShield.bDeleteMe, $"Ron should collect the raised shield at {thirdShield.Location} from {ron.Location} on {ron.Base}");
         var towerExit = new Hp3Autopilot(w, new[]
         {
             Hp3Autopilot.P(1313f, 3280f, 12f),
@@ -728,7 +772,6 @@ public class Hp3Ch1Tests
         _o.WriteLine(string.Join("\n", towerExit.Log));
         _o.WriteLine($"tower exit at {ron.Location} {ron.Physics}, stars {ron.GetInventoryCount("ChallengeStar")}");
         Assert.Equal("6050Ch1PlatformsQC", KWCutScene.Playing(w)?.ScriptFileName, ignoreCase: true);
-        Assert.True(thirdShield.bDeleteMe);
         Assert.Equal(3, ron.GetInventoryCount("ChallengeStar"));
         for (int i = 0; i < 60 * 25 && KWCutScene.Playing(w) != null; i++) host.Step(host.Tick, null);
 
@@ -745,9 +788,18 @@ public class Hp3Ch1Tests
             return anchor;
         }
 
-        void PullAndDrop(string anchorName)
+        void WaitForPlatformBelow(Actor anchor, Mover platform)
+        {
+            bool BelowRope() => !platform.bInterpolating && (ron.Location - platform.Location).Size2D() < 45f;
+            for (int i = 0; i < 600 && !BelowRope(); i++) host.Step(host.Tick, null);
+            Assert.True(BelowRope(), $"Wait for {platform} below {anchor}: Ron {ron.Location}, platform {platform.Location}");
+        }
+
+        void PullAndDrop(string anchorName, string movingPlatform = null)
         {
             var anchor = PullToRope(anchorName);
+            if (movingPlatform != null)
+                WaitForPlatformBelow(anchor, Assert.IsAssignableFrom<Mover>(w.FindActor(movingPlatform)));
             host.Step(host.Tick, new[] { new DeviceInput { Buttons = DeviceButtons.Jump, Pressed = DeviceButtons.Jump } });
             for (int i = 0; i < 150 && ron.Physics != EPhysics.PHYS_Walking; i++) host.Step(host.Tick, null);
             _o.WriteLine($"Platform {anchor.ObjectName}: landed {ron.Location} {ron.Physics} on {ron.Base?.ObjectName}");
@@ -755,7 +807,7 @@ public class Hp3Ch1Tests
             Assert.InRange((ron.Location - anchor.Location).Size2D(), 0f, 55f);
         }
         PullAndDrop("RetractumTarget5");
-        PullAndDrop("RetractumTarget6");
+        PullAndDrop("RetractumTarget6", "Mover68");
         var midRope = PullToRope("RetractumTarget1", 55f, 50f);
         _o.WriteLine($"Mid-air anchor: Ron {ron.Location} {ron.GetStateName()}, rope slow drop {midRope.bAllowSlowDrop}, velocity {ron.Velocity}");
         var farRope = Assert.IsType<RetractumTarget>(w.FindActor("RetractumTarget14"));
@@ -769,16 +821,21 @@ public class Hp3Ch1Tests
                 aLookUp = Math.Clamp((short)(aim.Pitch - camera.Pitch) / 3000f, -1f, 1f),
             } });
         }
+        var midPlatform = Assert.IsAssignableFrom<Mover>(w.FindActor("Mover7"));
+        WaitForPlatformBelow(midRope, midPlatform);
         host.Step(host.Tick, new[] { new DeviceInput { Buttons = DeviceButtons.Jump, Pressed = DeviceButtons.Jump } });
         for (int i = 0; i < 80 && ron.Physics != EPhysics.PHYS_Walking; i++) host.Step(host.Tick, null);
-        Assert.Same(w.FindActor("Mover7"), ron.Base);
-        PullAndDrop("RetractumTarget14");
+        Assert.Same(midPlatform, ron.Base);
+        PullAndDrop("RetractumTarget14", "Mover61");
         var shutterControl = Assert.IsType<SpellTrigger>(w.FindActor("SpellTrigger16"));
         var shutterLock = AimAndLock(host, throwController, shutterControl);
         _o.WriteLine($"Room G shutter at {shutterControl.Location}: locked {shutterLock?.ObjectName} from {ron.Location} with camera at {throwController.vCameraStart()}, potential {(throwController.Cursor as SpellCursor)?.aPossibleTarget?.ObjectName}");
         Assert.Same(shutterControl, shutterLock);
-        for (int i = 0; i < 180; i++) host.Step(host.Tick, null);
-        Assert.NotEqual(0, Assert.IsAssignableFrom<Mover>(w.FindActor("Mover13")).KeyNum);
+        var shutter = Assert.IsAssignableFrom<Mover>(w.FindActor("Mover13"));
+        for (int i = 0; i < 600 && (shutter.KeyNum == 0 || shutter.bInterpolating || ron.IsInState("StateRetractum")); i++) host.Step(host.Tick, null);
+        Assert.NotEqual(0, shutter.KeyNum);
+        Assert.False(shutter.bInterpolating);
+        WaitForPlatformBelow(farRope, Assert.IsAssignableFrom<Mover>(w.FindActor("Mover61")));
         PullAndDrop("RetractumTarget31");
         var fourthShield = w.AllActors<ChallengeStar>("CRS04").Single();
         var shieldLanding = new Hp3Autopilot(w, new[]
@@ -911,9 +968,21 @@ public class Hp3Ch1Tests
         Assert.Same(firstCrab, firstCrabLock);
         for (int i = 0; i < 90 && !firstCrab.IsOnBack(); i++) host.Step(host.Tick, null);
         Assert.True(firstCrab.IsOnBack(), $"the crab flips at {firstCrab.Location}");
-        for (int cast = 0; cast < 8 && !firstCrab.bDeleteMe && KWCutScene.Playing(w) == null; cast++)
+        var firstCrabPit = w.FindActor("Trigger47");
+        for (int cast = 0; cast < 12 && !firstCrab.bDeleteMe && KWCutScene.Playing(w) == null; cast++)
         {
             for (int i = 0; i < 36; i++) host.Step(host.Tick, null);
+            if (firstCrab.bDeleteMe || KWCutScene.Playing(w) != null) break;
+            var delta = firstCrabPit.Location - firstCrab.Location;
+            delta.Z = 0f;
+            var stance = firstCrab.Location - delta.SafeNormal() * 180f;
+            var lineUp = new Hp3Autopilot(w, new[] { Hp3Autopilot.P(Math.Clamp(stance.X, -3690f, -3450f), Math.Clamp(stance.Y, 4305f, 4635f), 12f) });
+            for (int i = 0; i < 90 && !lineUp.Done && !firstCrab.bDeleteMe && KWCutScene.Playing(w) == null; i++)
+            {
+                var input = new DeviceInput();
+                lineUp.Think(ref input);
+                host.Step(host.Tick, new[] { input });
+            }
             if (firstCrab.bDeleteMe || KWCutScene.Playing(w) != null) break;
             var locked = AimAndLock(host, throwController, firstCrab);
             _o.WriteLine($"Crab push {cast}: {firstCrab.Location} {firstCrab.Physics}, lock {locked?.ObjectName}, Ron {ron.Location}");
@@ -1002,7 +1071,7 @@ public class Hp3Ch1Tests
         PullAndDrop("RetractumTarget9");
         var dungeonPlatform = Assert.IsAssignableFrom<Mover>(w.FindActor("Mover50"));
         Assert.Same(dungeonPlatform, ron.Base);
-        for (int i = 0; i < 720 && ron.Location.X < -2360f && ron.Base == dungeonPlatform; i++)
+        for (int i = 0; i < 2700 && ron.Location.X < -2360f && ron.Base == dungeonPlatform; i++)
             host.Step(host.Tick, null);
         Assert.True(ron.Location.X >= -2360f && ron.Base == dungeonPlatform,
             $"Ron rode the dungeon platform to {ron.Location} on {ron.Base}; platform {dungeonPlatform.Location}, key {dungeonPlatform.KeyNum}");
@@ -1215,7 +1284,7 @@ public class Hp3Ch1Tests
     /// higher for imps on a ledge) and throw it back. Rounds until every imp is down.
     /// </summary>
     internal static void FightImps(World w, SimHost host, KWHeroController controller, HPHeroPawn ron, ITestOutputHelper o,
-        Imp[] imps, Func<int, Vector> spot, int rounds = 16, int pitch = 0, float stanceDistance = 240f, int waitTicks = 520)
+        Imp[] imps, Func<int, Vector> spot, int rounds = 16, int pitch = 0, float stanceDistance = 240f, int waitTicks = 520, bool keepMoving = false)
     {
         for (int round = 0; round < rounds && imps.Any(imp => !imp.bDeleteMe); round++)
         {
@@ -1228,6 +1297,9 @@ public class Hp3Ch1Tests
                     .OrderBy(imp => (imp.WCThrown.Location - ron.Location).Size2D()).FirstOrDefault();
                 if (thrower != null) break;
                 var input = new DeviceInput();
+                // hp3content9 (keepMoving): on to the next spot when one is reached — a hero standing still catches the
+                // crackers on his head (they rest there, never bOnGround).
+                if (keepMoving && evade.Done) { var s = spot(round + 1 + i / 60); evade = new Hp3Autopilot(w, new[] { Hp3Autopilot.P(s.X, s.Y, 10f) }); }
                 if (i > 28) evade.Think(ref input);
                 host.Step(host.Tick, new[] { input });
             }

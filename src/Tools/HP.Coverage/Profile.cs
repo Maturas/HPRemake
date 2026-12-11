@@ -9,7 +9,7 @@ using Unreal.Formats.Script;
 namespace HP.Coverage
 {
     /// <summary>
-    /// Per-class tick cost of a map run with player 1 and no input (`--profile Map --from A --to B [--players N]`): the
+    /// Per-class tick cost of a map run with idle players (`--profile Map --from A --to B [--players N]`): the
     /// whole step per tick and each class's share (World.TickTimer, inclusive per actor). Profiling only.
     /// </summary>
     public static class Profile
@@ -19,7 +19,8 @@ namespace HP.Coverage
             var w = MapSmoke.Load(game, reg, map);
             w.BeginPlay();
             var host = MapSmoke.Host(w, game.Game);
-            for (int s = 0; s < players; s++) host.AddPlayer(s);
+            for (int slot = 0; slot < players; slot++)
+                if (!host.AddPlayer(slot)) throw new InvalidOperationException($"Could not join player {slot + 1} in {map}");
             while (host.Tick < from) host.Step(host.Tick, null);
             var snap = host.Snapshot();
             var perClass = new Dictionary<string, (long T, int N)>(StringComparer.OrdinalIgnoreCase);

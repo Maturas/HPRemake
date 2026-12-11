@@ -215,6 +215,74 @@ namespace HPRemake.Tests
             }
         }
 
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Hp3LateJoinAndCheckpointKeepOverlappingStreams()
+        {
+            var data = GameContentSource.SharedHp3;
+            if (data == null) Assert.Ignore("HP3 data not present");
+            const string song = "hud_music.ogg";
+            const string stab = "CUE5_hogwarts_intro.ogg";
+            foreach (var name in new[] { song, stab })
+                if (!System.IO.File.Exists(System.IO.Path.Combine(data.Game.Root, "Music", name)))
+                    Assert.Ignore($"HP3 music file {name} not present");
+            TempSettings();
+            ushort port = RandomPort();
+            GameSession Create(NetRole role)
+            {
+                var session = GameSession.Create(new SessionOptions
+                {
+                    Role = role, Port = port, Address = "127.0.0.1", Map = "HP3_Ch3Glacius",
+                    Game = GameId.HP3, CaptureMode = true, AutoJoinKeyboard = false, JoinGamepads = new[] { Pad(role.ToString()) },
+                });
+                _cleanup.Add(session);
+                return session;
+            }
+
+            var host = Create(NetRole.Host);
+            Assert.That(host.Hp3Sim, Is.Not.Null, host.Message);
+            host.Runner.AutoRun = false;
+            host.Saves = new SaveStore(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"hpremake_hp3_music_{System.Guid.NewGuid():N}"));
+            Assert.That(host.SaveTo(0, "before streams"), Is.True, host.Message);
+            var world = host.Hp3Sim.World;
+            world.TickTimer = (_, _) =>
+            {
+                if (world.TickTimer == null) return;
+                world.TickTimer = null;
+                HP.Game.HP3.kwGame.Hp3Game.MusicEvent(world, song, 0f, true);
+                HP.Game.HP3.kwGame.Hp3Game.MusicEvent(world, stab, 0f, false, stab: true);
+            };
+            host.Runner.StepOnce();
+            bool HasBoth(GameSession session)
+            {
+                var active = session.Hp2Music.Playing;
+                return active.Count(t => t == song) == 1 && active.Count(t => t == stab) == 1;
+            }
+            yield return Until(() => HasBoth(host), 15f);
+            Assert.That(HasBoth(host), Is.True);
+
+            IEnumerator TickUntil(System.Func<bool> condition)
+            {
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (!condition() && Time.realtimeSinceStartup < deadline)
+                {
+                    host.Runner.StepOnce();
+                    yield return null;
+                }
+            }
+
+            var guest = Create(NetRole.Client);
+            yield return TickUntil(() => HasBoth(guest));
+            Assert.That(HasBoth(guest), Is.True, "a late guest should hear the looping song and the overlapping cue once each");
+            int handle = world.Level.KwMusicHandles;
+            int epoch = host.NetEpoch;
+            Assert.That(host.LoadFrom(0), Is.True, host.Message);
+            Assert.That(host.NetEpoch, Is.Not.EqualTo(epoch));
+            Assert.That(world.Level.KwMusicHandles, Is.GreaterThanOrEqualTo(handle));
+            yield return TickUntil(() => guest.ClientEpoch == host.NetEpoch && HasBoth(guest));
+            Assert.That(guest.ClientEpoch, Is.EqualTo(host.NetEpoch));
+            Assert.That(HasBoth(guest), Is.True, "both active streams should resume after the host reloads");
+        }
+
         /// <summary>
         /// LanJoin (b) found the client's Harry never moving on the host (2026-11-13): in-process host + client on the HP
         /// simulation, the host's cut scenes skipped, the client's pad held forward → the client's pawn walks on the host.

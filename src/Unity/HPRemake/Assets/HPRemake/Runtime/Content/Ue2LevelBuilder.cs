@@ -18,8 +18,22 @@ namespace HPRemake.Content
     {
         public readonly List<UnityEngine.Object> Owned = new List<UnityEngine.Object>();
         public int Sections, StaticMeshActors, StaticMeshes, LightMapPages, Lights, MissingTextures, Terrains;
+        internal Action<IReadOnlyDictionary<string, int>> SelectMaterialSwitches;
+        IReadOnlyDictionary<string, int> _materialStates;
+        int _materialRevision;
+
+        public void PresentMaterialSwitches(IReadOnlyDictionary<string, int> states, int revision)
+        {
+            if (SelectMaterialSwitches == null || ReferenceEquals(_materialStates, states) && _materialRevision == revision) return;
+            _materialStates = states;
+            _materialRevision = revision;
+            SelectMaterialSwitches(states);
+        }
+
         public void Release()
         {
+            SelectMaterialSwitches = null;
+            _materialStates = null;
             foreach (var o in Owned) UnityObjects.Destroy(o);
             Owned.Clear();
         }
@@ -141,6 +155,7 @@ namespace HPRemake.Content
             var root = new GameObject("Level " + mapName);
             var level = root.AddComponent<LevelInstance>();
             var res = root.AddComponent<Ue2LevelResources>();
+            level.Ue2Resources = res;
             level.MapName = mapName;
             level.Map = parsed.Map;
             level.Model = parsed.Model;
@@ -168,25 +183,37 @@ namespace HPRemake.Content
             res.LightMapPages = pages.Length;
             res.Lights = parsed.Lights;
 
-            var mats = new Dictionary<string, Material>();
+            var mats = new Dictionary<(string Switch, string Texture, Ue2Blend Blend, bool TwoSided, byte AlphaRef,
+                float PanU, float PanV, int Mode, Texture2D Lightmap, uint Flags), Material>();
+            var switchMaterials = new List<(Ue2MaterialInfo Initial, Material Unity, uint Flags)>();
+            var problems = parsed.Problems;
+            bool ApplyMaterial(Material material, Ue2MaterialInfo info, uint flags, bool initial)
+            {
+                TextureAsset tex = null;
+                if (info?.Texture != null)
+                {
+                    try { tex = src.Textures.Get(info.Texture, info.Blend == Ue2Blend.Masked ? true : (bool?)null); }
+                    catch (Exception ex) { problems.Add($"texture {info.Texture}: {ex.Message}"); }
+                }
+                if (tex == null && !initial) return false;
+                material.SetTexture("_MainTex", tex != null ? tex.Texture : src.Textures.Missing);
+                ApplyBlend(material, info?.Blend ?? Ue2Blend.Opaque, (info?.TwoSided ?? false) || (flags & PF_TwoSided) != 0, info?.AlphaRef ?? 128);
+                material.SetVector("_Pan", new Vector4(info?.PanU ?? 0f, info?.PanV ?? 0f, 0, 0));
+                return tex != null;
+            }
+
             Material MaterialFor(Ue2MaterialInfo mi, int mode, Texture2D lightmap, uint extraFlags)
             {
-                string key = (mi?.Texture ?? "<none>") + "|" + (mi?.Blend ?? Ue2Blend.Opaque) + "|" + (mi?.TwoSided ?? false) + "|" + mode + "|" + (lightmap != null ? lightmap.name : "-") + "|" + extraFlags;
+                string switchRoot = mi?.SwitchCount > 1 ? mi.Material : null;
+                var key = (switchRoot, mi?.Texture, mi?.Blend ?? Ue2Blend.Opaque, mi?.TwoSided ?? false, mi?.AlphaRef ?? (byte)128,
+                    mi?.PanU ?? 0f, mi?.PanV ?? 0f, mode, lightmap, extraFlags);
                 if (mats.TryGetValue(key, out var m)) return m;
-                m = new Material(Shader) { name = key };
-                TextureAsset tex = null;
-                if (mi?.Texture != null)
-                {
-                    try { tex = src.Textures.Get(mi.Texture, mi.Blend == Ue2Blend.Masked ? true : (bool?)null); }
-                    catch (Exception ex) { parsed.Problems.Add($"texture {mi.Texture}: {ex.Message}"); }
-                }
-                if (tex == null) res.MissingTextures++;
-                m.SetTexture("_MainTex", tex != null ? tex.Texture : src.Textures.Missing);
+                m = new Material(Shader) { name = mi?.Material ?? "<none>" };
+                if (!ApplyMaterial(m, mi, extraFlags, initial: true)) res.MissingTextures++;
                 if (lightmap != null) m.SetTexture("_LightMap", lightmap);
                 m.SetFloat("_LightMode", mode);
                 m.SetFloat("_LightScale", 2f);
-                ApplyBlend(m, mi?.Blend ?? Ue2Blend.Opaque, (mi?.TwoSided ?? false) || (extraFlags & PF_TwoSided) != 0, mi?.AlphaRef ?? 128);
-                if (mi != null && (mi.PanU != 0f || mi.PanV != 0f)) m.SetVector("_Pan", new Vector4(mi.PanU, mi.PanV, 0, 0));
+                if (switchRoot != null) switchMaterials.Add((mi, m, extraFlags));
                 mats[key] = m;
                 res.Owned.Add(m);
                 return m;
@@ -195,6 +222,26 @@ namespace HPRemake.Content
             BuildBsp(level, parsed, pages, MaterialFor, res, stats);
             BuildStaticMeshes(level, parsed, MaterialFor, res, stats);
             BuildTerrains(level, parsed, MaterialFor, src, res);
+            if (switchMaterials.Count > 0)
+                res.SelectMaterialSwitches = states =>
+                {
+                    var resolved = new Dictionary<string, Ue2MaterialInfo>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var binding in switchMaterials)
+                    {
+                        var info = binding.Initial;
+                        if (states.ContainsKey(info.SwitchPath))
+                        {
+                            if (!resolved.TryGetValue(info.Material, out var selected))
+                            {
+                                try { lock (src.Sync) selected = Ue2Materials.Resolve(src.Game.Packages, info.Material, states); }
+                                catch (UFormatException ex) { problems.Add($"material {info.Material}: {ex.Message}"); }
+                                resolved[info.Material] = selected;
+                            }
+                            info = selected;
+                        }
+                        ApplyMaterial(binding.Unity, info, binding.Flags, initial: false);
+                    }
+                };
             if (parsed.Sky != null)
             {
                 // H3.3: the sky zone is drawn behind PF_FakeBackdrop surfaces by SkyZoneRig (the UE1 path: a camera at the
@@ -503,7 +550,7 @@ namespace HPRemake.Content
                     {
                         var el = ObjectReader.ReadProperties(mp, r);
                         int m = el.GetObject("Material");
-                        list.Add(m == 0 ? null : LevelMap.RefPathOf(mp, m));
+                        list.Add(m == 0 ? LevelBuilder.DefaultMeshTexture : LevelMap.RefPathOf(mp, m));
                     }
                 }
             }

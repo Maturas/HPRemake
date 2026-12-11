@@ -125,14 +125,28 @@ namespace HP.Game.HP3.HGame
         /// <summary>Imp.IsSafeDir: nothing in the way from here to <paramref name="DestLoc"/>.</summary>
         public virtual bool IsSafeDir(Vector DestLoc) => Trace(out _, out _, DestLoc, Location, false) == null;
 
-        /// <summary>Imp.PlayStartupSound / PlayTauntSound: one of TauntSounds (KWPawn.PlayFX's sound part).</summary>
+        /// <summary>Imp.PlayStartupSound: PlayTauntSound.</summary>
         public virtual void PlayStartupSound() => PlayTauntSound();
+        /// <summary>Imp.PlayTauntSound: PlayFX(, TauntSounds). H3.CHK: through PlayFX itself (its transient defaults and the
+        /// 0.8–1.2 pitch draw), as the script; it played the group's own values only before.</summary>
         public virtual void PlayTauntSound()
         {
+            // The pick from the gameplay random stream as before H3.CHK; PlayFX's transient defaults and pitch range now,
+            // the pitch from FxRandom (labelled).
             if (TauntSounds.Count == 0) return;
-            var sound = TauntSounds[Rand(TauntSounds.Count)];
-            PlaySound(sound.Sound, (byte)sound.slot, sound.Volume > 0 ? sound.Volume : null,
-                Radius: sound.Radius > 0 ? sound.Radius : null, Pitch: sound.Pitch > 0 ? sound.Pitch : null);
+            var g = TauntSounds[Rand(TauntSounds.Count)];
+            var fx = new FxRandom(this, 41);
+            ActorFx.PlayFXSounds(this, new System.Collections.Generic.List<HP.Game.HP3.Core.Object.SoundGroup> { g }, ref fx);
+        }
+        /// <summary>Imp.PlayOuchSound: PlayFX(, OuchSounds) (H3.CHK: was unported; FxRandom draws).</summary>
+        public virtual void PlayOuchSound() => ActorFx.PlayFX(this, default, OuchSounds, 42);
+        /// <summary>Imp.PlayDieSound: PlayFX(, DieSounds), PlayFX(, DieSoundsExtra), PlayOuchSound (H3.CHK: was unported, so
+        /// an imp died silently).</summary>
+        public virtual void PlayDieSound()
+        {
+            ActorFx.PlayFX(this, default, DieSounds, 43);
+            ActorFx.PlayFX(this, default, DieSoundsExtra, 44);
+            PlayOuchSound();
         }
 
         public override void Global_Tick(float delta) => KWPawnTick(delta);
@@ -173,6 +187,9 @@ namespace HP.Game.HP3.HGame
                 controller.CrackerHitImp();
         }
 
+        // SpawnThingy gives waves a DestroyedEvent to notify their defeat counter.
+        public override bool Ue2SendsDestroyedEvent => true;
+
         public override void Global_Destroyed()
         {
             if (bIsDead) return;
@@ -182,6 +199,7 @@ namespace HP.Game.HP3.HGame
             if (bCreatureActivated) ccm?.EnemyKilled(null);
             if (Controller is ImpController controller) controller.Destroy();
             base.Global_Destroyed();
+            PlayDieSound();   // H3.CHK: Imp.Destroyed plays it after Super.Destroyed, before the explosion
             Spawn<ImpExplode>(SpawnLocation: Location - new Vector(0f, 0f, CollisionHeight * 0.9f));
             if (!AllActors<Imp>(Tag).Any(imp => imp != this && !imp.bDeleteMe))
                 foreach (var cracker in AllActors<WizardCracker>(Tag).ToArray()) cracker.OnEvent("HarmlessExplode");
@@ -311,6 +329,8 @@ namespace HP.Game.HP3.HGame
         }
 
         public virtual bool Global_IsActive() => Imp?.bCreatureActivated == true && !IsInState("CrackerHitMe");
+        /// <summary>ImpController.AvoidWizardCracker (hp3content9): empty outside WatchFight_Taunt in the original.</summary>
+        public virtual void Global_AvoidWizardCracker(Actor wc) { }
         public virtual void ArmIt() => Imp?.ArmIt();
         public virtual void ThrowIt() => Imp?.ThrowIt();
         public virtual bool BumpFunction(Actor Other) => true;

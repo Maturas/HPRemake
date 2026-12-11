@@ -268,17 +268,17 @@ namespace HPRemake.Tests
             Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage));
             Submit(ui.Root.Q("launcher-tile-hp1pc"));
             yield return Frames(2);
-            // UI1: the tile opens the game's screen; the play modes are its tabs.
-            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage), "game → its screen");
+            // UI2: the tile opens the game's mode choice (only the modes, Game settings, Back).
+            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "game → its mode choice");
             foreach (var n in new[] { "launcher-single", "launcher-coop", "launcher-online" }) Assert.That(ui.Root.Q(n), Is.Not.Null, n);
-            Assert.That(ui.Root.Q("launcher-levels"), Is.Null, "no level button on the mode screen any more");
+            Assert.That(ui.Root.Q("launcher-levelselect"), Is.Null, "UI2: Select level comes after the mode");
             _app.Shot(Path.Combine(OutDir(), "item8_a_modes.png"));
 
             Submit(ui.Root.Q("launcher-coop"));
             yield return Frames(2);
             Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage), "mode → start");
             Assert.That(ui.LauncherStartPlayers, Is.EqualTo(2));
-            ui.Rows["Local co-op players"].Step(1);
+            ui.Rows["Players"].Step(1);
             yield return Frames(2);
             Assert.That(ui.LauncherStartPlayers, Is.EqualTo(3));
             Assert.That(ui.Root.Q("launcher-levelselect"), Is.Not.Null);
@@ -286,10 +286,14 @@ namespace HPRemake.Tests
             _app.Shot(Path.Combine(OutDir(), "item8_b_start_coop3.png"));
             ui.Back();
             yield return Frames(2);
-            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "UI1: Back from a game's screen: the grid");
+            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage), "UI2: Back from a mode's screen: the mode choice");
+            ui.Back();
+            yield return Frames(2);
+            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherPage), "Back from the mode choice: the grid");
             Submit(ui.Root.Q("launcher-tile-hp1pc"));
             yield return Frames(2);
-            Assert.That(ui.LauncherStartPlayers, Is.EqualTo(3), "UI1: the game's screen opens in its last mode");
+            Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage));
+            Assert.That((ui.Root.focusController?.focusedElement as VisualElement)?.name, Is.EqualTo("launcher-coop"), "UI2: the mode choice focuses the last mode");
 
             Submit(ui.Root.Q("launcher-single"));
             yield return Frames(2);

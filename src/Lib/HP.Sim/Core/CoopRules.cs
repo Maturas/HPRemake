@@ -73,6 +73,9 @@ namespace HP.Sim
             }
             bool cut = lead != null && lead.CoopCutSceneRunning();
             Level.bCoopCutScene = cut;
+            // FB1210 C4/C8 (co-op, not the original): the UE2 game layer's cut-scene rule (HP3: partners hidden while a
+            // scene holds the leading hero, placed beside him when it ends).
+            if (IsUE2) Ue2CoopSync?.Invoke(this);
             if (coop)
             {
                 int n = 0;
@@ -99,6 +102,12 @@ namespace HP.Sim
         }
 
         // ------------------------------------------------------------------------------------------------ gather (§8)
+
+        /// <summary>
+        /// FB1210 C4/C8 (co-op, not the original): the UE2 game's cut-scene rule, run by every <see cref="CoopSync"/> before
+        /// the teleports and held volumes (HP3: HP.Game.HP3.Hp3Coop.SyncScenes, set by Hp3Coop.Attach). Null: none.
+        /// </summary>
+        [NonSnapshot] public System.Action<World> Ue2CoopSync;
 
         /// <summary>Players frozen at a held party volume, one bit per PlayerIndex (recomputed by every CoopSync).</summary>
         [NonSnapshot] uint _coopFrozenMask;
@@ -175,6 +184,30 @@ namespace HP.Sim
         public const string CoopTeleportEvent = "CoopTeleport";
 
         /// <summary>
+        /// Owner rule R1 (2026-12-10, docs/specs/coop-rules.md §8a; **not the original**): in online co-op a guest's teleport
+        /// action always works — with nobody waiting at a gather trigger it brings him beside the host (player 1). Set by
+        /// the presentation on the online host's simulation (GameSession); off offline and in local co-op. The prompt stays
+        /// gather-only (<see cref="CoopTeleportTarget"/> is unchanged).
+        /// </summary>
+        [NonSnapshot] public bool CoopTeleportToHostAlways;
+
+        /// <summary>
+        /// R1: the host's pawn <paramref name="p"/> may teleport to with nobody waiting — player 1's pawn when it is an active
+        /// party member standing on the ground (not jumping, flying, swimming or held by a cut scene), and
+        /// <paramref name="p"/> is another active party member who is not frozen at a gather trigger, while no cut scene
+        /// or player-1-only section runs. Null otherwise.
+        /// </summary>
+        public Pawn CoopHostTeleportTarget(Pawn p)
+        {
+            if (!CoopTeleportToHostAlways || InCoopCutScene || InSoloSection) return null;
+            if (!IsActivePartyMember(p) || PartySlot(p) <= 0 || GatherFrozen(p)) return null;
+            for (int ai = 0; ai < Actors.Count; ai++)
+                if (Actors[ai] is Pawn q && q != p && PartySlot(q) == 0 && IsActivePartyMember(q))
+                    return q.Physics == EPhysics.PHYS_Walking && !q.bHidden ? q : null;
+            return null;
+        }
+
+        /// <summary>
         /// Co-op gather (§8): every player whose input this tick has the teleport edge (InputFrame.ExecCoopTeleport) and
         /// who has a target is placed beside it (World.PlaceBeside: right, left, behind, in front; fits the world),
         /// facing its way. Runs in CoopSync before the held volumes are re-checked, so a teleport that completes the party
@@ -194,13 +227,23 @@ namespace HP.Sim
                 int slot = PartySlot(p);
                 if (slot < 0 || (GetInput(slot).ExecCustom & InputFrame.ExecCoopTeleport) == 0) continue;
                 var target = CoopTeleportTarget(p);
+                bool toHost = false;
+                if (target == null && (target = CoopHostTeleportTarget(p)) != null) toHost = true;   // R1 (§8a)
                 if (target == null) continue;
                 if (placed == null)
                 {
                     placed = new List<Actor>();
                     foreach (var b in Actors) if (b is Pawn f && GatherFrozen(f)) placed.Add(f);
                 }
-                PlaceBeside(p, target, n++, placed);
+                // R1: beside the host only on a floor, never in a pain/kill zone, never on the host's own spot (no fallback):
+                // without such a spot nothing happens.
+                if (toHost)
+                {
+                    if (!placed.Contains(target)) placed.Add(target);
+                    if (!PlaceBeside(p, target, n, placed, requireFloor: true, lastResort: false, avoidHazards: true)) continue;
+                    n++;
+                }
+                else PlaceBeside(p, target, n++, placed);
                 placed.Add(p);
                 var r = new Rotator(0, target.Rotation.Yaw, 0);
                 p.SetRotation(r);

@@ -24,11 +24,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.GenericStudentDespawner.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.GenericStudentDespawner.PostBeginPlay"); }
-        /// <summary>HGame.GenericStudentDespawner.DoMessageTriggerAction (overrides kwGame.MessageTrigger.DoMessageTriggerAction)</summary>
-        public override void DoMessageTriggerAction(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("HGame.GenericStudentDespawner.DoMessageTriggerAction"); }
-        /// <summary>HGame.GenericStudentDespawner.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.GenericStudentDespawner.Tick"); }
     }
 }

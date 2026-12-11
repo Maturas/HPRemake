@@ -34,11 +34,15 @@ namespace HP.Game.HP3.kwGame
         /// without rotation sync (creature control, boss offsets keep the original). A cut scene that takes control moves
         /// the camera out of StateStandardCam; scenes that only talk while the player plays (the Alohomora tutorial's
         /// lines) keep the modern rules.
+        /// FB1210 D3: StateNoPawnMoveCanTurn counts as PlayerWalking — it extends Engine.PlayerController.PlayerWalking
+        /// (the original's IsInState('PlayerWalking') is true in it; the scaffold does not model that cross-class parent,
+        /// so the sim's IsInState is not): the hero held by a DementorManager (Lupin's cellar trap, HP3_Adv2ExpPatronum;
+        /// HP3_DementorBattle) or carried by a corral mover cannot walk but turns, aims and casts, with the modern rules.
         /// </summary>
         public bool ModernActive =>
             bModernControls && Pawn != null && !Pawn.bDeleteMe && bUseBaseCam && Camera != null && !Camera.bDeleteMe
-            && IsInState("PlayerWalking") && Camera.IsInState("StateStandardCam") && !Camera.bTransitioning
-            && !Camera.bSyncRotationWithTarget;
+            && (IsInState("PlayerWalking") || IsInState("StateNoPawnMoveCanTurn")) && Camera.IsInState("StateStandardCam")
+            && !Camera.bTransitioning && !Camera.bSyncRotationWithTarget;
 
         /// <summary>Not the original (modern controls): the shoulder pivot of the aim line (the view yaw).</summary>
         public Vector ModernPivot() => ModernAim.Pivot(Pawn.Location, rCameraRot().Yaw, ModernShoulder);

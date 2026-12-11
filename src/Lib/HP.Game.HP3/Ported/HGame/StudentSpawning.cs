@@ -102,4 +102,60 @@ namespace HP.Game.HP3.HGame
             bLimitedLife = true;
         }
     }
+
+    /// <summary>
+    /// H3.CHK round 3: HGame.GenericStudentDespawner (work/hp3/src/HGame/GenericStudentDespawner.uc) — a MessageTrigger
+    /// (TT_ClassProximity HPGenericStudent, nOnEvent 'Destroy', to the touching actor) that removes the background
+    /// students who walk into it; with bWaitUntilOutOfView (the default) a student the hero's camera can see is kept on a
+    /// list and despawned once out of view (checked every 0.1 s while the list is not empty: Tick is disabled otherwise).
+    /// Was unported: the students touching it stayed.
+    /// </summary>
+    public partial class GenericStudentDespawner
+    {
+        /// <summary>PostBeginPlay: Tick off; the check clock starts.</summary>
+        public override void Global_PostBeginPlay()
+        {
+            Disable("Tick");
+            LastDestroyCheck = Level.TimeSeconds;
+        }
+
+        static bool CameraSees(World w, Actor A)
+        {
+            var cam = Hp3Game.GetHeroController(w)?.Camera;
+            return cam != null && cam.CameraCanSeeYou(A.Location);
+        }
+
+        /// <summary>DoMessageTriggerAction: seen by the camera — wait (pending, Tick on); else the message now.</summary>
+        public override void DoMessageTriggerAction(Actor A)
+        {
+            if (bWaitUntilOutOfView && CameraSees(XLevel, A))
+            {
+                if (!ActorsPendingDeath.Contains(A)) ActorsPendingDeath.Add(A);
+                Enable("Tick");
+            }
+            else base.DoMessageTriggerAction(A);
+        }
+
+        /// <summary>Tick (while enabled): every 0.1 s the pending students out of view get the message; Tick off when none
+        /// is left.</summary>
+        public override void Global_Tick(float DeltaTime)
+        {
+            if (DisabledProbes.Contains("Tick")) return;
+            if (Level.TimeSeconds - LastDestroyCheck > 0.1f)
+            {
+                for (int i = ActorsPendingDeath.Count - 1; i >= 0; i--)
+                {
+                    var A = ActorsPendingDeath[i];
+                    if (A == null || A.bDeleteMe) { ActorsPendingDeath.RemoveAt(i); continue; }   // destroyed meanwhile (the script would read None.Location)
+                    if (!CameraSees(XLevel, A))
+                    {
+                        base.DoMessageTriggerAction(A);
+                        ActorsPendingDeath.RemoveAt(i);
+                    }
+                }
+                if (ActorsPendingDeath.Count == 0) Disable("Tick");
+                LastDestroyCheck = Level.TimeSeconds;
+            }
+        }
+    }
 }

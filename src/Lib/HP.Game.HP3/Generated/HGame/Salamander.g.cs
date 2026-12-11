@@ -96,28 +96,6 @@ namespace HP.Game.HP3.HGame
         }
         public global::HP.Sim.Vector PointOfTangent(global::HP.Sim.Vector centerOfCircle) => ((SalamanderState)StateNode).PointOfTangent(this, centerOfCircle);
         public int PlayThaw() => ((SalamanderState)StateNode).PlayThaw(this);
-        /// <summary>HGame.Salamander.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.PreBeginPlay"); }
-        /// <summary>HGame.Salamander.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.PostBeginPlay"); }
-        /// <summary>HGame.Salamander.Bump (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Bump"); }
-        /// <summary>HGame.Salamander.CreateFlames</summary>
-        public virtual void CreateFlames() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.CreateFlames"); }
-        /// <summary>HGame.Salamander.DestroyFlames</summary>
-        public virtual void DestroyFlames() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.DestroyFlames"); }
-        /// <summary>HGame.Salamander.CreateFrost</summary>
-        public virtual void CreateFrost() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.CreateFrost"); }
-        /// <summary>HGame.Salamander.DestroyFrost</summary>
-        public virtual void DestroyFrost() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.DestroyFrost"); }
-        /// <summary>HGame.Salamander.CreateBreak</summary>
-        public virtual void CreateBreak() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.CreateBreak"); }
-        /// <summary>HGame.Salamander.Destroybreak</summary>
-        public virtual void Destroybreak() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Destroybreak"); }
-        /// <summary>HGame.Salamander.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Destroyed"); }
-        /// <summary>HGame.Salamander.OnHandleSpell (overrides HGame.HPPawn.OnHandleSpell)</summary>
-        public override bool Global_OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.OnHandleSpell"); return default; }
         /// <summary>HGame.Salamander.PointOfTangent: declared in states only, empty global body</summary>
         public virtual global::HP.Sim.Vector Global_PointOfTangent(global::HP.Sim.Vector centerOfCircle) { return default; }
         /// <summary>HGame.Salamander.PlayThaw: declared in states only, empty global body</summary>
@@ -126,35 +104,16 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class Spawning : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.EndState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.Trigger"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.Timer"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.Tick"); }
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.CanMove"); return default; }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Spawning.OnHandleSpell"); return default; }
         }
         /// <summary>state HGame.Salamander.Patrolling</summary>
         [global::HP.Sim.State]
         public partial class Patrolling : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.EndState"); }
-            public override bool ConstantlyUpdateGoal(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.ConstantlyUpdateGoal"); return default; }
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.MakeDecision"); }
-            public override bool HandleStall(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.HandleStall"); return default; }
-            public override global::HP.Sim.Vector PointOfTangent(global::HP.Game.HP3.HGame.Salamander self, global::HP.Sim.Vector centerOfCircle) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.PointOfTangent"); return default; }
-            public override void AlterGoalTarget(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor GoalTarget, ref global::HP.Sim.Vector GoalPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.AlterGoalTarget"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Patrolling.AlterTurnTo"); }
         }
         /// <summary>state HGame.Salamander.Advancing</summary>
         [global::HP.Sim.State]
         public new partial class Advancing : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void MakeDecision(global::HP.Game.HP3.HGame.Creatures self, float dtime) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Advancing.MakeDecision"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Advancing.EndState"); }
-            public override void AlterMoveTarget(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor MoveTarget, ref global::HP.Sim.Vector movePoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Advancing.AlterMoveTarget"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Advancing.AlterTurnTo"); }
         }
         /// <summary>state HGame.Salamander.Jump (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -165,21 +124,11 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public new partial class Retreating : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Retreating.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Retreating.EndState"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Retreating.AlterTurnTo"); }
         }
         /// <summary>state HGame.Salamander.stateFrozen (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateFrozen : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.Timer"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.AlterTurnTo"); }
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.CanMove"); return default; }
-            public override bool CanAttack(global::HP.Game.HP3.HGame.Creatures self, global::HP.Sim.Engine.Actor Enemy) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.CanAttack"); return default; }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.stateFrozen.OnHandleSpell"); return default; }
         }
         /// <summary>state HGame.Salamander.Attack (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -190,21 +139,11 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class Thawing : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.EndState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.Timer"); }
-            public override void AlterTurnTo(global::HP.Game.HP3.HGame.Creatures self, ref global::HP.Sim.Engine.Actor FocusTarget, ref global::HP.Sim.Vector FocusPoint) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.AlterTurnTo"); }
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.CanMove"); return default; }
-            public override bool CanAttack(global::HP.Game.HP3.HGame.Creatures self, global::HP.Sim.Engine.Actor Enemy) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.CanAttack"); return default; }
-            public override int PlayThaw(global::HP.Game.HP3.HGame.Salamander self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Thawing.PlayThaw"); return default; }
         }
         /// <summary>state HGame.Salamander.Break (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class Break : global::HP.Game.HP3.HGame.Salamander.SalamanderState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Break.BeginState"); }
-            public override bool CanMove(global::HP.Game.HP3.HGame.Creatures self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Break.CanMove"); return default; }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.Salamander.Break.Timer"); }
         }
         /// <summary>state HGame.Salamander.Regenerate</summary>
         [global::HP.Sim.State]

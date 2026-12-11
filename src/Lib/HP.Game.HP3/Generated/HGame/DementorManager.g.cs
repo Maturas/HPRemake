@@ -72,27 +72,10 @@ namespace HP.Game.HP3.HGame
             { if (Super is DementorManagerState s) s.OnEvent(self, E); else self.Global_OnEvent(E); }
         }
         public void OnEvent(global::HP.Sim.Name E) => ((DementorManagerState)StateNode).OnEvent(this, E);
-        /// <summary>HGame.DementorManager.IsActive (overrides kwGame.CombatManager.IsActive)</summary>
-        public override bool IsActive() { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.IsActive"); return default; }
-        /// <summary>HGame.DementorManager.Trigger (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.Trigger"); }
-        /// <summary>HGame.DementorManager.SpawnWaveOfDementors</summary>
-        public virtual global::HP.Game.HP3.HGame.DementorBoss SpawnWaveOfDementors() { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.SpawnWaveOfDementors"); return default; }
-        /// <summary>HGame.DementorManager.InitDFromWaveData</summary>
-        public virtual void InitDFromWaveData(global::HP.Game.HP3.HGame.DementorBoss dboss) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.InitDFromWaveData"); }
-        /// <summary>HGame.DementorManager.FinaleWaveOfDementors</summary>
-        public virtual bool FinaleWaveOfDementors() { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.FinaleWaveOfDementors"); return default; }
-        /// <summary>HGame.DementorManager.OnEvent</summary>
-        public virtual void Global_OnEvent(global::HP.Sim.Name E) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.OnEvent"); }
-        /// <summary>HGame.DementorManager.Timer (overrides HP.Sim)</summary>
-        public override void Global_Timer() { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.Timer"); }
         /// <summary>state HGame.DementorManager.StateInactive</summary>
         [global::HP.Sim.State]
         public partial class StateInactive : global::HP.Game.HP3.HGame.DementorManager.DementorManagerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.StateInactive.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.StateInactive.Trigger"); }
-            public override void OnEvent(global::HP.Game.HP3.HGame.DementorManager self, global::HP.Sim.Name E) { global::HP.Game.HP3.Unported.Call("HGame.DementorManager.StateInactive.OnEvent"); }
         }
     }
 }

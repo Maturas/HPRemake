@@ -594,7 +594,9 @@ namespace HP.Game.HP3.kwGame
             vCurrPosition += V * t;
             if (bUpdateLoc()) SetLocation(vCurrPosition);
             var att = CamTarget.aAttachedTo;
-            if (bHideTargetActorIfInside && att != null)
+            // FB1210 C4 (co-op, not the original): a partner hidden for the leader's cut scene stays hidden (his own camera
+            // would show him again every tick).
+            if (bHideTargetActorIfInside && att != null && !(att is KWPawn kp && kp.CoopSceneHidden))
             {
                 att.bHidden = VSize2D(Location - att.Location) < att.CollisionRadius && Math.Abs(Location.Z - att.Location.Z) < att.CollisionHeight;
             }

@@ -100,12 +100,21 @@ namespace HPRemake.Game
                     var px = p.View.Camera.pixelRect;
                     float aspect = px.height > 0 ? px.width / px.height : 4f / 3f;
                     int sizeX = Mathf.Max(1, Mathf.RoundToInt(Hp3HudRenderer.CanvasHeight * aspect));
-                    CanvasFrame f = null;
-                    try { f = Hp3HudRenderer.Render(hud3, p.Slot, sizeX, Content, !ModernSubtitles, DialogText); }
-                    catch (System.Exception ex) { if (_hp2Errors.Add(ex.Message)) Debug.LogWarning($"[HUD] HP3 HUD: {ex}"); }
-                    if (f != null) { _frames[p.Slot] = f; Renders++; } else _frames.Remove(p.Slot);
-                    _follow.Remove(p.Slot);
-                    if (ModernSubtitles) { var line = WithSpeaker(hud3.ReadSubtitle(p.Slot)); if (line != null) _subtitles[p.Slot] = line; }
+                    int follow = s.FollowSlotFor(p.Slot);
+                    RenderHp3Slot(hud3, p.Slot, sizeX, follow, !ModernSubtitles, DialogText && !ModernSubtitles);
+                    if (ModernSubtitles)
+                    {
+                        int slot = follow >= 0 ? follow : p.Slot;
+                        var line = WithSpeaker(hud3.ReadSubtitle(slot));
+                        if (line != null) _subtitles[slot] = line;
+                    }
+                }
+                foreach (int slot in s.RemoteSlots())
+                {
+                    s.RemoteViews.TryGetValue(slot, out var v);
+                    int sizeX = v.SizeX > 0 ? v.SizeX : 800;
+                    RenderHp3Slot(hud3, slot, sizeX, s.FollowSlotFor(slot),
+                        !v.ModernSubtitles, !v.ModernSubtitles && (v.SizeX <= 0 || v.Subtitles));
                 }
                 return;
             }
@@ -170,6 +179,24 @@ namespace HPRemake.Game
                 RenderSlot(hp, slot, sizeX, dialog, s.FollowSlotFor(slot), (snd, vol) =>
                     RemoteSounds.Add(new SimEvent { Type = EventsMessage.HudSound, Slot = captured, Data = snd, Volume = vol, SourcePlayer = captured, ActorId = -1 }),
                     border: !v.ModernSubtitles);
+            }
+        }
+
+        void RenderHp3Slot(Hp3Simulation sim, int slot, int sizeX, int follow, bool borders, bool dialog)
+        {
+            bool following = follow >= 0 && follow != slot;
+            _frames.Remove(slot);
+            _follow.Remove(slot);
+            try
+            {
+                var frame = Hp3HudRenderer.Render(sim, following ? follow : slot, sizeX, Content, borders, dialog);
+                if (frame == null) return;
+                (following ? _follow : _frames)[slot] = frame;
+                Renders++;
+            }
+            catch (System.Exception ex)
+            {
+                if (_hp2Errors.Add(ex.Message)) Debug.LogWarning($"[HUD] HP3 HUD: {ex}");
             }
         }
 

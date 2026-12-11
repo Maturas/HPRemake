@@ -10,7 +10,7 @@ namespace HPRemake.EditorTools
     /// M2 batch entry points:
     ///   Unity -batchmode -projectPath src\Unity\HPRemake -executeMethod HPRemake.EditorTools.M2Batch.Setup -quit
     ///     renderer asset: default PostProcessData (needed by AA/bloom; M1 created the renderer without it) and an
-    ///     inactive SSAO renderer feature that the SSAO setting switches at runtime. Idempotent.
+    ///     SSAO renderer feature that the SSAO setting switches at runtime. Idempotent.
     ///   Unity -batchmode -projectPath src\Unity\HPRemake -executeMethod HPRemake.EditorTools.M2Batch.BuildPlayer -quit
     ///     Windows player at work\build\m2\HPRemake.exe (two-instance online test; launch windowed:
     ///     HPRemake.exe -mute -screen-fullscreen 0 -screen-width 960 -screen-height 540 -host / -join 127.0.0.1; -mute: owner
@@ -43,7 +43,12 @@ namespace HPRemake.EditorTools
             {
                 var ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
                 ssao.name = "SSAO (modern option)";
-                ssao.SetActive(false);
+                // URP retains the resources only if the feature is active at build time.
+                // The after-opaque pass composites onto the custom surface shaders.
+                ssao.SetActive(true);
+                var feature = new SerializedObject(ssao);
+                feature.FindProperty("m_Settings.AfterOpaque").boolValue = true;
+                feature.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.AddObjectToAsset(ssao, renderer);
                 AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssao, out _, out long localId);
                 so.Update();

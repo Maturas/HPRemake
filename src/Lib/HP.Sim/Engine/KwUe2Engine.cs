@@ -75,7 +75,20 @@ namespace HP.Sim.Engine
         /// AddAnimNotifys event; ULevel::SpawnActor calls it after PostBeginPlay (before SetInitialState), UGameEngine::
         /// LoadMap for every actor at the end of the load. HP3 classes override it (HPPawn: AddAnimNotifys).
         /// </summary>
-        [Ue2] public virtual void Ue2SetAnimNotifys() { }
+        [Ue2] public virtual void Ue2SetAnimNotifys() => Ue2AddAnimNotifyObjects();
+
+        /// <summary>
+        /// H3.CHK: the first half of AActor::SetAnimNotifys — AddNotifyObj for each object of Actor.AnimNotifys (the
+        /// actor's map properties, else its class defaults: <see cref="World.Ue2NotifyObjects"/>). Overrides that add the
+        /// AddAnimNotifys event call this first, as the native does.
+        /// </summary>
+        [Ue2]
+        protected void Ue2AddAnimNotifyObjects()
+        {
+            var objs = XLevel?.Ue2NotifyObjects?.For(this);
+            if (objs == null) return;
+            foreach (var (key, obj) in objs) XLevel.Ue2AddNotifyObj(this, key, obj);
+        }
 
         /// <summary>H3.11 (hp3next): after a snapshot restore re-created this actor and relinked the map's subobjects
         /// (World.RelinkUe2Content): runtime references into those subobjects are rebuilt here (UE2 worlds only).</summary>

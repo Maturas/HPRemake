@@ -24,15 +24,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.CharmedSkeletonSpell.Touch (overrides HP.Sim)</summary>
-        public override void Global_Touch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeletonSpell.Touch"); }
-        /// <summary>HGame.CharmedSkeletonSpell.Bump (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeletonSpell.Bump"); }
-        /// <summary>HGame.CharmedSkeletonSpell.Landed (overrides HP.Sim)</summary>
-        public override void Global_Landed(global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeletonSpell.Landed"); }
-        /// <summary>HGame.CharmedSkeletonSpell.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeletonSpell.Tick"); }
-        /// <summary>HGame.CharmedSkeletonSpell.Finished</summary>
-        public virtual void Finished() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeletonSpell.Finished"); }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System;
+using HP.Sim.Collision;
 using HP.Sim.Engine;
 
 namespace HP.Sim
@@ -118,10 +119,15 @@ namespace HP.Sim
         /// <summary>
         /// Puts <paramref name="p"/> beside <paramref name="lead"/>: right, left, behind, in front (odd indices start
         /// left), one then two steps out; a spot must fit the world (FarMoveActor) and not overlap any of
-        /// <paramref name="others"/> (FarMoveActor does not test actors). Last resort: the lead's own spot.
+        /// <paramref name="others"/> (FarMoveActor does not test actors). With <paramref name="requireFloor"/>,
+        /// a walking lead on solid ground also requires a walkable floor near the new position. Last resort: the lead's own spot.
         /// </summary>
-        public void PlaceBeside(Actor p, Actor lead, int index, System.Collections.Generic.IReadOnlyList<Actor> others = null)
+        public bool PlaceBeside(Actor p, Actor lead, int index, System.Collections.Generic.IReadOnlyList<Actor> others = null,
+            bool requireFloor = false, bool lastResort = true, bool avoidHazards = false)
         {
+            var groundedPawn = requireFloor && lead is Pawn leader && leader.Physics == EPhysics.PHYS_Walking &&
+                HasFloorBelow(leader, leader.Location) ? p as Pawn : null;
+            if (requireFloor && !lastResort && groundedPawn == null) return false;   // R1: only beside a grounded lead
             float d = lead.CollisionRadius + p.CollisionRadius + 10f;
             var c = Coords.FromRotation(new Rotator(0, lead.Rotation.Yaw, 0));
             Vector x = c.XAxis, y = c.YAxis;
@@ -130,17 +136,39 @@ namespace HP.Sim
                 foreach (var o in offsets)
                 {
                     var spot = lead.Location + o * ring;
-                    if (Overlaps(p, spot, others)) continue;
+                    if (Overlaps(p, spot, others) || groundedPawn != null && !HasFloorBelow(groundedPawn, spot)) continue;
                     var old = p.Location;
                     if (FarMoveActor(p, spot, false, false))
                     {
-                        if (Overlaps(p, p.Location, others)) { FarMoveActor(p, old, false, true); continue; }
+                        if (Overlaps(p, p.Location, others) ||
+                            groundedPawn != null && p.Location != spot && !HasFloorBelow(groundedPawn, p.Location) ||
+                            avoidHazards && Hazardous(p))
+                        {
+                            FarMoveActor(p, old, false, true);
+                            continue;
+                        }
                         p.OldLocation = p.Location;
-                        return;
+                        return true;
                     }
                 }
+            // R1 (co-op teleport to the host, §8a): requireFloor needs a grounded lead; no spot found → stay.
+            if (!lastResort) return false;
             FarMoveActor(p, lead.Location, false, true);
             p.OldLocation = p.Location;
+            return true;
+        }
+
+        /// <summary>R1 (§8a): the actor stands in a kill or pain zone (UE1 ZoneInfo) or a pain-causing PhysicsVolume (UE2).</summary>
+        static bool Hazardous(Actor p) =>
+            p.Region.Zone != null && (p.Region.Zone.bKillZone || p.Region.Zone.bPainZone) ||
+            p.PhysicsVolume != null && p.PhysicsVolume.bPainCausing;
+
+        bool HasFloorBelow(Pawn pawn, Vector spot)
+        {
+            var start = spot + new Vector(0f, 0f, 2f);
+            var end = spot - new Vector(0f, 0f, pawn.MaxStepHeight + 2f);
+            return !SingleLineCheck(out var floor, pawn, end, start, TraceFlags.World, pawn.GetCylinderExtent())
+                && floor.Normal.Z >= pawn.fMinFloorZ;
         }
 
         static bool Overlaps(Actor p, Vector spot, System.Collections.Generic.IReadOnlyList<Actor> others)

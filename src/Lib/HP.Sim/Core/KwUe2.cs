@@ -29,6 +29,24 @@ namespace HP.Sim
 
     public sealed partial class World
     {
+        internal readonly Dictionary<Name, List<(string Path, int Count, int Initial)>> Ue2MaterialTriggers = new Dictionary<Name, List<(string, int, int)>>();
+        internal readonly SortedDictionary<string, int> Ue2MaterialStates = new SortedDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, int> MaterialSwitchStates => Ue2MaterialStates;
+        public int MaterialSwitchRevision { get; internal set; }
+
+        internal void TriggerUe2Material(Name actor)
+        {
+            if (!Ue2MaterialTriggers.TryGetValue(actor, out var switches)) return;
+            foreach (var target in switches)
+            {
+                if (!Ue2MaterialStates.TryGetValue(target.Path, out int current)) current = target.Initial;
+                int next = (current + 1) % target.Count;
+                if (next == target.Initial) Ue2MaterialStates.Remove(target.Path);
+                else Ue2MaterialStates[target.Path] = next;
+            }
+            MaterialSwitchRevision++;
+        }
+
         // ------------------------------------------------------------------------------------------------
         // H3.1b: UE2 level content used by collision (not saved: rebuilt by the loader from the packages; a snapshot is
         // restored into a world loaded from the same map).
@@ -79,6 +97,46 @@ namespace HP.Sim
             return true;
         }
 
+        /// <summary>
+        /// H3.CHK: the AnimNotify objects of the actors' Actor.AnimNotifys (map content read by the level loader; null
+        /// without one — then SetAnimNotifys adds no objects).
+        /// </summary>
+        [NonSnapshot] public IUe2NotifyObjects Ue2NotifyObjects;
+
+        /// <summary>Marks a notify-object entry of <see cref="LevelInfo.Ue2NotifyLog"/> (script notifies have none).</summary>
+        const string NotifyObjTag = "\u0002obj";
+
+        /// <summary>
+        /// H3.CHK: AActor::AddNotifyObj (HP3 Engine.dll!0x104dce40) for <paramref name="actor"/>'s mesh: the object goes at
+        /// the end of its sequence's notifies at frame / (NumFrames − 1) — its Time when the frame is 0, NumFrames &lt; 2 or
+        /// the frame not before the last one. No sequence of that name: nothing (the original logs it). The original's
+        /// duplicate check covers AnimNotify_Script only, so the same object is added again by every SetAnimNotifys of an
+        /// actor with this mesh; **equivalent (labelled):** here the same object at the same time is added once — a copy
+        /// behind it never fires (the mesh instance fires only the first notify of a time). Logged on the LevelInfo
+        /// (snapshot state) unless <paramref name="log"/> is false, so a restore re-adds it.
+        /// </summary>
+        public bool Ue2AddNotifyObj(Actor actor, string key, IAnimNotifyObject obj, bool log = true)
+        {
+            if (actor == null || obj == null || actor.Mesh.IsNone || Anims == null) return false;
+            return AddNotifyObjTo(actor.Mesh, key, obj, log);
+        }
+
+        bool AddNotifyObjTo(ObjRef mesh, string key, IAnimNotifyObject obj, bool log)
+        {
+            if (!Anims.TryGetSequence(mesh, obj.NotifyAnimName, out var seq)) return false;
+            float frame = obj.NotifyFrame, time;
+            int n = seq.NumFrames;
+            if (frame == 0f || n < 2 || (float)n - 1f <= frame) time = obj.NotifyTime;
+            else time = frame / ((float)n - 1f);
+            var list = seq.Notifys != null ? new List<AnimNotifyInfo>(seq.Notifys) : new List<AnimNotifyInfo>();
+            foreach (var x in list) if (ReferenceEquals(x.Obj, obj) && x.Time == time) return false;
+            list.Add(new AnimNotifyInfo { Time = time, Obj = obj });
+            seq.Notifys = list.ToArray();
+            if (log && Level != null && key != null)
+                Level.Ue2NotifyLog.Add(string.Join("\u0001", NotifyObjTag, mesh.Path, key));
+            return true;
+        }
+
         /// <summary>A restore: the logged notifies are added again (to a freshly loaded world's animation data).</summary>
         internal void Ue2ReplayNotifyLog()
         {
@@ -86,6 +144,12 @@ namespace HP.Sim
             foreach (var e in Level.Ue2NotifyLog)
             {
                 var p = e.Split('\u0001');
+                if (p.Length == 3 && p[0] == NotifyObjTag)
+                {
+                    var o = Ue2NotifyObjects?.Find(p[2]);
+                    if (o != null && Anims != null) AddNotifyObjTo(new ObjRef(p[1]), p[2], o, false);
+                    continue;
+                }
                 if (p.Length < 5) continue;
                 Ue2AddNotify(new ObjRef(p[0]), new Name(p[1]), BitConverter.Int32BitsToSingle(int.Parse(p[2])), new Name(p[3]), p[4] == "1", log: false);
             }

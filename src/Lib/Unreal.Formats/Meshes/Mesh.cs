@@ -75,6 +75,11 @@ namespace Unreal.Formats.Meshes
         public ushort[] FaceLevel = Array.Empty<ushort>();
         public MeshFace[] Faces = Array.Empty<MeshFace>();
         public ushort[] CollapseWedgeThus = Array.Empty<ushort>();
+        /// <summary>
+        /// Float-UV wedges, parallel to <see cref="Wedges"/>: UE2 (HP3) skeletal and vertex meshes. In KW-UE1 skeletal meshes
+        /// the UT436 ExtWedges, present but EMPTY in all 381 HP1 meshes (KnowWonder keeps byte UVs in <see cref="Wedges"/>).
+        /// </summary>
+        public MeshExtWedge[] ExtWedges = Array.Empty<MeshExtWedge>();
         /// <summary>Wedge = vertex + UV. UVs are BYTE pairs (U,V)/256 in texture space — /256 vs /255 uncertain (FORMAT §2.3).</summary>
         public MeshWedge[] Wedges = Array.Empty<MeshWedge>();
         public MeshMaterial[] Materials = Array.Empty<MeshMaterial>();
@@ -107,8 +112,6 @@ namespace Unreal.Formats.Meshes
     /// </summary>
     public sealed class SkeletalMesh : LodMesh
     {
-        /// <summary>Float-UV wedges of UT436. Present but EMPTY in all 381 HP1 meshes (KnowWonder keeps byte UVs in <see cref="LodMesh.Wedges"/>).</summary>
-        public MeshExtWedge[] ExtWedges = Array.Empty<MeshExtWedge>();
         /// <summary>Bind-pose vertex positions in raw mesh space (== skinning of the RefSkeleton, max error 0.016).</summary>
         public Vec3[] Points = Array.Empty<Vec3>();
         public MeshBone[] RefSkeleton = Array.Empty<MeshBone>();
@@ -153,10 +156,10 @@ namespace Unreal.Formats.Meshes
         }
     }
 
-    /// <summary>Reads mesh-class exports (SkeletalMesh, LodMesh, Mesh).</summary>
+    /// <summary>Reads mesh-class exports (SkeletalMesh, LodMesh, Mesh; UE2 VertMesh).</summary>
     public static class MeshReader
     {
-        public static readonly string[] MeshClasses = { "SkeletalMesh", "LodMesh", "Mesh" };
+        public static readonly string[] MeshClasses = { "SkeletalMesh", "LodMesh", "Mesh", "VertMesh" };
 
         public static bool IsMeshClass(string className) =>
             Array.Exists(MeshClasses, c => string.Equals(c, className, StringComparison.OrdinalIgnoreCase));
@@ -167,6 +170,9 @@ namespace Unreal.Formats.Meshes
             // H3.3: UE2 (HP3) skeletal meshes have their own layout (LOD models), read into the same class.
             if (Ue2SkeletalMeshReader.IsUe2(pkg) && string.Equals(e.ClassName, "SkeletalMesh", StringComparison.OrdinalIgnoreCase))
                 return Ue2SkeletalMeshReader.Read(pkg, e);
+            // H3.CHK: UE2 vertex-animated meshes (the transformation scenes' cat, rat and dog) → LodMesh.
+            if (Ue2VertMeshReader.IsVertMesh(e.ClassName))
+                return Ue2VertMeshReader.Read(pkg, e);
             Mesh m;
             if (string.Equals(e.ClassName, "SkeletalMesh", StringComparison.OrdinalIgnoreCase)) m = new SkeletalMesh();
             else if (string.Equals(e.ClassName, "LodMesh", StringComparison.OrdinalIgnoreCase)) m = new LodMesh();

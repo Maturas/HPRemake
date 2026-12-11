@@ -22,14 +22,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_FinalWizardCard.PostPersistentDataRestored (overrides HGame.VI_WizardCard.PostPersistentDataRestored)</summary>
-        public override void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("HGame.VI_FinalWizardCard.PostPersistentDataRestored"); }
-        /// <summary>HGame.VI_FinalWizardCard.Bump (event) (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.VI_FinalWizardCard.Bump"); }
-        /// <summary>HGame.VI_FinalWizardCard.Timer (overrides HP.Sim)</summary>
-        public override void Global_Timer() { global::HP.Game.HP3.Unported.Call("HGame.VI_FinalWizardCard.Timer"); }
-        /// <summary>HGame.VI_FinalWizardCard.GetSaleableWizardCard (overrides HGame.VI_WizardCard.GetSaleableWizardCard)</summary>
-        public override void GetSaleableWizardCard() { global::HP.Game.HP3.Unported.Call("HGame.VI_FinalWizardCard.GetSaleableWizardCard"); }
         /// <summary>state HGame.VI_FinalWizardCard.GivingFinalCard (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class GivingFinalCard : global::HP.Sim.Engine.Actor.ActorState

@@ -20,7 +20,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.KWSlideJump.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("kwGame.KWSlideJump.PostBeginPlay"); }
     }
 }

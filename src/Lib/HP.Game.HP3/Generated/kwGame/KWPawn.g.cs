@@ -731,8 +731,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void ColObjTouch(global::HP.Sim.Engine.Actor Other, global::HP.Game.HP3.kwGame.GenericColObj ColObj) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.ColObjTouch"); }
         /// <summary>kwGame.KWPawn.GetRandString</summary>
         public virtual string GetRandString(global::System.Collections.Generic.List<string> selectArray) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.GetRandString"); return default; }
-        /// <summary>kwGame.KWPawn.PlayFX</summary>
-        public virtual int PlayFX(global::HP.Game.HP3.Core.Object.AnimGroup anim = default, global::System.Collections.Generic.List<global::HP.Game.HP3.Core.Object.SoundGroup> sounds = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayFX"); return default; }
         /// <summary>kwGame.KWPawn.PreSaveGame (event)</summary>
         public virtual void PreSaveGame() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PreSaveGame"); }
         /// <summary>kwGame.KWPawn.PostSaveGame (event)</summary>
@@ -751,8 +749,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void EnemyWentInactive(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.EnemyWentInactive"); }
         /// <summary>kwGame.KWPawn.GetRealController</summary>
         public virtual global::HP.Sim.Engine.Controller GetRealController() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.GetRealController"); return default; }
-        /// <summary>kwGame.KWPawn.EncroachedBy (event) (overrides HP.Sim)</summary>
-        public override void Global_EncroachedBy(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.EncroachedBy"); }
         /// <summary>kwGame.KWPawn.FraserIsGod</summary>
         public virtual void FraserIsGod() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.FraserIsGod"); }
         /// <summary>kwGame.KWPawn.PlayerAndCompanionsAlive</summary>
@@ -797,28 +793,6 @@ namespace HP.Game.HP3.kwGame
         public override void Global_PlayWaiting() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayWaiting"); }
         /// <summary>kwGame.KWPawn.PlayFallingSound (simulated)</summary>
         public virtual void PlayFallingSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayFallingSound"); }
-        /// <summary>kwGame.KWPawn.StartSliding</summary>
-        public virtual void StartSliding() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.StartSliding"); }
-        /// <summary>kwGame.KWPawn.EndSliding</summary>
-        public virtual void EndSliding() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.EndSliding"); }
-        /// <summary>kwGame.KWPawn.SetSlideAnim</summary>
-        public virtual void SetSlideAnim(global::HP.Sim.Name AnimName) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.SetSlideAnim"); }
-        /// <summary>kwGame.KWPawn.SetSlidingParams</summary>
-        public virtual void SetSlidingParams(int Speed, float ForcedSpeed = default) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.SetSlidingParams"); }
-        /// <summary>kwGame.KWPawn.SetNewSlideDirection</summary>
-        public virtual void SetNewSlideDirection(global::HP.Sim.Rotator NewRotation, global::HP.Game.HP3.kwGame.KWSlideDirection Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.SetNewSlideDirection"); }
-        /// <summary>kwGame.KWPawn.PlayTurnShortSound</summary>
-        public virtual void PlayTurnShortSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayTurnShortSound"); }
-        /// <summary>kwGame.KWPawn.PlayTurnLongSound</summary>
-        public virtual void PlayTurnLongSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayTurnLongSound"); }
-        /// <summary>kwGame.KWPawn.PlayEnterSlideSound</summary>
-        public virtual void PlayEnterSlideSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayEnterSlideSound"); }
-        /// <summary>kwGame.KWPawn.PlaySlideJumpSound</summary>
-        public virtual void PlaySlideJumpSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlaySlideJumpSound"); }
-        /// <summary>kwGame.KWPawn.PlayFlyOffTrackSideSound</summary>
-        public virtual void PlayFlyOffTrackSideSound() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.PlayFlyOffTrackSideSound"); }
-        /// <summary>kwGame.KWPawn.TickSliding</summary>
-        public virtual void TickSliding(float dtime) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.TickSliding"); }
         /// <summary>kwGame.KWPawn.LoopIfNeeded (simulated)</summary>
         public virtual void LoopIfNeeded(global::HP.Sim.Name NewAnim, float NewRate, float BlendIn, int Channel) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.LoopIfNeeded"); }
         /// <summary>kwGame.KWPawn.EventDoJumpUp</summary>
@@ -891,8 +865,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void MakeDebugTargetLocators() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.MakeDebugTargetLocators"); }
         /// <summary>kwGame.KWPawn.AddTrailingCharExtraInit</summary>
         public virtual void AddTrailingCharExtraInit() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.AddTrailingCharExtraInit"); }
-        /// <summary>kwGame.KWPawn.AddTrailingCharBasedOnTag</summary>
-        public virtual void AddTrailingCharBasedOnTag(global::HP.Sim.Name inTag) { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.AddTrailingCharBasedOnTag"); }
         /// <summary>kwGame.KWPawn.GetCompanionCombatControllerType (static)</summary>
         public static global::System.Type GetCompanionCombatControllerType() { global::HP.Game.HP3.Unported.Call("kwGame.KWPawn.GetCompanionCombatControllerType"); return default; }
         /// <summary>kwGame.KWPawn.OnTrailingCharJoinsFight</summary>

@@ -216,12 +216,18 @@ namespace HPRemake.Game
         void ApplyShoulderCamera(float dt)
         {
             var f = (HP.Sim.ModernViewFlags)Target.ModernFlags;
-            bool active = (f & HP.Sim.ModernViewFlags.Active) != 0 && FollowSlot < 0;
-            bool aiming = active && (f & HP.Sim.ModernViewFlags.Aiming) != 0;
+            if (FollowSlot >= 0 || (f & HP.Sim.ModernViewFlags.Active) == 0)
+            {
+                ShoulderBlend = 0f;
+                _shoulderDist = -1f;
+                Crosshair?.Show(0f, false);
+                return;
+            }
+
+            bool aiming = (f & HP.Sim.ModernViewFlags.Aiming) != 0;
             float goal = aiming ? 1f : 0f;
             float step = dt <= 0f ? 1f : dt / ShoulderBlendSeconds;
-            if (dt <= 0f && !active) ShoulderBlend = 0f;
-            else ShoulderBlend = Mathf.MoveTowards(ShoulderBlend, goal, step);
+            ShoulderBlend = Mathf.MoveTowards(ShoulderBlend, goal, step);
             float wantDist = aiming ? Mathf.Max(MinAimDistance, ShoulderDistance * AimDistanceShare) : ShoulderDistance;
             _shoulderDist = _shoulderDist < 0f || dt <= 0f ? wantDist : Mathf.MoveTowards(_shoulderDist, wantDist, ShoulderZoomSpeed * dt);
             if (ShoulderBlend <= 0f) { Crosshair?.Show(0f, false); return; }

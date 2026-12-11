@@ -546,7 +546,7 @@ namespace HP.Sim.Levels
     /// instance properties applied by name (UnrealScript property → C# field of the same name), brush models, lazy
     /// animation data. Actor order = ULevel.Actors order. Call <see cref="World.BeginPlay"/> afterwards.
     /// </summary>
-    public static class LevelLoader
+    public static partial class LevelLoader
     {
         internal static readonly object LoadLock = new object();
 
@@ -636,10 +636,14 @@ namespace HP.Sim.Levels
                         }
                 }
 
+            // H3.CHK: the AnimNotify objects of Actor.AnimNotifys (placed actors' own values, class defaults on demand).
+            if (w.IsUE2) w.Ue2NotifyObjects = NotifyObjectData.Create(reg, resolver, map.Package, placed.Select(p => (p.pa, p.a, p.sc)).ToList());
+
             // H3.1b: UE2 static-mesh and terrain collision data.
             if (w.IsUE2) LoadUe2Collision(w, set, reg, map, placed.Select(p => (p.pa, p.a, p.sc)).ToList());
             // hp3content3: the UE2 navigation network (NavigationPoint.PathList's ReachSpec objects).
             if (w.IsUE2) LoadUe2Paths(w, reg, map.Package, byRef, placed.Select(p => (p.pa, p.a, p.sc)).ToList());
+            if (w.IsUE2) LoadUe2MaterialTriggers(w, set, map);
 
             // Zones of the BSP.
             if (w.Model != null)
@@ -651,6 +655,30 @@ namespace HP.Sim.Levels
             foreach (var p in placed)
                 if (!p.a.Mesh.IsNone && seen.Add(p.a.Mesh)) w.Anims.TryGetSequence(p.a.Mesh, Name.None, out _);
             return w;
+        }
+
+        static void LoadUe2MaterialTriggers(World world, PackageSet set, LevelMap map)
+        {
+            foreach (var actor in map.Actors)
+            {
+                if (!string.Equals(actor.ClassName, "MaterialTrigger", StringComparison.OrdinalIgnoreCase) ||
+                    !(actor.Properties?.Find("MaterialsToTrigger") is PropertyTag { Type: PropertyType.Array } targets)) continue;
+
+                var reader = actor.Properties.ValueReader(targets);
+                var switches = new List<(string Path, int Count, int Initial)>();
+                try
+                {
+                    int count = reader.Index();
+                    if (count < 1 || count > reader.Remaining) continue;
+                    for (int i = 0; i < count; i++)
+                    {
+                        var material = Ue2Materials.Resolve(set, map.Package, reader.Index());
+                        if (material?.SwitchCount > 1) switches.Add((material.SwitchPath, material.SwitchCount, material.SwitchInitialIndex));
+                    }
+                }
+                catch (UFormatException) { continue; }
+                if (switches.Count > 0) world.Ue2MaterialTriggers[actor.Name] = switches;
+            }
         }
 
         /// <summary>

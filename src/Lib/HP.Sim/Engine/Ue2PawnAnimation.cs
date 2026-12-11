@@ -143,7 +143,7 @@ namespace HP.Sim.Engine
                     if (info.Notifys != null && info.Notifys.Length > 0 && MoveAnimAlpha > 0f)
                         foreach (var n in info.Notifys)
                             if ((n.Time > old && n.Time <= now) || (now >= 1f && n.Time + 1f > old && n.Time + 1f <= now))
-                                AnimNotify(n.Function);
+                                FireAnimNotify(n);
                 }
                 return;
             }
@@ -221,7 +221,7 @@ namespace HP.Sim.Engine
             float old = Chan1Frame, now = old + Chan1Rate * dt;
             if (XLevel?.Anims != null && XLevel.Anims.TryGetSequence(Mesh, Chan1Sequence, out var info) && info.Notifys != null)
                 foreach (var n in info.Notifys)
-                    if (n.Time > old && n.Time <= now) AnimNotify(n.Function);
+                    if (n.Time > old && n.Time <= now) FireAnimNotify(n);
             if (now >= Chan1Last)
             {
                 if (Chan1Loop) { Chan1Frame = now - (float)Math.Floor(now / Math.Max(Chan1Last, 1e-6f)) * Chan1Last; return; }

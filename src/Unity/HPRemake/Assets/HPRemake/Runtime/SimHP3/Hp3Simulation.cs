@@ -40,6 +40,35 @@ namespace HPRemake.Simulation
         /// <summary>The long hold: KWCutScene.ForceFinish (NOBYPASS overridden for this call; Hp3CutSceneSkip.ForceFinish).</summary>
         public bool ForceFinishSequence() => OutOfTick(() => Hp3CutSceneSkip.ForceFinish(World));
 
+        /// <summary>H3.22: the final exam's page (HGame.HPPageFinalExam) is open — the exam's shields found (the page shows
+        /// found × 20 %); -1 when no page is open.</summary>
+        public int FinalExamPageShields => Hp3Game.FinalExamPage(World) != null ? Hp3Game.FinalExamShields(World) : -1;
+        /// <summary>H3.22: the page's click (Exit / Replay; HPPageFinalExam.InternalOnClick), between ticks.</summary>
+        public bool ChooseFinalExam(bool exit) => OutOfTick(() => Hp3Game.ChooseFinalExam(World, exit));
+
+        /// <summary>H3.25: the last day's achievements page (HGame.HPPageAchievements, opened by MenuObject) is open — its
+        /// list (HPPageAchievements.InitTotals); null when no page is open.</summary>
+        public (int count, int of, bool done)[] AchievementsPage => Hp3Game.AchievementsPage(World) != null ? Hp3Game.Achievements(World) : null;
+        /// <summary>H3.25: the page's Back click (HPPageAchievements.InternalOnClick(ButtonBack)), between ticks.</summary>
+        public bool CloseAchievements() => OutOfTick(() => Hp3Game.CloseAchievements(World));
+        /// <summary>H3.25: HPAction_RunFinalCredits has opened the final credits (HGame.HPPageCredits).</summary>
+        public bool FinalCreditsOpen => Hp3Game.FinalCredits(World);
+        /// <summary>H3.25: HPPageCredits.ExitCredits (the roll ended or Esc), between ticks.</summary>
+        public bool EndFinalCredits() => OutOfTick(() => Hp3Game.EndFinalCredits(World));
+        /// <summary>H3.25: the vendor page (HGame.HPPageVendor) is open — its manager (item, cost, currency, saleable);
+        /// null when closed.</summary>
+        public HP.Game.HP3.HGame.VendorManager VendorPage => Hp3Game.VendorPage(World);
+        /// <summary>H3.25: the vendor page's click (Yes = Buy; No = Don't Buy / OK), between ticks.</summary>
+        public bool VendorClick(bool yes) => OutOfTick(() => Hp3Game.VendorClick(World, yes));
+        /// <summary>H3.26: Buckbeak's track menu (HGame.HPPageHippoFlyMenu) is open — its rows; null when closed.</summary>
+        public (int high, int last, bool passed, bool unlocked)[] HippoMenu => Hp3Game.HippoMenu(World) != null ? Hp3Game.HippoMenuTracks(World) : null;
+        /// <summary>H3.26: the menu's selected track (-1 when closed).</summary>
+        public int HippoMenuSelection => Hp3Game.HippoMenu(World)?.MenuSelection ?? -1;
+        /// <summary>H3.26: the menu's clicks (a track button, PLAY, QUIT → the exit page's Yes), between ticks.</summary>
+        public bool HippoMenuSelect(int track) => OutOfTick(() => Hp3Game.HippoMenuSelect(World, track));
+        public bool HippoMenuPlay() => OutOfTick(() => Hp3Game.HippoMenuPlay(World));
+        public bool HippoMenuQuit() => OutOfTick(() => Hp3Game.HippoMenuQuit(World));
+
         /// <summary>
         /// H3.7 T2: presentation events a script call made between ticks (a skip's music stop, KWCutScene.ForceFinish →
         /// Hp3Game.StopSkippedSceneMusic) would be cleared by the next ULevel::Tick (World.Events); they are carried
@@ -92,6 +121,18 @@ namespace HPRemake.Simulation
                 if (a is HP.Game.HP3.HGame.ChallengeStarManager m && !m.bDeleteMe) { d.Values["shields"] = m.SaveFound(); break; }
             foreach (var a in World.Actors)
                 if (a is HP.Game.HP3.HGame.WizardCardManager cards && !cards.bDeleteMe) { d.Values["cards"] = cards.SaveFound(); break; }
+            // H3.25: the portrait passwords owned (PortraitPasswordManager's persistent "pp_<n>").
+            foreach (var a in World.Actors)
+                if (a is HP.Game.HP3.HGame.PortraitPasswordManager pp && !pp.bDeleteMe) { d.Values["pp"] = pp.SaveOwned(); break; }
+            // H3.CHK round 3: the secrets found (SecretManager's persistent "SM_*", the markers' Level.ID $ Name).
+            if (Hp3Game.SecretManagerOf(World, spawn: false) is { } sm) d.Values["sm"] = sm.SaveFound();
+            // H3.27: VendorManager's persistent NumCakesForSale / NumPastiesForSale (two int values: the travel values'
+            // encoding must not carry a list in one string).
+            foreach (var a in World.Actors)
+                if (a is HP.Game.HP3.HGame.VendorManager vm && !vm.bDeleteMe) { d.Values["vend:cakes"] = vm.NumCakesForSale; d.Values["vend:pasties"] = vm.NumPastiesForSale; break; }
+            // H3.26: KWHeroController.PreClientTravel — the hero's travel field PreviousLevelName (the next level's SmartStart).
+            var hc = Hp3Game.GetHeroController(World);
+            if (hc != null) { hc.PreClientTravel(); if (hc.Pawn is KWPawn kp && !string.IsNullOrEmpty(kp.PreviousLevelName)) d.Values["prev"] = kp.PreviousLevelName; }
             return d;
         }
 
@@ -112,6 +153,10 @@ namespace HPRemake.Simulation
                     if (c != null) c.iNumItems = System.Convert.ToInt32(kv.Value);
                 }
                 else if (kv.Key == "shields") Hp3Game.ChallengeStarManagerOf(World)?.RestoreFound(kv.Value as string);
+                else if (kv.Key == "pp") Hp3Game.PortraitPasswordManagerOf(World)?.RestoreOwned(kv.Value as string);
+                else if (kv.Key == "sm") Hp3Game.SecretManagerOf(World)?.RestoreFound(kv.Value as string);
+                else if (kv.Key == "vend:cakes" && Hp3Game.VendorManagerOf(World) is { } vmc) vmc.NumCakesForSale = System.Convert.ToInt32(kv.Value);
+                else if (kv.Key == "vend:pasties" && Hp3Game.VendorManagerOf(World) is { } vmp) vmp.NumPastiesForSale = System.Convert.ToInt32(kv.Value);
                 else if (kv.Key == "cards")
                 {
                     Hp3Game.WizardCardManagerOf(World)?.RestoreFound(kv.Value as string);
@@ -123,6 +168,12 @@ namespace HPRemake.Simulation
                     foreach (var a in World.Actors)
                         if (a is HP.Game.HP3.HGame.HPHeroPawn h && !h.bDeleteMe && h.GetType().Name == cls) h.Health = System.Convert.ToInt32(kv.Value);
                 }
+            }
+            // H3.26: KWHeroController.TravelPostAccept — the SmartStart for the level the hero came from (before the first tick).
+            if (data.Values.TryGetValue("prev", out var prev) && Hp3Game.GetHeroController(World) is KWHeroController thc && thc.Pawn is KWPawn tkp)
+            {
+                tkp.PreviousLevelName = prev as string;
+                thc.TravelPostAccept();
             }
             Debug.WriteLine($"[HP3] travel applied: {data.Values.Count} values");
         }
@@ -146,6 +197,85 @@ namespace HPRemake.Simulation
         public int StepErrors { get; private set; }
         public event Action<string> SimError;
         readonly HashSet<string> _errorsSeen = new HashSet<string>();
+
+        readonly Dictionary<int, (Vector at, float scale, string tex, bool solid)> _spriteSolid = new Dictionary<int, (Vector, float, string, bool)>();
+        readonly Dictionary<string, int> _spriteSize = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// H3.CHK2: true when a sprite actor's render box — its location ± half the texture's larger side × DrawScale
+        /// (**uncertain**: UE2's sprite render box was not traced; the sprite as drawn) — touches no BSP leaf
+        /// (<see cref="HP.Sim.Collision.BspModel.BoxLeaves"/>): the original's renderer never draws it. Cached per actor
+        /// until it moves or changes texture/scale.
+        /// </summary>
+        bool SpriteInSolid(Actor a)
+        {
+            var dt = a.DrawType;
+            if (dt != EDrawType.DT_Sprite && dt != EDrawType.DT_VerticalSprite && dt != EDrawType.DT_SpriteAnimOnce) return false;
+            var model = World.Model;
+            if (model == null || a.Texture.IsNone) return false;
+            string tex = a.Texture.Path;
+            if (_spriteSolid.TryGetValue(a.ActorId, out var c) && c.at == a.Location && c.scale == a.DrawScale && c.tex == tex) return c.solid;
+            if (!_spriteSize.TryGetValue(tex, out int size))
+            {
+                size = 0;
+                try
+                {
+                    if (Game.Packages.Resolve(tex, null, out var pkg, out var e))
+                    {
+                        var props = ObjectReader.ReadObject(pkg, e, out _);
+                        int u = props.GetInt("USize", 0), v = props.GetInt("VSize", 0);
+                        if (u <= 0) u = 1 << props.GetByte("UBits", 0);
+                        if (v <= 0) v = 1 << props.GetByte("VBits", 0);
+                        size = Math.Max(u, v);
+                    }
+                }
+                catch (Exception) { size = 0; }
+                _spriteSize[tex] = size;
+            }
+            bool solid = false;
+            if (size > 0)
+            {
+                float h = Math.Max(1f, 0.5f * size * a.DrawScale);
+                var ext = new Vector(h, h, h);
+                solid = !model.BoxLeaves(a.Location - ext, a.Location + ext, anyOnly: true);
+            }
+            _spriteSolid[a.ActorId] = (a.Location, a.DrawScale, tex, solid);
+            return solid;
+        }
+
+        readonly Dictionary<Type, string[]> _defaultSkins = new Dictionary<Type, string[]>();
+
+        /// <summary>The class-default Actor.Skins of a simulated actor's UnrealScript class (8 slots, null when none) —
+        /// one cached array per class, so the presenter's skins-changed check sees it once.</summary>
+        string[] DefaultSkins(Actor a) => DefaultSkins(a.GetType());
+
+        /// <summary>H3.27: a class's default Skins[0] (the vendor page's wizard card picture), null when none.</summary>
+        public string DefaultSkin0(Type t) => t == null ? null : DefaultSkins(t)?[0];
+
+        string[] DefaultSkins(Type t)
+        {
+            if (_defaultSkins.TryGetValue(t, out var r)) return r;
+            r = null;
+            try
+            {
+                lock (Registry)
+                {
+                    var cls = Registry.FindClass(t.Name);
+                    var e = cls != null ? Registry.GetDefaults(cls).FindEffective("Skins") : null;
+                    if (e?.Value is Unreal.Formats.Script.ArrayValue av)
+                    {
+                        var arr = new string[8];
+                        bool any = false;
+                        for (int i = 0; i < 8 && i < av.Items.Count; i++)
+                            if (av.Items[i] is Unreal.Formats.Script.ObjectValue ov && !ov.IsNone) { arr[i] = ov.Path; any = true; }
+                        if (any) r = arr;
+                    }
+                }
+            }
+            catch (Exception) { r = null; }
+            _defaultSkins[t] = r;
+            return r;
+        }
 
         Hp3Simulation(SimHost host, string map, ClassRegistry reg, GameData game)
         {
@@ -270,6 +400,22 @@ namespace HPRemake.Simulation
             return null;
         }
 
+        /// <summary>
+        /// FB1210 C10 (co-op, not the original): the slot whose controller possesses a Lapifors rabbit or a Draconifors bird
+        /// (HGame.ControlCreature), −1 when none or with one player.
+        /// </summary>
+        public int CreatureSlot()
+        {
+            int players = 0, slot = -1;
+            for (int s = 0; s < SimHost.MaxPlayers; s++)
+            {
+                if (!(Host.ControllerOf(s) is KWHeroController k)) continue;
+                players++;
+                if (slot < 0 && k.Pawn is HP.Game.HP3.HGame.ControlCreature creature && !creature.bDeleteMe) slot = s;
+            }
+            return players > 1 ? slot : -1;
+        }
+
         /// <summary>Player <paramref name="slot"/>'s view camera (KWHeroController.Camera, a BaseCam), null when none.</summary>
         public Actor CameraOf(int slot)
         {
@@ -318,12 +464,31 @@ namespace HPRemake.Simulation
                 s.DrawScale = a.DrawScale;
                 s.Texture = a.Texture.Path;
                 s.Style = (byte)a.Style;
-                // Retractum anchors can carry the editor's pad icon alongside their in-game effects.
-                if (a is HP.Game.HP3.HGame.RetractumTarget && a.DrawType == EDrawType.DT_Sprite &&
-                    string.Equals(s.Texture, "HGame.SpongifyTexture", StringComparison.OrdinalIgnoreCase))
-                    s.DrawType = (byte)EDrawType.DT_None;
+                // H3.CHK2: a sprite whose render box lies wholly in solid space is never drawn (UE2 AActor::UpdateRenderData
+                // keeps the BSP leaves the box touches, UModel::BoxLeaves; the renderer draws an actor only in its visible
+                // leaves). Ch1's RetractumTarget34 (bHidden off, placed inside a wall: its SpongifyTexture icon showed on
+                // the wall) is one. Replaces the FB1126 stand-in that hid every SpongifyTexture RetractumTarget sprite.
+                if (!s.Hidden && SpriteInSolid(a)) s.Hidden = true;
+                // FB1210 V1 (owner: "students ... not render fully (just hair)"): an actor attached to a bone of a
+                // skeletal-mesh base is not drawn on its own — FLevelSceneNode::FilterActor (HP3 Engine.dll, thunk
+                // !0x10305a7e) rejects it (Base set, AttachmentBone ≠ None, Base.Mesh a USkeletalMesh) and the base draws
+                // it with itself, so a hidden base hides it. The hub students out of the current game state are hidden
+                // (Actor.FilterForCurrentGameState) but still dress up (CustomizeGenericStudent spawns their hair on
+                // Body_Head): their hair floated alone. **Inferred** field offsets (+0x4c Base, +0x98 AttachmentBone).
+                if (!s.Hidden && Hp3Game.AttachedToHiddenSkeletalBase(a)) s.Hidden = true;
                 // H3.5: UE2 Actor.Skins (kept in MultiSkins: the generic students' random uniforms, faces, hair colours).
                 s.Skins = SimSkins.Of(a, _skins);
+                // H3.CHK2: class-default Skins are not simulation fields ("no C# field"), so a mesh actor whose only materials
+                // are its class's Skins was drawn with Engine.DefaultTexture — the transformation actors (McGonaCat,
+                // PettiScab, DogSirius, SiriusDog, LupinWolf: VertMeshes without materials, Skins = Bink MovieTexture shaders).
+                // USkeletalMeshInstance/UVertMeshInstance::GetMaterial take Owner.Skins[i] first. DT_Mesh actors only (the
+                // static-mesh wizard cards' default Skins are left as they were).
+                if (s.Skins == null && a.DrawType == EDrawType.DT_Mesh) s.Skins = DefaultSkins(a);
+                // H3.27: VI_WizardCard.SetSkin (Skins[0] = WizardCardClass.default.Skins[0]) — the shop's cards show the card they
+                // sell; the final card its outline (its class default) until VI_FinalWizardCard.Timer shows the card's.
+                if (a is HP.Game.HP3.HGame.VI_WizardCard vic)
+                    s.Skins = vic.WizardCardClass != null && !(vic is HP.Game.HP3.HGame.VI_FinalWizardCard fin && !fin.bShowCardSkin)
+                        ? DefaultSkins(vic.WizardCardClass) : DefaultSkins(a);
                 // H3.5 (Lupin's close-ups, the DADA students sitting in the air): HP3's Engine.Actor keeps KW's bAlignBottom
                 // (default True; the heroes turn it off and use PrePivot Z −42 instead). With it, bCollideWorld, a physics
                 // and no CT_Shape, the mesh is dropped so its bottom sits 2.5 UU below the collision cylinder
@@ -346,9 +511,11 @@ namespace HPRemake.Simulation
                 s.Transparency = a.Opacity >= 1f ? 0f : a.Opacity <= 0f ? 1f : 1f - a.Opacity;
                 // FB1126 T20: a Lumos_Appear static mesh is not drawn until Lumos lights it (Actor.Ue2LumosOpacity).
                 if (a.Ue2LumosRenderHidden) s.Hidden = true;
-                // H3.3: UE2 movement channels (APawn::UpdateMovementAnimation, HP.Sim Ue2PawnAnimation) drawn over the base
-                // channel while their alpha is at least half in. Not the original: no per-bone blend of the two.
-                if (a is Pawn pw && pw.MoveAnimAlpha >= 0.5f && !pw.MoveAnimSequence.IsNone)
+                // H3.3: UE2 movement channels (APawn::UpdateMovementAnimation, HP.Sim Ue2PawnAnimation) replace the base
+                // channel when fully in; FB1210 V1: while blending in or out (0 < alpha < 1, BlendChangeTime 0.25 s) they are
+                // drawn as a blend stage over channel 0 by their alpha (ReadCastChannels, stage 4) — the half-alpha switch
+                // snapped between the idle and walk poses each time a student started or stopped (the hubs' stutter).
+                if (a is Pawn pw && pw.MoveAnimAlpha >= 1f && !pw.MoveAnimSequence.IsNone)
                 {
                     s.AnimSequence = pw.MoveAnimSequence.Text;
                     s.AnimFrame = pw.MoveAnimFrame;
@@ -401,10 +568,27 @@ namespace HPRemake.Simulation
             s.ModernCamClear = kc.ModernCamClear;
         }
 
+        readonly List<Ue2BlendStage> _stages = new List<Ue2BlendStage>();
+
+        /// <summary>FB1210 D2: every Dementor's main sequence, the seconds left of its tween (0 when none:
+        /// (1 − TweenAlpha) / TweenRate) and the tween's progress (TweenAlpha), for ActorPresenter.Ue2TweenSource.</summary>
+        public void ReadTweens(List<(int Owner, string Sequence, float Seconds, float Alpha)> into)
+        {
+            foreach (var a in World.Actors)
+                if (a is HP.Game.HP3.HGame.Dementor d && !d.bDeleteMe && !d.AnimSequence.IsNone)
+                {
+                    bool tweening = d.TweenRate > 0f && d.TweenAlpha < 1f;
+                    into.Add((d.ActorId, d.AnimSequence.Text, tweening ? (1f - d.TweenAlpha) / d.TweenRate : 0f, tweening ? d.TweenAlpha : 1f));
+                }
+        }
+
         /// <summary>
         /// H3.9 T8: every HPCharacter's cast channels with a sequence and a blend alpha above 0 (HGame.HPCharacter
         /// castChannel2 12 'body_root', castChannel 14 'Body_rClav'; CastChannels.cs), for ActorPresenter.Ue2ChannelSource.
         /// </summary>
+        /// <summary>FB1210 V1: the blend stage of the movement channel (UE2 channel 4).</summary>
+        public const int MovementBlendStage = 4;
+
         public void ReadCastChannels(List<(int Owner, string Bone, string Sequence, float Frame, float Alpha, int Stage)> into)
         {
             foreach (var a in World.Actors)
@@ -417,6 +601,18 @@ namespace HPRemake.Simulation
                 // Hero damage: the knock-back channel 22 from the root bone ("" = bone 0; HeroDamage.cs).
                 if (!p.KbSeq.IsNone && p.KbAlpha > 0f)
                     into.Add((p.ActorId, "", p.KbSeq.Text, p.KbFrame, p.KbAlpha, HP.Game.HP3.HGame.HPPawn.KnockBackChannel));
+                // FB1210 V1: the movement channel while it blends in or out (stage 4 = UE2 channel 4, the forward movement
+                // channel; whole body from bone 0), unless channel 1 (the jump) overrides the pose.
+                if (p.MoveAnimAlpha > 0f && p.MoveAnimAlpha < 1f && !p.MoveAnimSequence.IsNone && !(p.Chan1Alpha >= 0.5f && !p.Chan1Sequence.IsNone))
+                    into.Add((p.ActorId, "", p.MoveAnimSequence.Text, p.MoveAnimFrame, p.MoveAnimAlpha, MovementBlendStage));
+                // FB1210 D2: the Dementors' overlay channels 12 (arms up, ExitWardrobe) and 13 (BlownBack, Hit, HitRecover),
+                // whole-body stages from bone 0 (DementorBoss.cs).
+                if (p is HP.Game.HP3.HGame.DementorBoss db)
+                {
+                    _stages.Clear();
+                    db.OverlayStages(_stages);
+                    foreach (var st in _stages) into.Add((p.ActorId, "", st.Sequence.Text, st.Frame, st.Alpha, st.Stage));
+                }
             }
         }
 
@@ -480,6 +676,52 @@ namespace HPRemake.Simulation
                     RadiusUe2 = a.Ue2SoundRadius, FullVolume = a.bFullVolume, Occlusion = a.Ue2SoundOcclusion,
                     LightScale = a.LightType != 0 ? a.LightBrightness / 255f : 1f,
                 });
+            }
+        }
+
+        public void ReadEmitters(List<Hp3EmitterState> into)
+        {
+            foreach (var a in World.Actors)
+            {
+                if (!(a is HP.Game.HP3.Engine.Emitter e) || e.bDeleteMe) continue;
+                var state = new Hp3EmitterState
+                {
+                    Id = e.ActorId, Class = e.GetType().Name, Name = e.ObjectName.IsNone ? null : e.ObjectName.Text,
+                    Location = e.Location, Pitch = e.Rotation.Pitch, Yaw = e.Rotation.Yaw, Roll = e.Rotation.Roll,
+                    Placed = e.bNoDelete, Hidden = e.bHidden, Killed = e.bKilled, Opacity = e.FxOpacity,
+                };
+                if (e is HP.Game.HP3.HGame.SpellGesture gesture)
+                {
+                    state.GestureSpell = gesture.GestureSpellClass?.Name;
+                    state.GestureRadius = gesture.GestureRadius;
+                }
+                if (e.Owner is HP.Game.HP3.HGame.LumosSparklesTrigger surface)
+                {
+                    state.SurfaceId = surface.ActorId;
+                    state.SurfaceRate = surface.AreaSparklesRate;
+                }
+                if (e.__LineExpression__Delegate is HP.Game.HP3.HGame.RetractumSpell spell && !spell.bDeleteMe)
+                {
+                    state.HasLine = true;
+                    state.LineStart = spell.Start;
+                    state.TimeToHit = spell.fTimeToHit;
+                    state.TimeSoFar = spell.fTimeSoFar;
+                    state.TimeToFill = e.fTimeToFill;
+                    state.AddOverTime = e.bAddOverTime;
+                    state.DeleteOverTime = e.bDeleteOverTime;
+                    if (spell.TargetActor is Actor target && !target.bDeleteMe)
+                    {
+                        state.HasLineTarget = true;
+                        state.LineTarget = target.Location;
+                        state.LineTargetRadius = target switch
+                        {
+                            HP.Game.HP3.HGame.RetractumTarget rt => rt.fSpellEndSize,
+                            HP.Game.HP3.HGame.SpellTrigger st => st.fSpellEndSize,
+                            _ => target.CollisionRadius,
+                        };
+                    }
+                }
+                into.Add(state);
             }
         }
 

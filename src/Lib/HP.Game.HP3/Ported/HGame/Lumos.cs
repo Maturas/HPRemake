@@ -9,19 +9,19 @@ namespace HP.Game.HP3.HGame
     /// <summary>
     /// H3.3 part 5: Lumos (0115 in HP3_Adv1Express) and the HPPawn spell reactions it needs. Hand ports of HGame.HPPawn
     /// (HandleSpell, OnHandleSpell, OnHandleSpell_Alohomora, state AlohomoraOpening), HGame.LumosSpell, HGame.gargoyle
-    /// (the Lumos statue: hit with Lumos → the hero's wand light on, green, its Event), HGame.LumosLight (the wand light:
+    /// (the Lumos statue: hit with Lumos â†’ the hero's wand light on, green, its Event), HGame.LumosLight (the wand light:
     /// 30 s, then off; TurnOn/TurnOff tell every actor OnLumosOn/OnLumosOff), WeaponWand.LumosTurnOn/IsLumosOn,
-    /// HGame.LumosTrigger (lit within fDistanceCheck → its Event once: LW1 in Adv1Express) and HGame.LumosSparklesTrigger
+    /// HGame.LumosTrigger (lit within fDistanceCheck â†’ its Event once: LW1 in Adv1Express) and HGame.LumosSparklesTrigger
     /// (LumosType 1 surfaces become solid while Lumos is on).
     /// Not ported (labelled): particles/dynamic light/sounds (presentation), RictusempraMove (no pawn in this level
-    /// pushes with Rictusempra), ReactFXClass and PlaySpellHit FX.
+    /// pushes with Rictusempra) and ReactFXClass (PlaySpellHit: H3.CHK).
     /// </summary>
     public partial class HPPawn
     {
         static bool ChildOf(Type a, Type b) => a != null && b != null && b.IsAssignableFrom(a);
 
-        /// <summary>HPPawn.HandleSpell: reacting class → hit FX (not ported); TriggerEvent(EventToSendOnSpellHit); an
-        /// HPAIController decides (OnHandleSpell → its pawn's), else OnHandleSpell.</summary>
+        /// <summary>HPPawn.HandleSpell: reacting class â†’ hit FX (not ported); TriggerEvent(EventToSendOnSpellHit); an
+        /// HPAIController decides (OnHandleSpell â†’ its pawn's), else OnHandleSpell.</summary>
         public virtual bool HandleSpell(baseSpell spell, Vector vHitLocation = default, Pawn castedBy = null)
         {
             if (ChildOf(spell.GetType(), vulnerableToClass) || ChildOf(vulnerableToClass, spell.GetType())) PlaySpellHit();
@@ -60,8 +60,9 @@ namespace HP.Game.HP3.HGame
             return false;
         }
 
-        /// <summary>HPPawn.PlaySpellHit: PlayFX(SpellHitAnim, SpellHitSounds) — presentation, not ported.</summary>
-        public virtual void PlaySpellHit() { }
+        /// <summary>HPPawn.PlaySpellHit: PlayFX(SpellHitAnim, SpellHitSounds) (H3.CHK: was empty â€” the fire crabs' and
+        /// salamanders' spell-hit explosions were silent).</summary>
+        public virtual void PlaySpellHit() => ActorFx.PlayFX(this, SpellHitAnim, SpellHitSounds, 51);   // FxRandom draws (labelled)
 
         public partial class AlohomoraOpening
         {
@@ -98,7 +99,7 @@ namespace HP.Game.HP3.HGame
             if (!Event.IsNone) foreach (var A in AllActors<Actor>(Event)) A.Trigger(this, this);
         }
 
-        /// <summary>gargoyle.OnHandleSpell: a LumosSpell while Lumos-vulnerable → HPPawn's, the player hero's wand light
+        /// <summary>gargoyle.OnHandleSpell: a LumosSpell while Lumos-vulnerable â†’ HPPawn's, the player hero's wand light
         /// on (infinite when bMakeLumosInfinite), Green.</summary>
         public override bool Global_OnHandleSpell(baseSpell spell, Vector vHitLocation, Pawn castedBy)
         {
@@ -180,7 +181,7 @@ namespace HP.Game.HP3.HGame
 
     public partial class LumosLightEmitter
     {
-        /// <summary>LumosLightEmitter.PostBeginPlay: DefaultStartSizeRange = Emitters[0].StartSizeRange — the particle
+        /// <summary>LumosLightEmitter.PostBeginPlay: DefaultStartSizeRange = Emitters[0].StartSizeRange â€” the particle
         /// emitters are the presentation's (Ue2EmitterPresenter), so the size range stays in the presentation (H3.11).</summary>
         public override void Global_PostBeginPlay() { }
     }
@@ -215,7 +216,7 @@ namespace HP.Game.HP3.HGame
         }
 
         /// <summary>LumosLight.Tick: while on, the glow (Particles, LumosLightEmitter) is kept on the player's wand tip bone
-        /// (HPHeroPawn.Wand.AttachActorToWeaponWandBone, H3.11 — was: the light followed the wand owner); count fLumosTime;
+        /// (HPHeroPawn.Wand.AttachActorToWeaponWandBone, H3.11 â€” was: the light followed the wand owner); count fLumosTime;
         /// infinite lumos pulses; else bLumosOff at 99 % and off at fLumosTimeToTurnOff (30 s). Not the original: the light
         /// actor itself also follows the tip (its dynamic light is the presentation's; the original leaves it where spawned).</summary>
         public override void Global_Tick(float fTimeDelta)
@@ -259,7 +260,7 @@ namespace HP.Game.HP3.HGame
             if (Particles != null) { Particles.Kill(); Particles = null; }
         }
 
-        /// <summary>LumosLight.TurnDynamicLightOn/Off: steady wand light (brightness 400, hue 32, saturation 72, radius 15) — UE2 actor lighting is not drawn: only the flag.</summary>
+        /// <summary>LumosLight.TurnDynamicLightOn/Off: steady wand light (brightness 400, hue 32, saturation 72, radius 15) â€” UE2 actor lighting is not drawn: only the flag.</summary>
         public virtual void TurnDynamicLightOn() { bDynamicLight = true; }
         public virtual void TurnDynamicLightOff() { bDynamicLight = false; }
     }
@@ -281,7 +282,12 @@ namespace HP.Game.HP3.HGame
 
         public partial class StateLumosOff
         {
-            public override void BeginState(Actor a) { }   // the sparkles' silence sound
+            /// <summary>StateLumosOff.BeginState: each LumosSparklesTrigger tagged Event plays its SoundSilence (H3.CHK).</summary>
+            public override void BeginState(Actor a)
+            {
+                var self = (LumosTrigger)a;
+                foreach (var t in self.AllActors<LumosSparklesTrigger>(self.Event)) t.PlayOwnedSound(t.SoundSilence);
+            }
             public override void OnLumosOn(LumosTrigger self) { if (!self.bFirstEventSent) self.GotoState("StateWaitingToTurnOn"); }
         }
 
@@ -300,10 +306,12 @@ namespace HP.Game.HP3.HGame
 
         public partial class StateLumosOn
         {
-            /// <summary>StateLumosOn.BeginState: bEventEntering and not yet sent → SwitchCollision, TriggerEvent(Event).</summary>
+            /// <summary>StateLumosOn.BeginState: each LumosSparklesTrigger tagged Event plays its SoundGlowLoop (H3.CHK); then,
+            /// bEventEntering and not yet sent â†’ SwitchCollision, TriggerEvent(Event).</summary>
             public override void BeginState(Actor a)
             {
                 var self = (LumosTrigger)a;
+                foreach (var t in self.AllActors<LumosSparklesTrigger>(self.Event)) t.PlaySound(t.SoundGlowLoop);
                 if (self.bEventEntering && !self.bFirstEventSent)
                 {
                     self.SwitchCollision();

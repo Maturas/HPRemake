@@ -65,48 +65,12 @@ namespace HP.Game.HP3.HGame
             { if (Super is CharmedSkeletonState s) return s.FindNextMoveToLoc(self); else return self.Global_FindNextMoveToLoc(); }
         }
         public global::HP.Sim.Vector FindNextMoveToLoc() => ((CharmedSkeletonState)StateNode).FindNextMoveToLoc(this);
-        /// <summary>HGame.CharmedSkeleton.PostBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PostBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.PostBeginPlay"); }
-        /// <summary>HGame.CharmedSkeleton.RandomlyChangeAtts (overrides HGame.Creatures.RandomlyChangeAtts)</summary>
-        public override void RandomlyChangeAtts(float randSeed) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.RandomlyChangeAtts"); }
-        /// <summary>HGame.CharmedSkeleton.AddAnimNotifys (overrides HGame.HPPawn.AddAnimNotifys)</summary>
-        public override void AddAnimNotifys() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.AddAnimNotifys"); }
-        /// <summary>HGame.CharmedSkeleton.LoudBone</summary>
-        public virtual void LoudBone() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.LoudBone"); }
-        /// <summary>HGame.CharmedSkeleton.QuietBone</summary>
-        public virtual void QuietBone() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.QuietBone"); }
-        /// <summary>HGame.CharmedSkeleton.PlayBoneLandSound</summary>
-        public virtual void PlayBoneLandSound(float vol) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.PlayBoneLandSound"); }
-        /// <summary>HGame.CharmedSkeleton.ChangeAnimation (event, simulated) (overrides kwGame.KWPawn.ChangeAnimation)</summary>
-        public override void Global_ChangeAnimation() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.ChangeAnimation"); }
-        /// <summary>HGame.CharmedSkeleton.PlayMoving (simulated)</summary>
-        public virtual void PlayMoving() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.PlayMoving"); }
-        /// <summary>HGame.CharmedSkeleton.Trigger (overrides HP.Sim)</summary>
-        public override void Global_Trigger(global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.Trigger"); }
-        /// <summary>HGame.CharmedSkeleton.OnHandleSpell_Rictusempra (overrides HGame.HPPawn.OnHandleSpell_Rictusempra)</summary>
-        public override bool Global_OnHandleSpell_Rictusempra(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.OnHandleSpell_Rictusempra"); return default; }
-        /// <summary>HGame.CharmedSkeleton.HandleRictusempra</summary>
-        public virtual bool HandleRictusempra() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.HandleRictusempra"); return default; }
-        /// <summary>HGame.CharmedSkeleton.OnEvent (overrides kwGame.KWPawn.OnEvent)</summary>
-        public override void Global_OnEvent(global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.OnEvent"); }
-        /// <summary>HGame.CharmedSkeleton.HandleOnEvent</summary>
-        public virtual void HandleOnEvent(global::HP.Sim.Name N) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.HandleOnEvent"); }
-        /// <summary>HGame.CharmedSkeleton.Timer (overrides HP.Sim)</summary>
-        public override void Global_Timer() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.Timer"); }
-        /// <summary>HGame.CharmedSkeleton.HandleTimer</summary>
-        public virtual void HandleTimer() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.HandleTimer"); }
-        /// <summary>HGame.CharmedSkeleton.ThrowProjectile</summary>
-        public virtual void ThrowProjectile() { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.ThrowProjectile"); }
         /// <summary>HGame.CharmedSkeleton.FindNextMoveToLoc: declared in states only, empty global body</summary>
         public virtual global::HP.Sim.Vector Global_FindNextMoveToLoc() { return default; }
         /// <summary>state HGame.CharmedSkeleton.stateStartInPile</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class stateStartInPile : global::HP.Game.HP3.HGame.CharmedSkeleton.CharmedSkeletonState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartInPile.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartInPile.EndState"); }
-            public override void PostLoadGame(global::HP.Game.HP3.kwGame.KWPawn self, bool bLoadFromSaveGame) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartInPile.PostLoadGame"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartInPile.Trigger"); }
         }
         /// <summary>state HGame.CharmedSkeleton.stateAppearOutOfFloor (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -117,27 +81,16 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class StateActive : global::HP.Game.HP3.HGame.CharmedSkeleton.CharmedSkeletonState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.EndState"); }
-            public override bool OnHandleSpell_Rictusempra(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.OnHandleSpell_Rictusempra"); return default; }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.OnEvent"); }
-            public override global::HP.Sim.Vector FindNextMoveToLoc(global::HP.Game.HP3.HGame.CharmedSkeleton self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.FindNextMoveToLoc"); return default; }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.StateActive.Timer"); }
         }
         /// <summary>state HGame.CharmedSkeleton.stateStartAttack (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateStartAttack : global::HP.Game.HP3.HGame.CharmedSkeleton.CharmedSkeletonState
         {
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartAttack.EndState"); }
-            public override bool OnHandleSpell_Rictusempra(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartAttack.OnHandleSpell_Rictusempra"); return default; }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateStartAttack.OnEvent"); }
         }
         /// <summary>state HGame.CharmedSkeleton.stateLoseArm (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class stateLoseArm : global::HP.Game.HP3.HGame.CharmedSkeleton.CharmedSkeletonState
         {
-            public override bool OnHandleSpell_Rictusempra(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateLoseArm.OnHandleSpell_Rictusempra"); return default; }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWPawn self, global::HP.Sim.Name EventName) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateLoseArm.OnEvent"); }
         }
         /// <summary>state HGame.CharmedSkeleton.stateShatter (has state code: not generated)</summary>
         [global::HP.Sim.State]
@@ -148,8 +101,6 @@ namespace HP.Game.HP3.HGame
         [global::HP.Sim.State]
         public partial class stateDead : global::HP.Game.HP3.HGame.CharmedSkeleton.CharmedSkeletonState
         {
-            public override void PostLoadGame(global::HP.Game.HP3.kwGame.KWPawn self, bool bLoadFromSaveGame) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateDead.PostLoadGame"); }
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.CharmedSkeleton.stateDead.BeginState"); }
         }
     }
 }

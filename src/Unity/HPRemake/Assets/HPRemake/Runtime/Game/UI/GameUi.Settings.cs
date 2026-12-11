@@ -31,9 +31,10 @@ namespace HPRemake.Game
         static string PsxGameId(HPRemake.Psx.PsxScene scene) =>
             scene != null && scene.Game == global::Psx.Formats.Strat.PsxGame.HP2 ? "hp2ps1" : "hp1ps1";
 
-        Button GameSettingsButton(string id, int players)
+        /// <summary>The launcher's "Game settings" (the game's settings tab); <paramref name="back"/>: the screen it returns to.</summary>
+        Button GameSettingsButton(string id, Action back)
         {
-            var b = StyledButton("Game settings", () => ShowGameSettings(id, () => ShowStart(id, players)));
+            var b = StyledButton("Game settings", () => ShowGameSettings(id, back));
             b.name = "launcher-game-settings";
             return b;
         }

@@ -15,8 +15,9 @@ using static HP.Sim.UScript;
 // LapiforDirtMound, LapiforGrassWall) and HPHeroController's PlayerHopping state. HGame.CreatureController's PreBeginPlay/Init
 // stay unported: their Super calls (KWAIController.PreBeginPlay/Init) change the chapter 1 fire crabs (Hp3Ch1Tests,
 // Ch1_PlaysFromTheSecondBlockThroughTheFireCrabRooms fails) — not needed by the rabbit, left for its own investigation.
-// Not ported (labelled): sounds (PlayFX's sound groups: possessed, jump, land, the fast-turn peel-out, dig/eat sounds;
-// the wand's silence), the debug log lines (CMAndLog/assertm), the effect emitters' particles (spawned and killed as
+// H3.CHK round 3: PlayFX's sound groups (possessed, jump, land, the fast-turn peel-out, dig/eat) play (FxRandom picks,
+// labelled). Not ported (labelled): the wand's silence and its sound volumes (SwitchControlToSavedActor),
+// the debug log lines (CMAndLog/assertm), the effect emitters' particles (spawned and killed as
 // actors only). Creatures.PostBeginPlay is written out for this class (as for AviforPawn).
 namespace HP.Game.HP3.HGame
 {
@@ -85,6 +86,7 @@ namespace HP.Game.HP3.HGame
         public override bool Global_OnHandleSpell(baseSpell spell, Vector vHitLocation, Pawn castedBy)
         {
             if (bIsMainPlayer || Controller is PlayerController) return true;
+            CoopCaster = castedBy;   // FB1210 C11 (co-op): the player who cast Lapifors controls the rabbit
             GotoState("stateFadeIn");
             return true;
         }
@@ -112,6 +114,7 @@ namespace HP.Game.HP3.HGame
                 aSavedActor.StopCasting();
                 aSavedActor.OnLostControlOfCreature(this);
             }
+            CoopRestoreLead();   // FB1210 C11 (co-op): the level's leader leads again
             ControlCreatureSwitchControlToSavedActor();
         }
 
@@ -149,6 +152,7 @@ namespace HP.Game.HP3.HGame
         {
             base.Global_PossessedBy(C);
             HeroController = C as HPHeroController;
+            PlayFXSoundFx(PossessedSounds, 111);   // H3.CHK round 3: PlayFX(PossessedSounds), FxRandom (labelled)
         }
 
         /// <summary>LapiforPawn.Tick: Super (Creatures.Tick: KWPawn.Tick, fTimeSinceLastAttack, MakeDecision — empty); a
@@ -207,6 +211,7 @@ namespace HP.Game.HP3.HGame
                 if (t is SpongifyPad sp) { HitSpongifyPad = sp; break; }
             bDoingSpongifyJump = false;
             if (Acceleration == Vector.Zero) PlayAnim(WalkActorAnims.EndJump, 1.5f, 0.05f);
+            PlayFXSoundFx(LandSounds, 112);   // H3.CHK round 3: PlayFX(LandSounds), FxRandom (labelled)
             Acceleration = Vector.Zero;
             base.Global_Landed(HitNormal);
         }
@@ -228,6 +233,7 @@ namespace HP.Game.HP3.HGame
             }
             bool B = base.Global_DoJump(bUpdating);
             Velocity = Velocity * new Vector(0f, 0f, 1f) + Rotation.Vector() * JumpSpeedXYStanding;
+            PlayFXSoundFx(JumpSounds, 113);   // H3.CHK round 3: PlayFX(JumpSounds), FxRandom (labelled)
             return B;
         }
 
@@ -258,6 +264,7 @@ namespace HP.Game.HP3.HGame
             public override void BeginState(Actor a)
             {
                 var self = (LapiforPawn)a;
+                self.CoopCasterLeads();   // FB1210 C11 (co-op, not the original): the caster's view fades, he takes the rabbit
                 var fader = self.Spawn(typeof(FadeViewDelegate)) as FadeViewDelegate;
                 fader?.Init(1f, 0f, 0f, 0f, self.fTimeToFadeInOut, (HP.Game.HP3.Core.Object.enumMoveType)2);
                 self.SetTimer(self.fTimeToFadeInOut, false);
@@ -350,6 +357,8 @@ namespace HP.Game.HP3.HGame
                 {
                     self.FastTurnRateTimer = self.Level.TimeSeconds;
                     self.RotationRate.Yaw = 150000;
+                    var bc = Hp3Game.GetHeroController(self.XLevel)?.Camera;   // GetBaseCam()
+                    if (bc != null && Math.Abs(RotationDir(bc.Rotation.Yaw, self.Rotation.Yaw)) > 13000) self.PlayFXSoundFx(self.FastTurnPeelOutSounds, 114);   // H3.CHK round 3, FxRandom (labelled)
                     self.GotoState("stateMove");
                 }
                 else if (self.aForward < 0f) self.GotoState("StateMoveBackwards");
@@ -585,6 +594,52 @@ namespace HP.Game.HP3.HGame
             if (!EventToSendOnEndCreaturePossess.IsNone) TriggerEvent(EventToSendOnEndCreaturePossess, this, this);
             Destroy();
         }
+
+        // ------------------------------------------------------------------------------------------------
+        // FB1210 C11 (co-op, owner 2026-12-10; **not the original**: HP3 is single player). The original hands the
+        // creature to the level's hero (Level.PlayerHeroActor: SwitchControlToPawn from it, the view fades on its
+        // controller, it is aSavedActor), so in co-op the host's seat (or whoever led) took the creature a partner had
+        // cast. Now the caster leads while his creature lives: when the spell's caster is another player's hero, he becomes
+        // the leader (Level.PlayerHeroActor, bIsMainPlayer: the co-op leader rule of KWPawn.SwitchControlToPawn, without
+        // carrying the leader's view fade), and the original code that follows hands the creature to him. When the
+        // creature is given back (or destroyed before it was taken), the previous leader leads again. One player, or the
+        // leader casting: nothing changes.
+
+        /// <summary>FB1210 C11: the pawn whose spell spawned this creature (null: started by an event).</summary>
+        public Pawn CoopCaster;
+
+        /// <summary>FB1210 C11: the leader before <see cref="CoopCaster"/> took the lead for this creature (null: unchanged).</summary>
+        public HPHeroPawn CoopPrevLead;
+
+        internal void CoopCasterLeads()
+        {
+            var lead = Level.PlayerHeroActor as HPHeroPawn;
+            if (!(CoopCaster is HPHeroPawn caster) || caster == lead || caster.bDeleteMe || lead == null || !lead.bIsMainPlayer) return;
+            if (!(Hp3Coop.HumanController(caster) is kwGame.KWHeroController) || caster.Controller is kwGame.KWCutController) return;
+            Level.PlayerHeroActor = caster;
+            caster.bIsMainPlayer = true;
+            lead.bIsMainPlayer = false;
+            CoopPrevLead = lead;
+        }
+
+        internal void CoopRestoreLead()
+        {
+            var prev = CoopPrevLead;
+            CoopPrevLead = null;
+            if (prev == null || prev.bDeleteMe || Hp3Coop.HumanController(prev) == null) return;
+            var current = Level.PlayerHeroActor as kwGame.KWPawn;
+            if (current == prev || current == this) return;
+            Level.PlayerHeroActor = prev;
+            prev.bIsMainPlayer = true;
+            if (current != null) current.bIsMainPlayer = false;
+        }
+
+        /// <summary>FB1210 C11: a creature removed before it was handed back (destroyed while fading in) gives the lead back.</summary>
+        public override void Global_Destroyed()
+        {
+            if (CoopPrevLead != null && Level.PlayerHeroActor != this) CoopRestoreLead();
+            base.Global_Destroyed();
+        }
     }
 
     public partial class Creatures
@@ -757,11 +812,12 @@ namespace HP.Game.HP3.HGame
 
         public partial class stateDig
         {
-            /// <summary>stateDig.BeginState: the dirt effect at its foot; (the dig sounds: not played).</summary>
+            /// <summary>stateDig.BeginState: the dirt effect at its foot; the dig sounds (H3.CHK round 3).</summary>
             public override void BeginState(Actor a)
             {
                 var self = (LapiforDirtMound)a;
                 self.eEmitter = self.Spawn(self.clsEffectEmitterType, null, default, self.Location - new Vector(0f, 0f, self.CollisionHeight)) as HP.Game.HP3.Engine.Emitter;
+                Hp3Game.PlayFXSoundFx(self, self.DigDirtSounds, 115);   // H3.CHK round 3: PlayFX(DigDirtSounds), FxRandom (labelled)
             }
 
             public override void EndState(Actor a) => ((LapiforDirtMound)a).eEmitter?.Kill();
@@ -852,13 +908,14 @@ namespace HP.Game.HP3.HGame
 
         public partial class stateDig
         {
-            /// <summary>stateDig.BeginState: the chewed animation, a 2 s timer, the eating effect; (sounds: not played).</summary>
+            /// <summary>stateDig.BeginState: the chewed animation, a 2 s timer, the eating effect; the eating sounds (H3.CHK round 3).</summary>
             public override void BeginState(Actor a)
             {
                 var self = (LapiforGrassWall)a;
                 self.PlayAnim("Chewed");
                 self.SetTimer(2f, false);
                 self.eEmitter = self.Spawn(self.clsEffectEmitterType, null, default, self.Location - new Vector(0f, 0f, self.CollisionHeight)) as HP.Game.HP3.Engine.Emitter;
+                Hp3Game.PlayFXSoundFx(self, self.EatGrassSounds, 115);   // H3.CHK round 3: PlayFX(EatGrassSounds), FxRandom (labelled)
             }
 
             public override void EndState(Actor a) => ((LapiforGrassWall)a).eEmitter?.Kill();

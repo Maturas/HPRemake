@@ -2,6 +2,7 @@ using HP.Game.HP3;
 using HP.Game.HP3.HGame;
 using HP.Game.HP3.kwGame;
 using HP.Sim;
+using HP.Sim.Collision;
 using HP.Sim.Engine;
 using Unreal.Formats.Tests;
 using Xunit.Abstractions;
@@ -226,6 +227,40 @@ public class Hp3HeroTests
     /// player plays only changes the leader; a player who leaves frees the hero and takes the camera along. The world
     /// with three players round-trips through a snapshot and steps identically afterwards.
     /// </summary>
+    [Fact]
+    public void Hp3JoiningHeroSpawnsOnThePlatformBesideTheLead()
+    {
+        var world = new World { EngineVersion = 129 };
+        var level = world.CreateLevelInfo();
+        var platform = world.AddLevelActor(new Actor
+        {
+            CollideType = ECollideType.CT_Box,
+            bStatic = true, bWorldGeometry = true, bCollideActors = true, bBlockActors = true, bBlockPlayers = true,
+            CollisionRadius = 40f, CollisionWidth = 40f, CollisionHeight = 10f,
+        });
+        var lead = world.AddLevelActor(new harry
+        {
+            Physics = EPhysics.PHYS_Walking, Location = new Vector(0f, -25f, 32f),
+            CollisionRadius = 10f, CollisionHeight = 20f, Health = 100,
+        });
+        var guest = world.AddLevelActor(new Ron
+        {
+            bInCurrentGameState = true, Location = new Vector(30f, 0f, 32f),
+            CollisionRadius = 10f, CollisionHeight = 20f, Health = 100,
+        });
+        level.PlayerHeroActor = lead;
+
+        bool AbovePlatform(Pawn pawn, Vector position) =>
+            !world.SingleLineCheck(out var floor, pawn, position - new Vector(0f, 0f, 20f),
+                position, TraceFlags.World, pawn.GetCylinderExtent()) && floor.Actor == platform;
+
+        Assert.True(AbovePlatform(lead, lead.Location));
+        Assert.False(AbovePlatform(guest, new Vector(0f, -55f, 32f)));
+        Assert.Same(guest, Hp3Coop.HeroFor(world, 1));
+        Assert.True(AbovePlatform(guest, guest.Location), $"Guest spawn at {guest.Location} has no floor");
+        Assert.NotEqual(lead.Location, guest.Location);
+    }
+
     [SkippableTheory]
     [InlineData("HP3_Adv1Express")]
     [InlineData("HP3_InsideHub")]

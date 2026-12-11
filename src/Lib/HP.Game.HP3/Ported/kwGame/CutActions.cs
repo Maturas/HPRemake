@@ -380,14 +380,20 @@ namespace HP.Game.HP3.kwGame
         public override bool MoveToGoal() => true;
         public override bool TickedAction() => true;
         public override void OnTick(float DeltaTime) { bFinished = !StillTicking(MyController, DeltaTime); }
+        /// <summary>StillTicking: the pawn's movement animation stays on (H3.CHK: bPhysicsAnimUpdate = true was not ported).</summary>
         public override bool StillTicking(KWCutController C, float dtime)
         {
+            if (C.Pawn != null) C.Pawn.bPhysicsAnimUpdate = true;
             return true;
         }
+        /// <summary>InitActionFor: running, the movement animation on (H3.CHK: bPhysicsAnimUpdate = true was not ported, so
+        /// a pawn whose class turns it off — BlackDog, Dementor, Poxie … — slid to its goal in a frozen pose), the cut
+        /// animation cleared, the destination found.</summary>
         public override bool InitActionFor(KWCutController C)
         {
             if (C.Pawn == null) return false;
             C.Pawn.Ue2SetWalking(false);
+            C.Pawn.bPhysicsAnimUpdate = true;
             C.CurrentAction = this;
             C.ClearAnimation();
             if (!DestinationTag.IsNone) MoveTarget = FindByTag(C, DestinationTag);
@@ -435,6 +441,7 @@ namespace HP.Game.HP3.kwGame
         {
             C.CurrentAction = this;
             if (C.Pawn == null) return false;
+            C.Pawn.bPhysicsAnimUpdate = true;   // H3.CHK: was not ported (the turn-in-place movement update)
             rSavedRotSpeed = C.Pawn.RotationRate;
             rSavedRotAccel = C.Pawn.RotationalAcceleration;
             var target = GetMoveTargetFor(C);
@@ -680,7 +687,7 @@ namespace HP.Game.HP3.kwGame
             (C.Pawn as KWPawn)?.ShowWeapon(bShow);
             return false;
         }
-        public override void SerializeFrom(string args) { if (UStr.InStr(Caps(args), "FALSE") > -1) bShow = false; }
+        public override void SerializeFrom(string args) { if (UStr.InStr(UStr.Caps(args), "FALSE") > -1) bShow = false; }   // H3.CHK3: UStr.Caps — the unqualified Caps bound to the Core.Object stub (null): "ShowWeapon false" never hid the wand
     }
 
     /// <summary>KWAction_LookAt: head look at the tagged actor ("None" disables). Head look is presentation-side bone
@@ -1035,6 +1042,27 @@ namespace HP.Game.HP3.kwGame
 
     /// <summary>KWAction_SetGameState: Level.Game.SetGameState (H3.5: KWGame's state kept on the LevelInfo; the actors are
     /// filtered for it when the next map loads).</summary>
+    /// <summary>H3.22 (hp3content13): kwGame.KWACTION_ChangeLevel (KWACTION_ChangeLevel.uc) — "ChangeLevel &lt;url&gt;" as a
+    /// scene line (RonExamExitDONE / RonExamExitReplay): Level.ServerTravel(URL, true), with "?quiet" unless the loading
+    /// message is shown (the remake's loading screen is the front end's; the option is kept in the URL as the original).</summary>
+    public partial class KWACTION_ChangeLevel
+    {
+        public override bool InitActionFor(KWCutController C)
+        {
+            Hp3Game.ServerTravel(C.XLevel, bShowLoadingMessage ? URL : URL + "?quiet");
+            return false;
+        }
+
+        public override void SerializeFrom(string args)
+        {
+            URL = KWHelper.ParseDelimitedString(args, " ", 1, false);
+            string s = KWHelper.ParseDelimitedString(args, " ", 2, false).ToUpperInvariant();
+            if (s.IndexOf("SHOWLOADINGSCREEN", StringComparison.Ordinal) > 1 && s.IndexOf("FALSE", StringComparison.Ordinal) > -1) bShowLoadingMessage = false;
+        }
+
+        public override string GetActionString() => ActionString;
+    }
+
     public partial class KWAction_SetGameState
     {
         public override bool InitActionFor(KWCutController C)

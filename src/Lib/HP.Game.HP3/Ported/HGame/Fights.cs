@@ -14,7 +14,7 @@ using MoveType = HP.Game.HP3.Core.Object.enumMoveType;
 // The companions join the fights through their combat controllers (H3.3 part 6: CompanionCombat.cs).
 // Not the original (labelled, reduced): a flying book that went active hovers where it flew out to (Poxie statePause/stateMove/stateAttack:
 // its flights and rock throws are not ported); a page attacks with the air attack only (the original's "if (true)"
-// branch); battle comments (MakeAKidTalk), the flying books' sounds and the HUD's boss health item are presentation.
+// branch); battle comments (MakeAKidTalk) and the HUD's boss health item are presentation (the flying books' sounds: H3.CHK).
 // FB1126 T31: the Monster Book's and its pages' sounds, the pages' trail/explosion emitters and spawn animations ported.
 
 namespace HP.Game.HP3.kwGame
@@ -231,12 +231,15 @@ namespace HP.Game.HP3.HGame
 
         public override void Global_Trigger(Actor Other, Pawn EventInstigator) => StartFight(Level.PlayerHeroActor as HPHeroPawn, null);
 
-        /// <summary>PoxieManager.CreateEnemy: a DefaultEnemyClassType in the enemy box, hidden, flying out of the manager.</summary>
+        /// <summary>PoxieManager.CreateEnemy: a DefaultEnemyClassType FancySpawned (no owner) in the enemy box, hidden, flying
+        /// out of the manager. hp3content18: was a plain Spawn owned by the manager — a pixie whose random point was blocked
+        /// was never made, so its wave could not be finished (HP3_GroundsHub's pixie battle 2: two of the second wave);
+        /// FancySpawn tries the point moved up to 70 UU along each axis first, as the original.</summary>
         public virtual KWPawn CreateEnemy()
         {
             var at = new Vector(RandRange(vBoxLLB.X, vBoxURT.X), RandRange(vBoxLLB.Y, vBoxURT.Y), RandRange(vBoxLLB.Z, vBoxURT.Z));
-            var A = Spawn(DefaultEnemyClassType, this, TagOfCreatures, at, (Level.PlayerHeroActor.Location - Location).Rotation()) as Poxie;
-            if (A == null) return null;
+            var A = FancySpawn(DefaultEnemyClassType, null, TagOfCreatures, at, (Level.PlayerHeroActor.Location - Location).Rotation()) as Poxie;
+            if (A == null) { CutLog.Add(XLevel, $"{ObjectName} error: could not spawn a poxie... probably this manager is in geometry"); return null; }
             A.FlyOutOfObjectOnTriggerTag = Tag;
             A.bHidden = true;
             A.Trigger(this, null);
@@ -267,6 +270,11 @@ namespace HP.Game.HP3.HGame
 
     public partial class Poxie
     {
+        /// <summary>hp3content12 (H3.21): poxies send KWPawn.DestroyedEvent — HP3_Adv6Paddock's four pixies count their
+        /// defeat on Counter1 (poxiecounter → poxieherswitchdis: 9060Adv6Rabit) through it. Part of the labelled opt-in
+        /// scope of KWPawn.Destroyed (Bundimun.cs).</summary>
+        public override bool Ue2SendsDestroyedEvent => true;
+
         /// <summary>Poxie.PostBeginPlay: start location, vulnerability saved and off until active, AI controller,
         /// hidden → no collision, move points.</summary>
         public override void Global_PostBeginPlay()
@@ -329,14 +337,36 @@ namespace HP.Game.HP3.HGame
             V.Z += 3f;
             A.Velocity = V * 55f;
             A.SetPhysics(EPhysics.PHYS_Falling);
+            // H3.CHK: the bean's pop (was not ported).
+            var fx = new FxRandom(this, 11);
+            PlaySound(Snd("Magic.spawn_bean0" + (fx.Rand(3) + 1)), SoundSlot.None, null, false, null, fx.RandRange(0.7f, 1.3f));
         }
 
-        public virtual void PlayStartupSound(bool bPlayQuiet = false) { }
-        public virtual void PlayAttackSound() { }
-        public virtual void PlayTalkSound() { }
-        public virtual void PlayOuchSound() { }
+        static ObjRef Snd(string s) => new ObjRef("SoundEffects." + s);
+
+        // H3.CHK: Poxie's sounds (Poxie.uc; were empty — "presentation", so the pixies, the Express and library flying books
+        // and Peeves' inherited ones never made a sound), with the script's Rand / RandRange choices drawn from FxRandom
+        // (labelled: the gameplay random sequence is left as it was).
+        /// <summary>Poxie.PlayStartupSound: ambience_spookycreature08 (SLOT_None, volume 0.1 quiet / 1), pitch 0.7–1.3.</summary>
+        public virtual void PlayStartupSound(bool bPlayQuiet = false)
+            => PlaySound(Snd("Creatures.ambience_spookycreature08"), SoundSlot.None, bPlayQuiet ? 0.1f : 1f, false, null, new FxRandom(this, 12).RandRange(0.7f, 1.3f));
+        /// <summary>Poxie.PlayAttackSound: PIX_attack_01–05 (SLOT_Misc, pitch 0.7–1.3), then sparkleball_launch01–03 (SLOT_None,
+        /// volume 10, pitch 0.8–1.2).</summary>
+        public virtual void PlayAttackSound()
+        {
+            var fx = new FxRandom(this, 13);
+            var s = Snd("Creatures.PIX_attack_0" + (fx.Rand(5) + 1));
+            PlaySound(s, SoundSlot.Misc, null, false, null, fx.RandRange(0.7f, 1.3f));
+            s = Snd("Magic.sparkleball_launch0" + (fx.Rand(3) + 1));
+            PlaySound(s, SoundSlot.None, 10f, false, null, fx.RandRange(0.8f, 1.2f));
+        }
+        /// <summary>Poxie.PlayTalkSound: PIX_talk_01–06 (SLOT_Misc, pitch 0.7–1.3).</summary>
+        public virtual void PlayTalkSound() { var fx = new FxRandom(this, 14); var s = Snd("Creatures.PIX_talk_0" + (fx.Rand(6) + 1)); PlaySound(s, SoundSlot.Misc, null, false, null, fx.RandRange(0.7f, 1.3f)); }
+        /// <summary>Poxie.PlayOuchSound: pixie_ouch1–6 (SLOT_Misc, pitch 0.7–1.3).</summary>
+        public virtual void PlayOuchSound() { var fx = new FxRandom(this, 15); var s = Snd("Creatures.pixie_ouch" + (fx.Rand(6) + 1)); PlaySound(s, SoundSlot.Misc, null, false, null, fx.RandRange(0.7f, 1.3f)); }
         public virtual void PlayMoveSound() { }
-        public virtual void StopMoveSound() { }
+        /// <summary>Poxie.StopMoveSound: PlaySound(silence, SLOT_Misc) (KWPawn.silence; None on a pixie).</summary>
+        public virtual void StopMoveSound() => PlaySound(silence, SoundSlot.Misc);
         public virtual void StartAmbientSound() { }
         public virtual void Global_ThrowRock() { }
 
@@ -376,6 +406,7 @@ namespace HP.Game.HP3.HGame
                         if (!self.bHidden) self.SetCollision(true, self.bBlockActors, self.bBlockPlayers);
                         self.bHidden = false;
                         self.LoopAnim(self.IdleAnimName, self.RandRange(0.8f, 1.2f), 0.5f);
+                        self.PlayStartupSound();   // H3.CHK
                         self.DoFlyTo(self.vStartLoc, MoveType.MOVE_TYPE_EASE_TO, self.RandRange(self.FlyOutOfObjectTimeMin, self.FlyOutOfObjectTimeMax), "stateGoActive2", new Vector(1f, 1f, 4f));
                         return Stop;
                 }
@@ -391,6 +422,7 @@ namespace HP.Game.HP3.HGame
             {
                 var self = (Poxie)a;
                 if (pc == 0) { self.Sleep(self.RandRange(0.25f, 1f)); return 1; }
+                self.PlayStartupSound();   // H3.CHK
                 self.GotoState("stateGoActive2");
                 return Stop;
             }
@@ -406,6 +438,7 @@ namespace HP.Game.HP3.HGame
                 var self = (Poxie)a;
                 if (pc == 0)
                 {
+                    self.StartAmbientSound();   // H3.CHK (the flying books' flapping loop)
                     self.SetCollision(true, true, true);
                     self.SetPhysics(EPhysics.PHYS_Rotating);
                     self.vulnerableToClass = self.VulnerableToClassSave;
@@ -437,8 +470,22 @@ namespace HP.Game.HP3.HGame
 
         public partial class stateFallingToDeath
         {
-            public override void BeginState(Actor a) { a.LifeSpan = a.RandRange(2.5f, 3.5f); }
-            public override void Landed(Actor a, Vector HitNormal) => a.GotoState("stateFallingToDeath", "Landed");
+            /// <summary>stateFallingToDeath.BeginState: gone in 2.5–3.5 s with its trail; the ambient loop stops (H3.CHK).</summary>
+            public override void BeginState(Actor a)
+            {
+                var self = (Poxie)a;
+                self.LifeSpan = self.RandRange(2.5f, 3.5f);
+                if (self.PoxieTrailEmitter != null) self.PoxieTrailEmitter.LifeSpan = self.LifeSpan;
+                self.AmbientSound = ObjRef.None;
+            }
+            /// <summary>stateFallingToDeath.Landed: the ouch and the burst (H3.CHK: were not ported), then Landed.</summary>
+            public override void Landed(Actor a, Vector HitNormal)
+            {
+                var self = (Poxie)a;
+                self.PlayOuchSound();
+                if (self.PoxieBurstEmitterClass != null) self.Spawn(self.PoxieBurstEmitterClass);
+                a.GotoState("stateFallingToDeath", "Landed");
+            }
             public override bool IsDead(Poxie self) => true;
             static readonly string[] _labels = { "Begin", "Landed" };
             public override string[] Labels => _labels;
@@ -462,18 +509,36 @@ namespace HP.Game.HP3.HGame
         public override bool Global_OnHandleSpell(baseSpell spell, Vector vHitLocation, Pawn castedBy)
         {
             Global_OnHandleSpell_Rictusempra(spell, vHitLocation);
+            if (PoxieBurstEmitterClass != null) Spawn(PoxieBurstEmitterClass);   // H3.CHK: the burst (FlyingBookExplode)
             SpawnABean();
+            PlayOuchSound();   // H3.CHK: the death sound
             Destroy();
             return true;
         }
 
-        public override void PlayStartupSound(bool bPlayQuiet = false) { }
-        public override void PlayAttackSound() { }
+        // H3.CHK: FlyingBook's sounds (FlyingBook.uc; were empty).
+        /// <summary>FlyingBook.PlayStartupSound: magic_book_appear (SLOT_Misc, volume 0.1 quiet / 10, pitch 0.7–1.3).</summary>
+        public override void PlayStartupSound(bool bPlayQuiet = false)
+            => PlaySound(new ObjRef("SoundEffects.Creatures.magic_book_appear"), SoundSlot.Misc, bPlayQuiet ? 0.1f : 10f, false, null, new FxRandom(this, 21).RandRange(0.7f, 1.3f));
+        /// <summary>FlyingBook.PlayAttackSound: sparkleball_launch01–03 (SLOT_None, volume 10, pitch 0.8–1.2).</summary>
+        public override void PlayAttackSound()
+        {
+            var fx = new FxRandom(this, 22);
+            var s = new ObjRef("SoundEffects.Magic.sparkleball_launch0" + (fx.Rand(3) + 1));
+            PlaySound(s, SoundSlot.None, 10f, false, null, fx.RandRange(0.8f, 1.2f));
+        }
         public override void PlayTalkSound() { }
-        public override void PlayOuchSound() { }
+        /// <summary>FlyingBook.PlayOuchSound: magic_book_death01–03 (SLOT_Misc, volume 10, pitch 0.7–1.0).</summary>
+        public override void PlayOuchSound()
+        {
+            var fx = new FxRandom(this, 23);
+            var s = new ObjRef("SoundEffects.Creatures.magic_book_death0" + (fx.Rand(3) + 1));
+            PlaySound(s, SoundSlot.Misc, 10f, false, null, fx.RandRange(0.7f, 1f));
+        }
         public override void PlayMoveSound() { }
         public override void StopMoveSound() { }
-        public override void StartAmbientSound() { }
+        /// <summary>FlyingBook.StartAmbientSound: the flapping loop (AmbientSound magic_book_flap).</summary>
+        public override void StartAmbientSound() => AmbientSound = new ObjRef("SoundEffects.Creatures.magic_book_flap");
     }
 
     public partial class MBookCombatManager

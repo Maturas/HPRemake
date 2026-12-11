@@ -43,11 +43,16 @@ namespace HPRemake.Tests
         }
 
         /// <summary>A machine: its lobby, one gamepad as its only local player, sessions on the placeholder floor.</summary>
-        NetLobby Machine(string name, out Gamepad pad)
+        NetLobby Machine(string name, out Gamepad pad, bool delayed = false)
         {
             var p = Pad(name + "Pad");
             pad = p;
             var l = NetLobby.Create();
+            if (delayed)
+            {
+                l.Prepare();
+                l.Net.Link = new LinkConditions { OneWayDelayMs = 35, JitterMs = 10, LossPercent = 1 };
+            }
             l.LocalName = name;
             l.ConfigureSession = o => { o.LoadLevel = false; o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { p }; };
             _cleanup.Add(l);
@@ -105,6 +110,305 @@ namespace HPRemake.Tests
             bool HasGuestHealth() => client.Session.Hud?.FrameOf(1)?.Items.Any(i => i.Texture?.EndsWith("HP2HealthBlack") == true) == true;
             yield return Until(HasGuestHealth, 10f);
             Assert.That(HasGuestHealth(), "the client receives its HP2 health HUD from the host");
+        }
+
+        [UnityTest, Timeout(360000)]
+        public IEnumerator Lobby_Hp3CarpeStartsWithSharedIntroAndGuestInput()
+        {
+            if (GameContentSource.SharedHp3 == null) Assert.Ignore("HP3 data not present");
+            using var input = new BackgroundInputScope();
+            TempSettings();
+            var app = new GameObject("HP3 host app").AddComponent<GameApp>();
+            _cleanup.Add(app);
+            app.CaptureOverride = true;
+            yield return Frames(3);
+            ushort port = RandomPort();
+            app.Ui.ShowStart("hp3pc", 0);
+            Assert.That(app.Ui.Root.Q("launcher-host"), Is.Not.Null, "the HP3 online tab has a host action");
+            app.HostLobby(port, false, GameId.HP3);
+            var hostPad = Pad("hp3_host_pad");
+            app.Lobby.ConfigureSession = o => { o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { hostPad }; o.CaptureMode = true; };
+            Assert.That(app.Lobby.State.Map, Is.EqualTo("HP3_Adv1Express"));
+
+            var client = Machine("HP3 guest", out var guestPad);
+            client.ConfigureSession = o => { o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { guestPad }; o.CaptureMode = true; };
+            Assert.That(client.Join("127.0.0.1", port), client.Notice);
+            yield return Until(() => client.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(client.State.Game, Is.EqualTo(LobbyGame.HP3));
+
+            const string map = "HP3_Ch1CarpeRetractum";
+            app.Lobby.SetMap(map);
+            var start = app.Ui.Root.Q<Button>("lobby-start");
+            Assert.That(start, Is.Not.Null);
+            using (var ev = NavigationSubmitEvent.GetPooled()) { ev.target = start; start.SendEvent(ev); }
+            yield return Until(() => client.Session?.ClientPoses is { } poses && TryPose(poses, 1, out _), 90f);
+
+            var host = app.Session;
+            var guest = client.Session;
+            Assert.That(host.Hp3Sim, Is.Not.Null);
+            // The editor renders two full worlds here. Let the host catch up so the intro can finish in simulated time.
+            host.Runner.StepBudgetMs = 0;
+            Assert.That(guest.Options.Game, Is.EqualTo(GameId.HP3));
+            Assert.That(guest.Options.Map, Is.EqualTo(map));
+            Assert.That(guest.Sim, Is.Null, "the guest uses the authoritative host world");
+            Assert.That(guest.Locals.Players[0].Slot, Is.EqualTo(1));
+            Assert.That(guest.Remote.Current.HasHp3View, Is.True);
+            bool PartyPlaced() => host.Hp3Sim.World.AllActors<HP.Game.HP3.kwGame.CutFactory>().Any(factory => factory.StartupPartyPlaced);
+            bool GuestHasControl() => PartyPlaced() && !host.Hp3Sim.InCutScene(0) &&
+                                      host.Hp3Sim.Host.ControllerOf(1) is HP.Game.HP3.kwGame.KWHeroController { Pawn: HP.Game.HP3.HGame.HPHeroPawn } &&
+                                      guest.Locals.Players[0].View.FollowSlot < 0;
+            yield return Until(GuestHasControl, 160f);
+            Assert.That(GuestHasControl(), Is.True,
+                $"Intro did not release the guest at tick {host.Sim.Tick} (dropped {host.Runner.BudgetDropped}): " +
+                $"party placed {PartyPlaced()}, host in cutscene {host.Hp3Sim.InCutScene(0)}, " +
+                $"guest pawn {host.Hp3Sim.Host.ControllerOf(1)?.Pawn?.GetType().Name ?? "none"}, " +
+                $"guest follow slot {guest.Locals.Players[0].View.FollowSlot}");
+            bool GuestIsBesideHost() => (host.Hp3Sim.PawnOf(1).Location - host.Hp3Sim.PawnOf(0).Location).Size() < 240f;
+            yield return Until(GuestIsBesideHost, 10f);
+            Assert.That(GuestIsBesideHost(), Is.True);
+            // The authored HUD may be empty until the challenge enables its status items.
+            if (host.Hud?.FrameOf(1)?.Items.Count > 0)
+            {
+                yield return Until(() => guest.Hud?.FrameOf(1)?.Items.Count > 0, 15f);
+                Assert.That(guest.Hud?.FrameOf(1)?.Items.Count > 0, Is.True);
+            }
+            var hero = host.Hp3Sim.PawnOf(1) as HP.Game.HP3.HGame.HPHeroPawn;
+            Assert.That(hero, Is.Not.Null);
+            var startPos = hero.Location;
+            InputSystem.QueueStateEvent(guestPad, new GamepadState { leftStick = Vector2.up });
+            yield return Until(() => (hero.Location - startPos).Size2D() > 15f, 10f);
+            InputSystem.QueueStateEvent(guestPad, default(GamepadState));
+            Assert.That((hero.Location - startPos).Size2D(), Is.GreaterThan(15f));
+            Assert.That(TryPose(guest.ClientPoses, 1, out var pose), Is.True);
+            Assert.That(pose.Id, Is.EqualTo(hero.ActorId));
+
+            InputSystem.QueueStateEvent(guestPad, new GamepadState { rightTrigger = 1f });
+            yield return Until(() => hero.IsAimingOrCasting(), 10f);
+            Assert.That(hero.IsAimingOrCasting(), Is.True, "the guest's input should ready the wand on the host");
+            yield return Until(() => guest.Presenter.Ue2ChannelsNow.ContainsKey(hero.ActorId), 10f);
+            // H3.29: what the guest had when the drawn channels are missing (the flake: 1 pass in 3).
+            Assert.That(guest.Presenter.Ue2ChannelsNow.ContainsKey(hero.ActorId), Is.True,
+                $"guest channels of the hero {hero.ActorId}: fed [{string.Join("; ", guest.Remote.Current.Hp3CastChannels.Where(c => c.Owner == hero.ActorId).Select(c => $"{c.Stage}:{c.Sequence}@{c.Frame:0.00} a={c.Alpha:0.00}"))}], " +
+                $"visual {(guest.Presenter.VisualOf(hero.ActorId) != null ? guest.Presenter.VisualOf(hero.ActorId).name : "none")}, host aiming {hero.IsAimingOrCasting()}, " +
+                $"drawn owners [{string.Join(",", guest.Presenter.Ue2ChannelsNow.Keys)}], skipped: {(guest.Presenter.Ue2ChannelSkips.TryGetValue(hero.ActorId, out var why) ? why : "-")}, " +
+                $"guest mesh of slot 1 {guest.Presenter.PlayerMeshOf(1)}, host mesh {hero.Mesh}, " +
+                $"guest channel source {(guest.Presenter.Ue2ChannelSource != null ? "set" : "NOT SET")}, guest HP3 HUD {guest.Hp3Hud != null}, emitters {guest.Ue2Emitters != null}");
+            InputSystem.QueueStateEvent(guestPad, default(GamepadState));
+            yield return Until(() => !hero.IsAimingOrCasting(), 10f);
+            Assert.That(hero.IsAimingOrCasting(), Is.False);
+
+            const string nextMap = "HP3_Ch1CarpeRetractumB";
+            int firstEpoch = guest.ClientEpoch;
+            host.Travel(nextMap);
+            yield return Until(() => guest.ClientEpoch != firstEpoch && guest.Options.Map == nextMap &&
+                                     TryPose(guest.ClientPoses, 1, out _), 90f);
+            Assert.That(host.Hp3Sim.Map, Is.EqualTo(nextMap));
+            Assert.That(guest.Locals.Players[0].Slot, Is.EqualTo(1));
+
+            var late = Machine("HP3 late guest", out var latePad);
+            late.ConfigureSession = o => { o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { latePad }; o.CaptureMode = true; };
+            Assert.That(late.Join("127.0.0.1", port), late.Notice);
+            yield return Until(() => late.Session?.ClientPoses is { } poses && TryPose(poses, 2, out _), 90f);
+            Assert.That(late.Session.Options.Map, Is.EqualTo(nextMap));
+            Assert.That(late.Session.Locals.Players[0].Slot, Is.EqualTo(2));
+            late.Leave();
+            yield return Until(() => !host.Hp3Sim.HasPlayer(2) && !TryPose(guest.ClientPoses, 2, out _), 15f);
+            Assert.That(host.Hp3Sim.HasPlayer(2), Is.False);
+            app.Lobby.BackToLobby();
+            yield return Until(() => client.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(client.Session, Is.Null);
+            Assert.That(client.State.Game, Is.EqualTo(LobbyGame.HP3));
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator Lobby_Hp3GuestRendersLiveMaterialsAndReloadKeepsConnectedSeats()
+        {
+            if (GameContentSource.SharedHp3 == null) Assert.Ignore("HP3 data not present");
+            TempSettings();
+            var host = Machine("HP3 material host", out var hostPad);
+            var guest = Machine("HP3 material guest", out var guestPad);
+            host.ConfigureSession = o => { o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { hostPad }; o.CaptureMode = true; };
+            guest.ConfigureSession = o => { o.AutoJoinKeyboard = false; o.JoinGamepads = new[] { guestPad }; o.CaptureMode = true; };
+            ushort port = RandomPort();
+            Assert.That(host.Host(port, "HP3_Ch3Glacius", GameId.HP3), host.Notice);
+            Assert.That(guest.Join("127.0.0.1", port), guest.Notice);
+            yield return Until(() => guest.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(host.StartGame(), Is.True);
+            yield return Until(() => guest.Session?.Remote?.Current.HasHp3View == true, 90f);
+
+            const string shader = "HP3_MaterialSwitch_HW.waterfall.HP3_Glacius_Switch_Shader_01";
+            var materials = guest.Session.Level.BspRoot.GetComponentsInChildren<Renderer>()
+                .SelectMany(renderer => renderer.sharedMaterials)
+                .Where(material => material != null && material.name == shader)
+                .Distinct().ToArray();
+            Assert.That(materials, Is.Not.Empty);
+            bool Liquid() => materials.All(m => m.mainTexture.name.StartsWith("HP3_Gameplay.waterfall.GlaciusWet", System.StringComparison.OrdinalIgnoreCase));
+            bool Frozen() => materials.All(m => m.mainTexture.name.EndsWith(".GL_stone_streaktrack", System.StringComparison.OrdinalIgnoreCase));
+            Assert.That(Liquid(), Is.True);
+            var sim = host.Session.Hp3Sim;
+            var trigger = sim.World.FindActor("MaterialTrigger4");
+            var hero = sim.PawnOf(0);
+            IEnumerator WaitForMaterialRevision(System.Func<bool> displayed)
+            {
+                int revision = sim.World.MaterialSwitchRevision;
+                var remote = guest.Session.Remote;
+                yield return Until(() =>
+                {
+                    if (remote.Current.Hp3MaterialRevision != revision) return false;
+                    Assert.That(displayed(), Is.True, $"material must update in the frame that selects revision {revision}");
+                    return true;
+                }, 10f);
+                Assert.That(remote.Current.Hp3MaterialRevision, Is.EqualTo(revision));
+            }
+
+            trigger.Trigger(hero, hero);
+            yield return WaitForMaterialRevision(Frozen);
+            trigger.Trigger(hero, hero);
+            yield return WaitForMaterialRevision(Liquid);
+
+            yield return Until(() => sim.HasPlayer(1), 15f);
+            Assert.That(sim.HasPlayer(1), Is.True);
+            var session = host.Session;
+            if (!System.Environment.GetCommandLineArgs().Contains("-savedir", System.StringComparer.OrdinalIgnoreCase))
+                Assert.That(System.IO.Path.GetFileName(session.Saves.Directory), Is.EqualTo("saves-hp3-online"));
+            session.Saves = new SaveStore(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hp3-lobby-" + System.Guid.NewGuid().ToString("N")));
+            Assert.That(session.SaveTo(0, "HP3 lobby regression"), Is.True, session.Message);
+            int epoch = session.NetEpoch;
+            guest.Leave();
+            yield return Until(() => !sim.HasPlayer(1), 15f);
+            Assert.That(sim.HasPlayer(1), Is.False);
+            Assert.That(session.LoadFrom(0), Is.True, session.Message);
+            Assert.That((int)session.NetEpoch, Is.Not.EqualTo(epoch));
+            Assert.That(sim.HasPlayer(0), Is.True);
+            Assert.That(sim.HasPlayer(1), Is.False, "loading a save cannot seat a disconnected guest");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Lobby_GuestCancelsPendingTravelWhenHostReturnsToCurrentMap([Values(false, true)] bool delayed)
+        {
+            using var input = new BackgroundInputScope();
+            TempSettings();
+            var host = Machine("Host", out _, delayed);
+            var guest = Machine("Guest", out _, delayed);
+            const string currentMap = "Lev_Tut1";
+            const string pendingMap = "Lev_Tut2";
+            ushort port = RandomPort();
+            Assert.That(host.Host(port, currentMap), host.Notice);
+            Assert.That(guest.Join("127.0.0.1", port), guest.Notice);
+            yield return Until(() => guest.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(host.StartGame(), Is.True);
+            yield return Until(() => guest.Session?.ClientEpoch == host.Session.NetEpoch, 15f);
+
+            var session = guest.Session;
+            Assert.That(session, Is.Not.Null);
+            Assert.That(session.ClientEpoch, Is.EqualTo(host.Session.NetEpoch));
+            session.LoadingFrame = true;
+            session.LoadingFrames = int.MaxValue;
+
+            int epoch = session.ClientEpoch;
+            host.Net.SendLevel(new LevelMessage { Map = pendingMap, Epoch = (byte)(epoch + 1), FirstTick = 10 });
+            yield return Until(() => session.LoadingTravel == pendingMap, 10f);
+            Assert.That(session.LoadingTravel, Is.EqualTo(pendingMap));
+
+            host.Net.SendLevel(new LevelMessage { Map = currentMap, Epoch = (byte)(epoch + 2), FirstTick = 11, CheckpointReload = true });
+            yield return Until(() => session.ClientEpoch == epoch + 2, 10f);
+            Assert.That(session.ClientEpoch, Is.EqualTo(epoch + 2));
+            session.LoadingFrames = 1;
+            yield return Frames(3);
+            Assert.That(session.LoadingTravel, Is.Null);
+            Assert.That(session.Options.Map, Is.EqualTo(currentMap));
+            Assert.That(session.TravelLog, Is.Empty, "the guest should never enter the superseded map");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Lobby_ReusedGuestSeatDiscardsThePreviousControllersInput([Values(false, true)] bool delayed)
+        {
+            using var input = new BackgroundInputScope();
+            TempSettings();
+            var host = Machine("Host", out _, delayed);
+            var guest = Machine("Guest", out _, delayed);
+            var departingPad = Pad("Departing pad");
+            var replacementPad = Pad("Replacement pad");
+            ushort port = RandomPort();
+            Assert.That(host.Host(port, "Lev_Tut1"), host.Notice);
+            Assert.That(guest.Join("127.0.0.1", port), guest.Notice);
+            yield return Until(() => guest.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(host.StartGame(), Is.True);
+            yield return Until(() => guest.Session?.Locals.Players.Any(p => p.Slot == 1) == true, 15f);
+
+            var locals = guest.Session.Locals;
+            var departing = locals.JoinGamepad(departingPad);
+            Assert.That(departing, Is.Not.Null);
+            yield return Until(() => departing.Slot == 2, 10f);
+            Assert.That(departing.Slot, Is.EqualTo(2));
+
+            var received = new List<PlayerInputFrame>();
+            var onInput = host.Net.HostInput;
+            host.Net.HostInput = (slot, seq, frame, predicted) =>
+            {
+                if (slot == 2) received.Add(frame);
+                onInput(slot, seq, frame, predicted);
+            };
+            InputSystem.QueueStateEvent(departingPad, new GamepadState { leftStick = Vector2.up });
+            yield return Until(() => received.Any(f => f.aForward > 0.5f), 10f);
+            Assert.That(received.Any(f => f.aForward > 0.5f), Is.True);
+
+            locals.Leave(departing);
+            yield return Until(() => host.Session.Slots.IsFree(2), 10f);
+            Assert.That(host.Session.Slots.IsFree(2), Is.True);
+            received.Clear();
+
+            var replacement = locals.JoinGamepad(replacementPad);
+            Assert.That(replacement, Is.Not.Null);
+            yield return Until(() => replacement.Slot == 2 && received.Count > 0, 10f);
+            Assert.That(replacement.Slot, Is.EqualTo(2));
+            Assert.That(received, Is.Not.Empty);
+            Assert.That(received.All(f => f.Equals(PlayerInputFrame.Neutral)), Is.True,
+                "the replacement controller must not replay input from the previous occupant");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Lobby_GuestCanLeaveBeforeAssignmentAndReuseTheSeat([Values(false, true)] bool delayed)
+        {
+            using var input = new BackgroundInputScope();
+            TempSettings();
+            var host = Machine("Host", out _, delayed);
+            var guest = Machine("Guest", out _, delayed);
+            var extraPad = Pad("GuestSecondPad");
+            ushort port = RandomPort();
+            Assert.That(host.Host(port, "Lev_Tut1"), host.Notice);
+            Assert.That(guest.Join("127.0.0.1", port), guest.Notice);
+            yield return Until(() => guest.Phase == LobbyPhase.Lobby, 15f);
+            Assert.That(host.StartGame(), Is.True);
+            yield return Until(() => guest.Session?.Locals.Players.Any(p => p.Slot == 1) == true, 15f);
+            Assert.That(host.Session.Slots.Free, Is.EqualTo(1));
+
+            int assignments = 0;
+            guest.Net.ClientAssigned += m => { if (m.Slots.Any(s => s.slot == 2)) assignments++; };
+            var locals = guest.Session.Locals;
+            var joining = locals.JoinGamepad(extraPad);
+            Assert.That(joining, Is.Not.Null);
+            Assert.That(joining.Slot, Is.EqualTo(-1));
+            locals.Leave(joining);
+            yield return Until(() => assignments == 1 && host.Session.Slots.IsFree(2), 8f);
+            Assert.That(assignments, Is.EqualTo(1), "the host answered the queued join");
+            Assert.That(host.Session.Slots.IsFree(2), Is.True, "a cancelled local join must release the assigned network seat");
+            Assert.That(host.Session.Sim.HasPlayer(2), Is.False);
+
+            joining = locals.JoinGamepad(extraPad);
+            Assert.That(joining, Is.Not.Null);
+            locals.Leave(joining);
+            var replacement = locals.JoinGamepad(extraPad);
+            Assert.That(replacement, Is.Not.Null);
+            yield return Until(() => assignments == 3 && replacement.Slot == 2 && host.Session.RemoteViews.ContainsKey(2), 15f);
+            Assert.That(assignments, Is.EqualTo(3), "both requests should get an answer");
+            Assert.That(replacement.Slot, Is.EqualTo(2));
+            Assert.That(host.Session.RemoteViews.ContainsKey(2), Is.True);
+            Assert.That(locals.Players.Count, Is.EqualTo(2));
+            locals.Leave(replacement);
+            yield return Until(() => host.Session.Slots.IsFree(2), 8f);
+            Assert.That(host.Session.Slots.IsFree(2), Is.True);
+            Assert.That(host.Session.Sim.HasPlayer(2), Is.False);
         }
 
         static float Sq(float v) => v * v;

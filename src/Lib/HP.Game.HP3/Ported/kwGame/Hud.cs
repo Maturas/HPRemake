@@ -245,8 +245,7 @@ namespace HP.Game.HP3.HGame
     public partial class HudItemWizCards { public override void Global_PreBeginPlay() { } public override int GetCount() => Carrier?.GetInventoryCount("WizardCard") ?? 0; }
     public partial class HudItemCakes { public override void Global_PreBeginPlay() { } public override int GetCount() => Carrier?.GetInventoryCount("CauldronCake") ?? 0; }
     public partial class HudItemPasties { public override void Global_PreBeginPlay() { } public override int GetCount() => Carrier?.GetInventoryCount("PumpkinPasty") ?? 0; }
-    /// <summary>HudItemSecrets.GetCount: HGame.SecretManager.GetSecretCountForLevel — not ported (no secrets in this level): 0.</summary>
-    public partial class HudItemSecrets { public override void Global_PreBeginPlay() { } public override int GetCount() => 0; }
+    // HudItemSecrets: Ported/HGame/SecretAreaMarker.cs (H3.CHK round 3).
     public partial class HudItemHealthSpider { public override void Global_PreBeginPlay() => base.Global_PreBeginPlay(); }
     public partial class HudItemHealthPixie { public override void Global_PreBeginPlay() => base.Global_PreBeginPlay(); }
     public partial class HudItemHealthDementor { public override void Global_PreBeginPlay() => base.Global_PreBeginPlay(); }
@@ -393,7 +392,25 @@ namespace HP.Game.HP3.HGame
             return -1;
         }
 
-        public virtual int GetLeaderID() => Level?.PlayerHeroActor is KWPawn k ? IdOf(k.Label) : -1;
+        static int LocalGuestId(HPHeroPawn pawn) => pawn switch
+        {
+            harry => 0,
+            Hermione => 1,
+            Ron => 2,
+            _ => -1,
+        };
+
+        public virtual int GetLeaderID()
+        {
+            if (!(Level?.PlayerHeroActor is KWPawn pawn)) return -1;
+            return pawn.Tag == Hp3Coop.GuestTag && pawn is HPHeroPawn guest ? LocalGuestId(guest) : IdOf(pawn.Label);
+        }
+
+        internal void RefreshCompanionIcons()
+        {
+            CompanionCount = InitCompanionIcons();
+            Relayout();
+        }
 
         /// <summary>HudItemHealth.InitCompanionIcons: the leader in slot 0, the others in slots 1, 2 in actor order.</summary>
         public virtual int InitCompanionIcons()
@@ -408,6 +425,16 @@ namespace HP.Game.HP3.HGame
                 Icon[ID].Pawn = pPawn;
                 if (Icon[ID].SlotID == -1) Icon[ID].SlotID = NextSlotID++;
                 if (++Count == 3) break;
+            }
+            // A local hero supplied by the session uses an internal label. Use its character for the portrait.
+            foreach (var guest in AllActors<HPHeroPawn>(Hp3Coop.GuestTag))
+            {
+                if (Hp3Coop.HumanController(guest) == null) continue;
+                int id = LocalGuestId(guest);
+                if (id < 0) continue;
+                if (Icon[id].Pawn == null) Count++;
+                Icon[id].Pawn = guest;
+                if (Icon[id].SlotID == -1) Icon[id].SlotID = NextSlotID++;
             }
             return Count;
         }

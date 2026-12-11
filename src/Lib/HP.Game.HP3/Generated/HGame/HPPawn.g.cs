@@ -76,8 +76,6 @@ namespace HP.Game.HP3.HGame
         public bool OnHandleSpell_Rictusempra(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation = default) => ((HPPawnState)StateNode).OnHandleSpell_Rictusempra(this, spell, vHitLocation);
         public bool OnHandleSpell(global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation = default, global::HP.Sim.Engine.Pawn castedBy = default) => ((HPPawnState)StateNode).OnHandleSpell(this, spell, vHitLocation, castedBy);
         public bool AllowEndPossess(bool bUserIsTryingToEnd) => ((HPPawnState)StateNode).AllowEndPossess(this, bUserIsTryingToEnd);
-        /// <summary>HGame.HPPawn.AllowEndPossess</summary>
-        public virtual bool Global_AllowEndPossess(bool bUserIsTryingToEnd) { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.AllowEndPossess"); return default; }
         /// <summary>HGame.HPPawn.CannotReachLastRouteGoal (overrides kwGame.KWPawn.CannotReachLastRouteGoal)</summary>
         public override void CannotReachLastRouteGoal() { global::HP.Game.HP3.Unported.Call("HGame.HPPawn.CannotReachLastRouteGoal"); }
         /// <summary>state HGame.HPPawn.AlohomoraOpening (has state code: not generated)</summary>

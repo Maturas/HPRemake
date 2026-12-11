@@ -21,19 +21,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_PortraitPassword.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.PreBeginPlay"); }
-        /// <summary>HGame.VI_PortraitPassword.PrepareForSale (overrides HGame.VendorItem.PrepareForSale)</summary>
-        public override void PrepareForSale() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.PrepareForSale"); }
-        /// <summary>HGame.VI_PortraitPassword.PostPersistentDataRestored</summary>
-        public virtual void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.PostPersistentDataRestored"); }
-        /// <summary>HGame.VI_PortraitPassword.IsValid (overrides HGame.VendorItem.IsValid)</summary>
-        public override bool IsValid() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.IsValid"); return default; }
-        /// <summary>HGame.VI_PortraitPassword.Purchased (overrides HGame.VendorItem.Purchased)</summary>
-        public override void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.Purchased"); }
-        /// <summary>HGame.VI_PortraitPassword.Reload (overrides HGame.VendorItem.Reload)</summary>
-        public override void Reload() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.Reload"); }
-        /// <summary>HGame.VI_PortraitPassword.LoadCostAndCurrency</summary>
-        public virtual void LoadCostAndCurrency() { global::HP.Game.HP3.Unported.Call("HGame.VI_PortraitPassword.LoadCostAndCurrency"); }
     }
 }

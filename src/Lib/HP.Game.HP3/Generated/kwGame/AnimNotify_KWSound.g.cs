@@ -30,7 +30,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.AnimNotify_KWSound.Notify (event) (overrides Engine.AnimNotify_Scripted.Notify)</summary>
-        public override void Notify(global::HP.Sim.Engine.Actor Owner) { global::HP.Game.HP3.Unported.Call("kwGame.AnimNotify_KWSound.Notify"); }
     }
 }

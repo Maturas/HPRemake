@@ -15,6 +15,73 @@ namespace HPRemake.Tests
     /// </summary>
     public sealed class NetPresentationCodecTests
     {
+        [Test]
+        public void Hp3ViewStateRoundTripsAndClearsWhenAbsent()
+        {
+            var frame = new PresentationFrame { HasHp3View = true, Hp3CutSceneSlot = 1, Hp3DementorSlot = 2, Hp3CreatureSlot = 1, Hp3MaterialRevision = 17 };
+            frame.Slots[1] = new SlotPresentation { Present = true, ScriptFov = 52f };
+            frame.Hp3MaterialSwitches.Add("Test.Switch", 3);
+            frame.Ambient.Add(new AmbientSoundState { ActorId = 9, Sound = "Test.Sound", RadiusUe2 = 1200f, LightScale = 0.75f, FullVolume = true, Occlusion = 2 });
+            frame.Hp3CastChannels.Add((13, "clav", "cast", 0.25f, 0.5f, 14));
+            frame.Hp3BoneTurns.Add((13, "head", 500, -100, 0, 0.5f));
+            frame.Hp3Emitters.Add(new Hp3EmitterState
+            {
+                Id = 90, Class = "TestEmitter", Killed = true, HasLine = true, HasLineTarget = true, AddOverTime = true,
+                LineStart = new HP.Sim.Vector(4, 5, 6), LineTarget = new HP.Sim.Vector(14, 15, 16), TimeToHit = 0.5f,
+                TimeToFill = 0.8f, TimeSoFar = 0.4f, LineTargetRadius = 40,
+            });
+            var decoded = new PresentationFrame();
+            PresentationCodec.Decode(PresentationCodec.Encode(frame), 0, decoded);
+            Assert.That(decoded.HasHp3View, Is.True);
+            Assert.That(decoded.Hp3CutSceneSlot, Is.EqualTo(1));
+            Assert.That(decoded.Hp3DementorSlot, Is.EqualTo(2));
+            Assert.That(decoded.Hp3CreatureSlot, Is.EqualTo(1));   // FB1210 C10
+            Assert.That(decoded.Slots[1].ScriptFov, Is.EqualTo(52f));
+            Assert.That(decoded.Hp3MaterialRevision, Is.EqualTo(17));
+            Assert.That(decoded.Hp3MaterialSwitches["test.switch"], Is.EqualTo(3));
+            Assert.That(decoded.Ambient[0].RadiusUe2, Is.EqualTo(1200f));
+            Assert.That(decoded.Ambient[0].LightScale, Is.EqualTo(0.75f));
+            Assert.That(decoded.Ambient[0].FullVolume, Is.True);
+            Assert.That(decoded.Ambient[0].Occlusion, Is.EqualTo(2));
+            Assert.That(decoded.Hp3CastChannels, Is.EqualTo(frame.Hp3CastChannels));
+            Assert.That(decoded.Hp3BoneTurns, Is.EqualTo(frame.Hp3BoneTurns));
+            Assert.That(decoded.Hp3Emitters, Is.EqualTo(frame.Hp3Emitters));
+
+            frame.Clear();
+            PresentationCodec.Decode(PresentationCodec.Encode(frame), 0, decoded);
+            Assert.That(decoded.HasHp3View, Is.False);
+            Assert.That(decoded.Hp3CutSceneSlot, Is.EqualTo(-1));
+            Assert.That(decoded.Hp3DementorSlot, Is.EqualTo(-1));
+            Assert.That(decoded.Hp3CreatureSlot, Is.EqualTo(-1));
+            Assert.That(decoded.Slots[1].ScriptFov, Is.Zero);
+            Assert.That(decoded.Hp3MaterialSwitches, Is.Empty);
+            Assert.That(decoded.Hp3Emitters, Is.Empty);
+        }
+
+        /// <summary>FB1210 C7: a spawned static mesh (an HP3 bean) and a bone attachment reach the guest (actor-state v8).</summary>
+        [Test]
+        public void ActorState_StaticMeshAndAttachmentRoundTrip()
+        {
+            var states = new List<SimActorState>
+            {
+                new SimActorState { Id = 5, ClassName = "harry", Mesh = "HP3.Harry", DrawType = 2 },
+                new SimActorState { Id = 6, ClassName = "Jellybean", DrawType = 8, StaticMesh = "HP3_GamePlay_sm.BeanPickup", DrawScale = 1f },
+                new SimActorState { Id = 7, ClassName = "WeaponWand", Mesh = "HP3.Wand", DrawType = 2, AttachParentId = 5, AttachBone = "hand_r",
+                    RelX = 1f, RelY = 2f, RelZ = 3f, RelPitch = 100, RelYaw = -200, RelRoll = 300 },
+            };
+            var back = new List<SimActorState>();
+            Assert.That(ActorStateCodec.Decode(ActorStateCodec.Encode(42, states), back), Is.EqualTo(42));
+            Assert.That(back.Count, Is.EqualTo(3));
+            Assert.That(back[0].StaticMesh, Is.Null);
+            Assert.That(back[0].AttachParentId, Is.Zero);
+            Assert.That(back[1].StaticMesh, Is.EqualTo("HP3_GamePlay_sm.BeanPickup"));
+            Assert.That(back[1].DrawType, Is.EqualTo(8));
+            Assert.That(back[2].AttachParentId, Is.EqualTo(5));
+            Assert.That(back[2].AttachBone, Is.EqualTo("hand_r"));
+            Assert.That(back[2].RelX == 1f && back[2].RelY == 2f && back[2].RelZ == 3f);
+            Assert.That(back[2].RelPitch == 100 && back[2].RelYaw == -200 && back[2].RelRoll == 300);
+        }
+
         static byte[] Bytes(int n, int seed) { var b = new byte[n]; new Random(seed).NextBytes(b); return b; }
 
         [Test]
@@ -38,9 +105,11 @@ namespace HPRemake.Tests
             Assert.That(SnapshotMessage.TryRead(new ByteReader(w.ToArray()), hist, out int tick, out byte epoch, out var dec));
             Assert.That(tick, Is.EqualTo(11));
             Assert.That(epoch, Is.EqualTo(7));
-            Assert.That(dec, Is.EqualTo(s1));
+            // Sectioned decoding can return a pooled buffer with spare bytes.
             var parts = SnapshotSections.Split(dec);
             Assert.That(parts.Length, Is.EqualTo(3));
+            Assert.That(parts[0], Is.EqualTo(a1));
+            Assert.That(parts[1], Is.EqualTo(hud1));
             Assert.That(parts[2], Is.EqualTo(tail));
 
             // The same change coded as one flat delta: everything after section 0 moved, so the whole tail is literal.
@@ -170,13 +239,14 @@ namespace HPRemake.Tests
             AssertSame(f.FollowHud[1].Items.ToArray(), g.FollowHud[1].Items.ToArray(), "FollowHud[1]");
         }
 
-        [Test]
-        public void EventsLevelAndViewMessages_RoundTrip()
+        [TestCase(0)]
+        [TestCase(HP.Sim.SimEvent.FlagUe2 | HP.Sim.SimEvent.FlagNo3D)]
+        public void EventsLevelAndViewMessages_RoundTrip(int soundFlags)
         {
             var ev = new List<SimEvent>
             {
                 new SimEvent { Tick = 98, ActorId = 12, Type = "PlaySound", Data = "HPSounds.door_open", Volume = 0.8f, Pitch = 1.1f, Radius = 900, Slot = 5, NoOverride = true,
-                               X = 1, Y = 2, Z = 3, Duration = 1.5f, SoundId = 12 * 16 + 11, SourcePlayer = -1, A = 4, B = 5, C = 6 },
+                               X = 1, Y = 2, Z = 3, Duration = 1.5f, SoundId = 12 * 16 + 11, SourcePlayer = -1, A = 4, B = 5, C = 6, Flags = soundFlags },
                 new SimEvent { Tick = 98, ActorId = 1, Type = "PlayMusic", Data = "happy_hogwarts_mxlp1.happy_hogwarts_mxlp1", Slot = 3, SourcePlayer = 0, A = 0, C = 1 },
                 new SimEvent { Type = EventsMessage.HudSound, Slot = 1, Data = "HPSounds.menu_sfx.tick", Volume = 0.5f, ActorId = -1 },
             };
@@ -201,7 +271,7 @@ namespace HPRemake.Tests
             Assert.That(vm.Views.Length, Is.EqualTo(2));
             Assert.That(vm.Views[0].Slot == 1 && vm.Views[0].SizeX == 853 && vm.Views[0].Subtitles && vm.Views[0].ModernSubtitles);
             Assert.That(vm.Views[1].Slot == 2 && vm.Views[1].SizeX == 640 && !vm.Views[1].Subtitles);
-            Assert.That(NetProtocol.Version, Is.EqualTo(9));
+            Assert.That(NetProtocol.Version, Is.EqualTo(10));
         }
 
         [Test]

@@ -42,6 +42,9 @@ namespace HPRemake.Game
         /// <summary>Not the original (co-op gather triggers, owner 2026-11-19, docs/specs/coop-rules.md §8): teleport to the
         /// party member waiting at a party trigger (T / left shoulder).</summary>
         public InputAction CoopTeleport { get; }
+        /// <summary>Not the original (FB1210 C10, co-op): while a partner controls a Lapifors rabbit or a Draconifors bird,
+        /// toggles between following his creature (the default) and the player's own view (V / right stick press).</summary>
+        public InputAction CoopSpectate { get; }
 
         /// <summary>Actions shown in the rebinding menu (display name → action).</summary>
         public IEnumerable<InputAction> Rebindable
@@ -53,6 +56,7 @@ namespace HPRemake.Game
                 yield return BroomBoost; yield return BroomBrake; yield return DrinkPotion;
                 yield return DuelSpell1; yield return DuelSpell2; yield return DuelSpell3; yield return DuelCycleSpell;
                 yield return CoopTeleport;
+                yield return CoopSpectate;
             }
         }
 
@@ -125,6 +129,9 @@ namespace HPRemake.Game
             // Not the original (co-op gather triggers, owner 2026-11-19): T / the left shoulder (both unused by every game).
             CoopTeleport = Button("Co-op: teleport to waiting player", Kbm, "<Keyboard>/t");
             CoopTeleport.AddBinding("<Gamepad>/leftShoulder", groups: Pad);
+            // Not the original (FB1210 C10): V / the right stick press (both unused by every game).
+            CoopSpectate = Button("Co-op: follow partner's creature / own view", Kbm, "<Keyboard>/v");
+            CoopSpectate.AddBinding("<Gamepad>/rightStickPress", groups: Pad);
 
             // Stable binding ids: override JSON is matched by binding id, so every copy (each player, the rebinding
             // menu, the next run of the game) must give the same binding the same id. MD5 of "action/n".

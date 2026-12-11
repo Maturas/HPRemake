@@ -299,7 +299,7 @@ namespace HPRemake.Content
         // ------------------------------------------------------------------------------------------------
         // Catalog
 
-        static readonly HashSet<string> MeshClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SkeletalMesh", "LodMesh", "Mesh" };
+        static readonly HashSet<string> MeshClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SkeletalMesh", "LodMesh", "Mesh", "VertMesh" };
 
         /// <summary>
         /// Every texture/sound/music/font export of every package file (incl. shadowed/localised files, as the M0

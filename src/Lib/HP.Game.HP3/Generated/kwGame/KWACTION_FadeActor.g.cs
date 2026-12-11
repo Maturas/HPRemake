@@ -31,15 +31,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.KWACTION_FadeActor.InitActionFor (overrides kwGame.KWScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_FadeActor.InitActionFor"); return default; }
-        /// <summary>kwGame.KWACTION_FadeActor.ForceFinish (overrides kwGame.KWScriptedAction.ForceFinish)</summary>
-        public override void ForceFinish(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_FadeActor.ForceFinish"); }
-        /// <summary>kwGame.KWACTION_FadeActor.SafeToDestroy</summary>
-        public virtual bool SafeToDestroy(global::HP.Sim.Engine.Actor A) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_FadeActor.SafeToDestroy"); return default; }
-        /// <summary>kwGame.KWACTION_FadeActor.GetActionString (overrides kwGame.KWScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_FadeActor.GetActionString"); return default; }
-        /// <summary>kwGame.KWACTION_FadeActor.SerializeFrom (overrides kwGame.KWScriptedAction.SerializeFrom)</summary>
-        public override void SerializeFrom(string arg) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_FadeActor.SerializeFrom"); }
     }
 }

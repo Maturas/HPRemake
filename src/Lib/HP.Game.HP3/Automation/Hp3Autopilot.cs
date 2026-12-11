@@ -58,10 +58,12 @@ namespace HP.Game.HP3.Automation
         }
 
         /// <summary>The input for this tick; false (no input) when the route is done or the hero has no control.</summary>
-        public bool Think(ref DeviceInput din)
+        public bool Think(ref DeviceInput din) => Think(Hp3Game.GetHeroController(w), ref din);
+
+        /// <summary>Drives a specific seat when a test runs with multiple local players.</summary>
+        public bool Think(KWHeroController hc, ref DeviceInput din)
         {
             if (Done) return false;
-            var hc = Hp3Game.GetHeroController(w);
             var p = hc?.Pawn;
             if (p == null || hc.Camera == null) return false;
             var wp = _route[_i];

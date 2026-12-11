@@ -96,6 +96,10 @@ namespace HP.Sim.Engine
         /// the brush moves to OldPos + (BasePos+KeyPos[KeyNum] − OldPos)·a with rotation OldRot + round(Δ·a). The
         /// alpha only advances by the fraction actually moved; a blocked move stops the interpolation (bInterpolating
         /// = false without KeyFrameReached — unlike stock UE1), a completed one calls KeyFrameReached.
+        /// hp3content12 (H3.21): HP3's AMover::physMovingBrush (UE2 Engine.dll!0x104da1f0) has no falling pass — a
+        /// UE2 mover never falls with the zone gravity, whatever its bCollideWorld (HP3_Adv5Shack's room G blocks are
+        /// static-mesh ElevatorMovers with bCollideWorld that slide on the floor; with the KW fall they dropped
+        /// through it). The KW fall stays for HP1/HP2.
         /// </summary>
         protected override void physMovingBrush(float DeltaTime)
         {
@@ -104,7 +108,7 @@ namespace HP.Sim.Engine
             while (bInterpolating && 0f < DeltaTime)
             {
                 bool fell = false;
-                if (bCollideWorld && Region.Zone != null)
+                if (bCollideWorld && Region.Zone != null && XLevel?.IsUE2 != true)
                 {
                     // KW: a world-colliding mover falls (velocity projected on the gravity + ½·g·dt²).
                     var g = Region.Zone.ZoneGravity;
@@ -260,10 +264,11 @@ namespace HP.Sim.Engine
         /// <summary>event KeyFrameReached (AMover::eventKeyFrameReached, called by physMovingBrush).</summary>
         public virtual void KeyFrameReached() => InterpolateEnd(this);
 
-        // KW v79 movers can give each key its own duration. Older maps use the shared MoveTime.
+        // KW v79 and UE2 movers can give each key its own duration.
         float MoveTimeForKey(int key)
         {
-            if (XLevel?.IsKwV79 == true && key < MoveTimes.Length && MoveTimes[key] > 0f)
+            int keyCount = XLevel?.IsUE2 == true ? 24 : XLevel?.IsKwV79 == true ? 8 : 0;
+            if (key < keyCount && MoveTimes != null && key < MoveTimes.Length && MoveTimes[key] > 0f)
                 return MoveTimes[key];
             return MoveTime;
         }

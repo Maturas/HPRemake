@@ -16,9 +16,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.KWAction_ShowHUDItem.InitActionFor (overrides kwGame.KWScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("kwGame.KWAction_ShowHUDItem.InitActionFor"); return default; }
-        /// <summary>kwGame.KWAction_ShowHUDItem.SerializeFrom (overrides kwGame.KWScriptedAction.SerializeFrom)</summary>
-        public override void SerializeFrom(string arg) { global::HP.Game.HP3.Unported.Call("kwGame.KWAction_ShowHUDItem.SerializeFrom"); }
     }
 }

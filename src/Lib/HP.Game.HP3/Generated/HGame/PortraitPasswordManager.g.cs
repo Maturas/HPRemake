@@ -44,39 +44,9 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.PortraitPasswordManager.AddPassword</summary>
-        public virtual void AddPassword(int Pwd) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.AddPassword"); }
-        /// <summary>HGame.PortraitPasswordManager.GetNextPortraitPwd</summary>
-        public virtual int GetNextPortraitPwd() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetNextPortraitPwd"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetCost</summary>
-        public virtual int GetCost(int Pwd) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetCost"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetCurrency</summary>
-        public virtual int GetCurrency(int Pwd) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetCurrency"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetOwnedPortraitPasswordCount</summary>
-        public virtual int GetOwnedPortraitPasswordCount() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetOwnedPortraitPasswordCount"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.NumAvailable</summary>
-        public virtual int NumAvailable() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.NumAvailable"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.OwnsPortraitPassword</summary>
-        public virtual bool OwnsPortraitPassword(int Pwd) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.OwnsPortraitPassword"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetPasswordNotOwnedDlgTag</summary>
-        public virtual string GetPasswordNotOwnedDlgTag(int Password) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetPasswordNotOwnedDlgTag"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetPasswordDlgTag</summary>
-        public virtual string GetPasswordDlgTag(int Password) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetPasswordDlgTag"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.GetDescDlgTag</summary>
-        public virtual string GetDescDlgTag(int Password) { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetDescDlgTag"); return default; }
-        /// <summary>HGame.PortraitPasswordManager.FindAllPP</summary>
-        public virtual void FindAllPP() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.FindAllPP"); }
-        /// <summary>HGame.PortraitPasswordManager.EnablePortraitShortcuts</summary>
-        public virtual void EnablePortraitShortcuts() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.EnablePortraitShortcuts"); }
         /// <summary>HGame.PortraitPasswordManager.SavePersistentData (event)</summary>
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.SavePersistentData"); }
         /// <summary>HGame.PortraitPasswordManager.RestorePersistentData (event)</summary>
         public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.RestorePersistentData"); }
-        /// <summary>HGame.PortraitPasswordManager.AddVendor</summary>
-        public virtual void AddVendor() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.AddVendor"); }
-        /// <summary>HGame.PortraitPasswordManager.RemoveVendor</summary>
-        public virtual void RemoveVendor() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.RemoveVendor"); }
-        /// <summary>HGame.PortraitPasswordManager.GetVendorCount</summary>
-        public virtual int GetVendorCount() { global::HP.Game.HP3.Unported.Call("HGame.PortraitPasswordManager.GetVendorCount"); return default; }
     }
 }

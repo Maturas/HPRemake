@@ -18,7 +18,7 @@ namespace HPRemake.Simulation
     public static class ActorStateCodec
     {
         public const ushort Magic = 0x5341; // "AS"
-        public const byte Version = 7; // Per-actor material overrides for HP2 co-op.
+        public const byte Version = 8; // 8: HP3 spawned static meshes and bone attachments (FB1210 C7). 7: per-actor material overrides for HP2 co-op.
         const ushort NullString = 0xFFFF;
         const int SkinSlots = 8;
 
@@ -88,6 +88,7 @@ namespace HPRemake.Simulation
 
         [ThreadStatic] static StringTable _strings;
         [ThreadStatic] static List<int> _overrideIdx;
+        [ThreadStatic] static List<int> _extraIdx;
 
         /// <summary>Bytes of one actor record (the fixed part written per state).</summary>
         const int RecordBytes = 152;
@@ -105,6 +106,8 @@ namespace HPRemake.Simulation
             // every state again (same bytes, same order).
             var oi = _overrideIdx ??= new List<int>();
             oi.Clear();
+            var xi = _extraIdx ??= new List<int>();
+            xi.Clear();
             // PERF round 2: room for all fixed records at once, then unchecked writes (same bytes as the checked writers).
             w.Reserve(states.Count * RecordBytes);
             for (int k = 0; k < states.Count; k++)
@@ -140,6 +143,12 @@ namespace HPRemake.Simulation
                 w.RawU16(st.Of(s.ChannelRootBone));
                 w.RawU8(s.ModernFlags);
                 w.RawF32(s.ModernShoulder); w.RawF32(s.ModernCamClear);
+                if (s.StaticMesh != null || s.AttachParentId != 0)
+                {
+                    xi.Add(k);
+                    st.Of(s.StaticMesh);
+                    st.Of(s.AttachBone);
+                }
                 if (!s.Unlit && s.Skin == null && s.Skins == null) continue;
                 overrides++;
                 oi.Add(k);
@@ -149,7 +158,6 @@ namespace HPRemake.Simulation
             }
             st.WriteTable(w);
             w.VarU((uint)overrides);
-            if (overrides == 0) return;
             for (int o = 0; o < oi.Count; o++)
             {
                 int k = oi[o];
@@ -160,6 +168,20 @@ namespace HPRemake.Simulation
                 int count = s.Skins == null ? 0 : Math.Min(s.Skins.Length, SkinSlots);
                 w.U8((byte)count);
                 for (int slot = 0; slot < count; slot++) w.U16(st.Of(s.Skins[slot]));
+            }
+            // v8 (FB1210 C7, co-op online): HP3 actors the simulation spawned as static meshes (the beans, the wizard card)
+            // and UE2 bone attachments (held wands, a held wizard cracker). Before, a guest had DrawType 8 without the mesh
+            // and drew nothing: the beans were invisible to the other players.
+            w.VarU((uint)xi.Count);
+            for (int o = 0; o < xi.Count; o++)
+            {
+                var s = states[xi[o]];
+                w.VarU((uint)xi[o]);
+                w.U16(st.Of(s.StaticMesh));
+                w.I32(s.AttachParentId);
+                w.U16(st.Of(s.AttachBone));
+                w.F32(s.RelX); w.F32(s.RelY); w.F32(s.RelZ);
+                w.I32(s.RelPitch); w.I32(s.RelYaw); w.I32(s.RelRoll);
             }
         }
 
@@ -254,6 +276,19 @@ namespace HPRemake.Simulation
                 if (count == 0) continue;
                 state.Skins = new string[SkinSlots];
                 for (int slot = 0; slot < count; slot++) state.Skins[slot] = T(r.U16());
+            }
+            uint extras = r.VarU();
+            if (extras > n) throw new FormatException("too many static mesh / attachment records");
+            for (int i = 0; i < extras; i++)
+            {
+                uint actor = r.VarU();
+                if (actor >= n) throw new FormatException("static mesh / attachment actor out of range");
+                ref var state = ref recs[actor];
+                state.StaticMesh = T(r.U16());
+                state.AttachParentId = r.I32();
+                state.AttachBone = T(r.U16());
+                state.RelX = r.F32(); state.RelY = r.F32(); state.RelZ = r.F32();
+                state.RelPitch = r.I32(); state.RelYaw = r.I32(); state.RelRoll = r.I32();
             }
             for (int k = 0; k < n; k++)
             {

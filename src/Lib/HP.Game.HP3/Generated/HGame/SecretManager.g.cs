@@ -34,14 +34,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.SecretManager.SecretFound</summary>
-        public virtual void SecretFound() { global::HP.Game.HP3.Unported.Call("HGame.SecretManager.SecretFound"); }
-        /// <summary>HGame.SecretManager.GetSecretCountForLevel</summary>
-        public virtual int GetSecretCountForLevel() { global::HP.Game.HP3.Unported.Call("HGame.SecretManager.GetSecretCountForLevel"); return default; }
-        /// <summary>HGame.SecretManager.GetTotalSecretsForLevel</summary>
-        public virtual int GetTotalSecretsForLevel() { global::HP.Game.HP3.Unported.Call("HGame.SecretManager.GetTotalSecretsForLevel"); return default; }
-        /// <summary>HGame.SecretManager.AddLevel</summary>
-        public virtual void AddLevel() { global::HP.Game.HP3.Unported.Call("HGame.SecretManager.AddLevel"); }
         /// <summary>HGame.SecretManager.SavePersistentData (event)</summary>
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.SecretManager.SavePersistentData"); }
         /// <summary>HGame.SecretManager.RestorePersistentData (event)</summary>

@@ -23,9 +23,5 @@ namespace HP.Game.HP3.GamePlay
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>GamePlay.ACTION_PlayAmbientSound.InitActionFor (overrides GamePlay.ScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.GamePlay.ScriptedController C) { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_PlayAmbientSound.InitActionFor"); return default; }
-        /// <summary>GamePlay.ACTION_PlayAmbientSound.GetActionString (overrides GamePlay.ScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_PlayAmbientSound.GetActionString"); return default; }
     }
 }

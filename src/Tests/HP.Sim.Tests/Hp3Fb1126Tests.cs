@@ -296,21 +296,25 @@ public class Hp3Fb1126Tests
 
     /// <summary>FB1126 T19 co-op rule (not the original, coop-rules.md §10): three players locked on the lock box's
     /// CompanionSpellTrigger — the leader's cursor carries three gestures on the turning circle (one per caster, apart
-    /// from each other), the partners' own gestures are hidden; a partner letting go takes one away.</summary>
-    [SkippableFact]
-    public void T19_CoopPlayersLockedOnTheLockBoxShowOneGesturePerCaster()
+    /// from each other), and the partners' own gestures are hidden. The trigger opens after every cast lands.</summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void T19_CoopPlayersLockedOnTheLockBoxShowOneGesturePerCaster(bool namedCompanions)
     {
         var w = Hp3CutSceneTests.Load("HP3_Adv1Express", out var host, players: 3);
         for (int i = 0; i < 60 * 150 && !(i > 120 && KWCutScene.Playing(w) == null); i++) host.Step(host.Tick, null);
         var trig = (HP.Game.HP3.HGame.CompanionSpellTrigger)w.FindActor("CompanionSpellTrigger0");
         Assert.NotNull(trig);
         trig.bInitiallyActive = true;
+        if (!namedCompanions) Array.Clear(trig.CompanionLabel);
+        trig.bTriggerOnceOnly = true;
         var c = Enumerable.Range(0, 3).Select(s => (HP.Game.HP3.HGame.HPHeroController)host.ControllerOf(s)).ToArray();
         var stand = w.FindActor("Trigger25").Location;
         for (int s = 0; s < 3; s++)
         {
             var p = c[s].Pawn;
-            var at = stand + new Vector(0f, (s - 1) * 60f, 0f);
+            var at = stand + new Vector(0f, s * 60f, 0f);
             Assert.True(w.FarMoveActor(p, at, false, false), "place " + s);
             p.Velocity = p.Acceleration = Vector.Zero;
             p.SetRotation(new Rotator(0, (trig.Location - at).Rotation().Yaw, 0));
@@ -358,6 +362,12 @@ public class Hp3Fb1126Tests
         for (int i = 0; i < 10; i++) host.Step(host.Tick, inp);
         _o.WriteLine($"after player {other} released: {G(cur[lead])}");
         Assert.Equal(2, cur[lead].SpellGestures.Count);
+        for (int i = 0; i < 60 && trig.CoopCastTime[other] == 0f; i++) host.Step(host.Tick, inp);
+        Assert.True(trig.CoopCastTime[other] > 0f, "the first player's spell should hit the combined trigger");
+        Assert.True(trig.bInitiallyActive, "one cast should leave the combined trigger active");
+
+        for (int i = 0; i < 180 && trig.bInitiallyActive; i++) host.Step(host.Tick, null);
+        Assert.False(trig.bInitiallyActive, $"all three casts should activate the trigger: {string.Join(", ", trig.CoopCastTime)}");
     }
 
     /// <summary>T21 (hp3polish, reproduced in Unity): the by-input route to the 0115 Lumos beat with fire held on top of

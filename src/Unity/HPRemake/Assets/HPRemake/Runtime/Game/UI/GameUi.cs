@@ -336,6 +336,10 @@ namespace HPRemake.Game
             else if (MenuVisible && _rebind == null && Time.frameCount != _pageFrame && CurrentPage != LauncherPage && LauncherBackPressed()) BackFromInput();
             _fps = Mathf.Lerp(_fps, 1f / Mathf.Max(1e-4f, Time.unscaledDeltaTime), 0.05f);
             if (Session == null) { _status.text = ""; _joinHint.text = ""; _message.text = ""; return; }
+            UpdateHp3ExamPage();   // H3.22: the final exam's page (GameUi.Hp3Exam.cs)
+            UpdateHp3LastDay();    // H3.25: the last day's achievements page and the final credits (GameUi.Hp3LastDay.cs)
+            UpdateHp3VendorPage(); // H3.25: Fred and George's vendor page (GameUi.Hp3Vendor.cs)
+            UpdateHp3HippoMenu();  // H3.26: Buckbeak's track menu (GameUi.Hp3HippoMenu.cs)
             foreach (var kv in _huds)
             {
                 var p = kv.Key;
@@ -440,6 +444,9 @@ namespace HPRemake.Game
             string shown = name, sub = null;
             int paren = name.LastIndexOf(" (", StringComparison.Ordinal);
             if (paren > 0 && name.EndsWith(")") && name.IndexOf("original", paren, StringComparison.OrdinalIgnoreCase) > 0) { shown = name.Substring(0, paren); sub = name.Substring(paren + 2, name.Length - paren - 3); }
+            // UI2 (owner 2026-12-10: no over-explaining labels in the launcher): the pages reached from the launcher (level
+            // list, lobby, PvP picker) show the title only; the whole launcher is not the original (docs/specs/front-end.md §4).
+            if (name == LevelOverlayPage || name == LobbyPage || name == PvpPage) sub = null;
             var title = new Label(shown) { name = "page-title", style = { fontSize = 22, color = GoldHi, marginBottom = sub != null ? 0 : 8, unityFontStyleAndWeight = FontStyle.Bold, whiteSpace = WhiteSpace.Normal } };
             Head(title);
             _page.Add(title);
@@ -462,6 +469,8 @@ namespace HPRemake.Game
             if (MenuVisible) _closedFrame = Time.frameCount;
             _menu.style.display = DisplayStyle.None;
             CloseHp3Pause();   // H3.11: HP3's in-game menu (GameUi.Hp3Pause.cs)
+            if (_hp3Ach != null) { _hp3Ach.RemoveFromHierarchy(); _hp3Ach = null; }   // H3.25: reopened while the sim's page is open
+            if (_hp3Vendor != null) { _hp3Vendor.RemoveFromHierarchy(); _hp3Vendor = null; }
             if (_pausePausedRunner) { _pausePausedRunner = false; if (Session?.Runner != null) Session.Runner.Paused = false; }
             _lobbyChild = false;
             CurrentPage = "";
@@ -659,11 +668,13 @@ namespace HPRemake.Game
                 foreach (var st in new[] { LauncherCatalog.LevelState.Playable, LauncherCatalog.LevelState.Partly, LauncherCatalog.LevelState.Preview })
                     foreach (var (map, name, _) in LauncherCatalog.Hp3Levels)
                     {
-                        var (s, note) = LauncherCatalog.Hp3State(map);
+                        var (s, _) = LauncherCatalog.Hp3State(map);
                         if (s != st) continue;
-                        string group = s == LauncherCatalog.LevelState.Playable ? "Playable" : s == LauncherCatalog.LevelState.Partly ? "Partly playable (known issues)"
-                                     : "Previews: the map loads, its gameplay is not ported yet";
-                        l3.Add(new LevelEntry { Map = map, Name = name, Group = group, Note = s == LauncherCatalog.LevelState.Preview ? null : note });
+                        // UI2 (owner 2026-12-10: no level-list notes written for developers): the group says how far a
+                        // map plays; the per-map notes (Hp3State) stay in the catalog for the docs and the logs.
+                        string group = s == LauncherCatalog.LevelState.Playable ? "Playable" : s == LauncherCatalog.LevelState.Partly ? "Partly playable"
+                                     : "Preview (not playable yet)";
+                        l3.Add(new LevelEntry { Map = map, Name = name, Group = group });
                     }
                 return l3;
             }
@@ -704,8 +715,16 @@ namespace HPRemake.Game
         static (string map, string name)[] _lobbyLevels;
 
         /// <summary>The lobby's level row: the playable maps of the overlay's catalog (cached once data is there).</summary>
+        internal static string LobbyGameId(LobbyGame game) => game switch
+        {
+            LobbyGame.HP3 => "hp3pc",
+            LobbyGame.HP2 => "hp2pc",
+            _ => "hp1pc"
+        };
+
         static (string map, string name)[] LobbyLevels(LobbyGame game)
         {
+            if (game == LobbyGame.HP3) return LauncherCatalog.Hp3Levels.Select(e => (e.map, e.name)).ToArray();
             if (game == LobbyGame.HP2) return LauncherCatalog.Hp2Levels.Select(e => (e.map, e.name)).ToArray();
             if (_lobbyLevels != null) return _lobbyLevels;
             var all = LevelCatalog().Where(e => !e.Skipped).Select(e => (e.Map, e.Name)).ToArray();
@@ -730,22 +749,18 @@ namespace HPRemake.Game
         {
             OpenPage(LevelOverlayPage, back ?? CloseMenu);
             OverlayPlayers = Mathf.Clamp(players, 1, LocalPlayerManager.MaxPlayers);
-            bool hp3 = LevelGame == "hp3pc", hp2 = LevelGame == "hp2pc";
             // UI1: one context line (game · players) and one short explanation instead of three notes.
             var game = LauncherCatalog.Find(LevelGame);
-            string who = onlineHost ? "online: everyone in the session goes to the chosen level"
+            // UI2 (owner 2026-12-10): the context line only (game · players); the help and HP2 notes are gone. A level starts
+            // with the story state it has at that point (HP3: its default state); F10 opens this list in a game.
+            string who = onlineHost ? "online, everyone follows"
                        : OverlayPlayers == 1 ? "single player" : $"local co-op, {OverlayPlayers} players";
-            var ctx = Text($"{(game != null ? $"{game.Title} ({game.PlatformName})" : LevelGame)} · {who}", GoldHi, 15);
+            var ctx = Text($"{(game != null ? game.Title : LevelGame)} · {who}", GoldHi, 15);
             ctx.name = fixedPlayers && !onlineHost ? "overlay-players-fixed" : "overlay-context";
             Head(ctx);
-            Text(hp3 ? "Starts a level with its default state."
-                     : "Starts a level with the story state it has at that point (house points, potions, spells). F10 opens this list in the book and in a game.",
-                 new Color(0.7f, 0.75f, 0.9f), 13).name = "overlay-help";
             if (!onlineHost && !fixedPlayers)
                 Row("Local players", () => OverlayPlayers.ToString(), d => OverlayPlayers = Mathf.Clamp(OverlayPlayers + (d >= 0 ? 1 : -1), 1, LocalPlayerManager.MaxPlayers),
                     "Players 2 and 3 play Ron and Hermione (Harry's properties); without a gamepad they stand idle until one is plugged in.").name = "overlay-players";
-            if (hp2) Text("Chamber of Secrets: the whole story, each map with the game state it is entered in.", new Color(0.95f, 0.75f, 0.45f), 13).name = "overlay-hp2-note";
-            if (hp3) Text("Prisoner of Azkaban is in development: the Hogwarts Express plays through; the maps below it are rough or previews.", new Color(0.95f, 0.75f, 0.45f), 13).name = "overlay-hp3-note";
             string group = null;
             foreach (var e in LevelCatalog(LevelGame))
             {
@@ -852,8 +867,7 @@ namespace HPRemake.Game
             var port = new TextField("Port (UDP)") { name = "join-port", value = DefaultPort.ToString() };
             StyleField(port);
             _page.Add(port);
-            Text("Type the address the host's lobby screen shows (for example 192.168.0.10). The port only changes if the host changed it.",
-                 new Color(0.7f, 0.75f, 0.9f), 13);
+            Text("The host's lobby screen shows its address.", new Color(0.7f, 0.75f, 0.9f), 13);   // UI2: one short hint
             MenuButton("Connect", () =>
             {
                 if (!ushort.TryParse(port.value.Trim(), out ushort p) || p == 0) { ShowJoin($"'{port.value}' is not a valid port (1–65535)."); return; }
@@ -902,12 +916,13 @@ namespace HPRemake.Game
             {
                 var ips = HPRemake.Simulation.NetAddress.LocalAddresses();
                 Text($"Hosting on UDP port {lobby.Port}. Guests join with one of this PC's addresses: {(ips.Count > 0 ? string.Join("   ", ips) : "(no network adapter found)")}", null, 15).name = "lobby-address";
-                Text("If a guest cannot connect: allow this game through this PC's firewall for UDP on that port (Windows asks the first time the game hosts; " +
-                     "private networks must be allowed). Over the internet the router must forward the port to this PC.", new Color(0.7f, 0.75f, 0.9f), 13);
+                // UI2: the firewall hint in one line (Windows asks the first time the game hosts; private networks must be allowed).
+                Text($"Guest can't connect? Allow the game through the firewall (UDP {lobby.Port}); over the internet, forward that port to this PC.",
+                     new Color(0.7f, 0.75f, 0.9f), 13).name = "lobby-firewall";
             }
             else Text($"Connected to {lobby.Address} (UDP port {lobby.Port}).", null, 15).name = "lobby-address";
 
-            Header("Players (3 at most, all machines together)");
+            Header("Players (up to 3)");
             int n = 0;
             foreach (var line in lobby.SeatLines()) Text(line, null, 15).name = "lobby-seat-" + n++;
 
@@ -951,7 +966,7 @@ namespace HPRemake.Game
                 Header("Level");
                 if (lobby.IsHost)
                 {
-                    LevelGame = lobby.State.Game == LobbyGame.HP2 ? "hp2pc" : "hp1pc";
+                    LevelGame = LobbyGameId(lobby.State.Game);
                     var all = LobbyLevels(lobby.State.Game);
                     // UI1 owner decision AD4 (2026-12-02): no cycling Level row (40+ maps); the level list button below picks.
                     var curLevel = all.FirstOrDefault(x => x.map == lobby.State.Map);
@@ -963,14 +978,14 @@ namespace HPRemake.Game
                         if (PlayChosenLevel != null) PlayChosenLevel(lobby.State.Map, lobby.LocalSeats);
                         else lobby.StartGame();
                     }).name = "lobby-start";
-                    MenuButton("Pick from the level list (starts it for everyone)…", () => { _lobbyChild = true; ShowLevels(ShowLobby, lobby.LocalSeats, true); }).name = "lobby-levels";
-                    if (lobby.State.Game == LobbyGame.HP1 && HostStart != null) MenuButton("New game or load a save (everyone follows)…", () => { _lobbyChild = true; HostStart(); }).name = "lobby-book";
+                    MenuButton("Choose level…", () => { _lobbyChild = true; ShowLevels(ShowLobby, lobby.LocalSeats, true); }).name = "lobby-levels";
+                    if (lobby.State.Game == LobbyGame.HP1 && HostStart != null) MenuButton("New game or load…", () => { _lobbyChild = true; HostStart(); }).name = "lobby-book";
                 }
                 else
                 {
                     var all = LobbyLevels(lobby.State.Game);
                     var cur = all.FirstOrDefault(x => x.map == lobby.State.Map);
-                    Text(lobby.State.HostInBook ? "The host is in the book menu (new game or load). Please wait: you follow when the game starts."
+                    Text(lobby.State.HostInBook ? "The host is choosing a new game or a save. You follow when it starts."
                                                 : $"{(cur.map != null ? $"{cur.map} — {cur.name}" : lobby.State.Map)}   (the host chooses and starts)", null, 15).name = "lobby-level";
                     Row("Ready", () => OnOff(lobby.LocalReady), d => lobby.SetReady(!lobby.LocalReady)).name = "lobby-ready";
                 }
@@ -1000,7 +1015,7 @@ namespace HPRemake.Game
         /// for every game: the launcher's return used the session's game, and in the lobby there is none).</summary>
         void LeaveLobby()
         {
-            if (Lobby != null && Lobby.Phase != LobbyPhase.Idle) _onlineGame = Lobby.State.Game == LobbyGame.HP2 ? "hp2pc" : "hp1pc";
+            if (Lobby != null && Lobby.Phase != LobbyPhase.Idle) _onlineGame = LobbyGameId(Lobby.State.Game);
             CloseMenu();
             LeaveSession?.Invoke();
             BackToOnline();

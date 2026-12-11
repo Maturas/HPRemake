@@ -58,20 +58,6 @@ namespace HP.Game.HP3.HGame
         public virtual void SavePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.SavePersistentData"); }
         /// <summary>HGame.WizardCardManager.RestorePersistentData (event)</summary>
         public virtual void RestorePersistentData() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.RestorePersistentData"); }
-        /// <summary>HGame.WizardCardManager.GetAvailableShopCard</summary>
-        public virtual global::System.Type GetAvailableShopCard() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetAvailableShopCard"); return default; }
-        /// <summary>HGame.WizardCardManager.GetAvailableVendorCard</summary>
-        public virtual global::System.Type GetAvailableVendorCard() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetAvailableVendorCard"); return default; }
-        /// <summary>HGame.WizardCardManager.VendorCardPurchased</summary>
-        public virtual void VendorCardPurchased(global::System.Type CardClass) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.VendorCardPurchased"); }
-        /// <summary>HGame.WizardCardManager.IsVendorCardAvailable</summary>
-        public virtual bool IsVendorCardAvailable() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.IsVendorCardAvailable"); return default; }
-        /// <summary>HGame.WizardCardManager.GetAvailableVendorCardIdx</summary>
-        public virtual int GetAvailableVendorCardIdx() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetAvailableVendorCardIdx"); return default; }
-        /// <summary>HGame.WizardCardManager.GetCost</summary>
-        public virtual int GetCost(global::System.Type WizardCardClass) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetCost"); return default; }
-        /// <summary>HGame.WizardCardManager.GetCurrency</summary>
-        public virtual int GetCurrency(global::System.Type WizardCardClass) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetCurrency"); return default; }
         /// <summary>HGame.WizardCardManager.HasWizardCardBeenFound_ByCardID</summary>
         public virtual bool HasWizardCardBeenFound_ByCardID(string CardID) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.HasWizardCardBeenFound_ByCardID"); return default; }
         /// <summary>HGame.WizardCardManager.GetDialogID_ByCardID</summary>
@@ -82,10 +68,6 @@ namespace HP.Game.HP3.HGame
         public virtual int NumCardsInCardSet(string CardSetPrefix) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.NumCardsInCardSet"); return default; }
         /// <summary>HGame.WizardCardManager.GetCardSetName</summary>
         public virtual string GetCardSetName(string CardSetPrefix) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetCardSetName"); return default; }
-        /// <summary>HGame.WizardCardManager.IsFinalCardAvailable</summary>
-        public virtual bool IsFinalCardAvailable() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.IsFinalCardAvailable"); return default; }
-        /// <summary>HGame.WizardCardManager.GetFinalCard</summary>
-        public virtual global::System.Type GetFinalCard() { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.GetFinalCard"); return default; }
         /// <summary>HGame.WizardCardManager.IsWizardCardSetComplete</summary>
         public virtual bool IsWizardCardSetComplete(string CardSetPrefix) { global::HP.Game.HP3.Unported.Call("HGame.WizardCardManager.IsWizardCardSetComplete"); return default; }
         /// <summary>HGame.WizardCardManager.FindAllCards</summary>

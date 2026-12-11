@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using HPRemake.Content;
 using HPRemake.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -201,6 +202,19 @@ namespace HPRemake.Game
                 int lastFrame = -1;
                 PlayerView.Placed += _ => { if (Time.frameCount != lastFrame) { lastFrame = Time.frameCount; LogAnimations(); } };
             }
+            // H3.CHK tooling: -animlogall <file> (every drawn mesh actor's simulated and drawn animation, every 6th frame),
+            // -soundlog <file> (every sound event the audio presenter handled, with its result), -hp3state <GStateNNN>
+            // (an HP3 map started at that point of the story, as the route tests load it).
+            if (Arg(a, "-animlogall") is string ala && ala.Length > 0)
+            {
+                _animLogAll = new StreamWriter(ala, false);
+                _animLogAll.WriteLine("frame,tick,id,class,name,simseq,simframe,simrate,drawnseq,drawntime,source,x,y,z,hidden");
+                int lastFrame = -1;
+                PlayerView.Placed += _ => { if (Time.frameCount != lastFrame) { lastFrame = Time.frameCount; LogAllAnimations(); } };
+            }
+            _soundLog = Arg(a, "-soundlog");
+            if (!string.IsNullOrEmpty(_soundLog)) File.WriteAllText(_soundLog, "tick,actor,sound,slot,nooverride,volume,radius,result" + Environment.NewLine);
+            Hp3StateOverride = Arg(a, "-hp3state");
             // M4.7 test tooling: -predict on|off overrides the OnlinePrediction setting; -netsim oneway,jitter,loss% puts Unity
             // Transport's simulator on this process's end of the link.
             if (Arg(a, "-predict") is string pr && pr.Length > 0) GameSession.PredictionOverride = !pr.Equals("off", StringComparison.OrdinalIgnoreCase) && pr != "0";
@@ -229,7 +243,12 @@ namespace HPRemake.Game
             Lobby.Changed += OnLobbyChanged;
             Lobby.Failed += reason => { if (_wasClient) Ui.ShowJoin(reason); else Ui.ShowNotice(reason); };
             Ui.Lobby = Lobby;
-            Ui.Host = (port, game) => HostLobby(port, false, game == "hp2pc" ? Unreal.Formats.Core.GameId.HP2 : Unreal.Formats.Core.GameId.HP1);
+            Ui.Host = (port, game) => HostLobby(port, false, game switch
+            {
+                "hp3pc" => Unreal.Formats.Core.GameId.HP3,
+                "hp2pc" => Unreal.Formats.Core.GameId.HP2,
+                _ => Unreal.Formats.Core.GameId.HP1
+            });
             Ui.Join = (addr, port) => JoinLobby(addr, port);
             Ui.LeaveSession = () => { string game = _ps1 != null ? _ps1Game : SessionGame; Lobby.Leave(""); EndSession(); BookGame = false; Book?.CloseAll(); ReturnToLauncher(game); };
             Ui.Quit = Quit;
@@ -258,7 +277,7 @@ namespace HPRemake.Game
                 if (Session != null && Session.Options.IsHp2 && Session.Role != NetRole.Client && Hp2Menu != null)
                     return Hp2Menu.IsOpen || Hp2Menu.OpenInGame(Session);
                 // H3.11 round 4: HP3's Esc opens its own in-game menu (Tab_Stats: the objective, Return to Game, Exit Game).
-                if (Session != null && Session.Options.IsHp3 && Session.Role != NetRole.Client) return Ui.ShowHp3Pause();
+                if (Session != null && Session.Options.IsHp3 && Session.Role == NetRole.Offline) return Ui.ShowHp3Pause();
                 if (!BookGame || Session == null || Session.Role == NetRole.Client || Book.Console == null) return false;
                 Book.EscFromGame();
                 return true;
@@ -298,7 +317,8 @@ namespace HPRemake.Game
             Ui.HostMap = Map;
             if (host != null || hostLobby != null)
                 HostLobby(ushort.TryParse(host ?? hostLobby, out var hp) ? hp : GameUi.DefaultPort, host != null,
-                    IsHp2Arg(a) ? Unreal.Formats.Core.GameId.HP2 : Unreal.Formats.Core.GameId.HP1, Arg(a, "-map"));
+                    IsHp3Arg(a) ? Unreal.Formats.Core.GameId.HP3
+                    : IsHp2Arg(a) ? Unreal.Formats.Core.GameId.HP2 : Unreal.Formats.Core.GameId.HP1, Arg(a, "-map"));
             else if (join != null) JoinLobby(join.Length > 0 ? join : "127.0.0.1", GameUi.DefaultPort);
             else if (Arg(a, "-local") != null && IsPs1Arg(a)) StartPs1Level(Arg(a, "-map"), Arg(a, "-game").ToLowerInvariant());
             else if (Arg(a, "-local") != null && IsHp3Arg(a)) StartHp3Level(Map, Arg(a, "-players") is string pl3 && int.TryParse(pl3, out var pn3) ? pn3 : 1);
@@ -333,6 +353,11 @@ namespace HPRemake.Game
             _wasClient = false;
             BookGame = false;
             Book?.CloseAll();
+            if (game == Unreal.Formats.Core.GameId.HP3 && GameContentSource.SharedHp3 == null)
+            {
+                Ui.ShowStart("hp3pc", 1, "Set the HP3 game data folder in the launcher before hosting.");
+                return;
+            }
             if (!Lobby.Host(port, string.IsNullOrEmpty(map) ? null : map, game)) { Ui.ShowMainMenu(); Ui.ShowNotice(Lobby.Notice); return; }
             if (startNow) Lobby.StartGame(); else Ui.ShowLobby();
         }
@@ -452,7 +477,7 @@ namespace HPRemake.Game
             int players = Lobby.IsHost ? Lobby.LocalSeats
                         : Session != null ? Mathf.Max(Book.LocalPlayers, Session.Locals.Players.Count) : Book.LocalPlayers;
             string from = Ui.CurrentPage, fromGame = Ui.LauncherGame;
-            Ui.LevelGame = Lobby.IsHost ? (Lobby.State.Game == LobbyGame.HP2 ? "hp2pc" : "hp1pc")
+            Ui.LevelGame = Lobby.IsHost ? GameUi.LobbyGameId(Lobby.State.Game)
                          : Session != null ? (Session.Options.IsHp3 ? "hp3pc" : Session.Options.IsHp2 ? "hp2pc" : "hp1pc")
                          : fromGame == "hp2pc" || fromGame == "hp3pc" ? fromGame : "hp1pc";
             bool fromLauncher = Ui.IsLauncherScreen;
@@ -478,7 +503,7 @@ namespace HPRemake.Game
         public void StartChosenLevel(string map, int players)
         {
             if (string.IsNullOrEmpty(map) || Lobby.IsClient) return;
-            if (Lobby.IsHost && Lobby.State.Game == LobbyGame.HP2)
+            if (Lobby.IsHost && Lobby.State.Game != LobbyGame.HP1)
             {
                 Ui.CloseMenu();
                 if (Lobby.Phase == LobbyPhase.InGame) Lobby.BackToLobby();
@@ -596,7 +621,7 @@ namespace HPRemake.Game
         /// <paramref name="players"/> local players (co-op 2/3 take Ron/Hermione, H3D1). HP3's front end (GUI.u) is not
         /// ported (H3.9): Esc opens our pause menu.
         /// </summary>
-        public void StartHp3Level(string map, int players)
+        public void StartHp3Level(string map, int players, int selectedSlot = 0)
         {
             Lobby.Leave("");
             Ui.CloseMenu();
@@ -608,9 +633,12 @@ namespace HPRemake.Game
             {
                 Map = string.IsNullOrEmpty(map) || !map.StartsWith("HP3", StringComparison.OrdinalIgnoreCase) ? "HP3_Adv1Express" : map,
                 Game = Unreal.Formats.Core.GameId.HP3,
+                SelectedSlot = selectedSlot,
                 MaxLocalPlayers = n, ReservedLocalPlayers = n, AutoJoinKeyboard = kb,
                 JoinGamepads = Gamepad.all.Take(Mathf.Max(0, kb ? n - 1 : n)).ToArray(),
+                Hp3GameState = Hp3StateOverride,   // H3.CHK tooling (-hp3state): the first level only
             };
+            Hp3StateOverride = null;
             StartSession(opt);
             SettingsService.Instance?.Set(x => x.LastPlayedGame = "hp3pc");
         }
@@ -954,6 +982,8 @@ namespace HPRemake.Game
             _quitting = true;
             if (_camLog != null) { PlayerView.Placed -= LogCamera; _camLog.Dispose(); _camLog = null; }
             if (_animLog != null) { _animLog.Dispose(); _animLog = null; }
+            if (_animLogAll != null) { _animLogAll.Dispose(); _animLogAll = null; }
+            FlushSoundLog();
             Lobby.Leave("");
             EndSession();
             StartCoroutine(QuitWhenReleased());
@@ -989,7 +1019,41 @@ namespace HPRemake.Game
         }
 
         bool _autoSkipCuts, _autoIdle, _autoStopGo, _autoCast, _autoStrafe;
-        StreamWriter _animLog;
+        StreamWriter _animLog, _animLogAll;
+        string _soundLog;
+
+        /// <summary>H3.CHK tooling (-hp3state): the game state an HP3 map started from the command line loads with (null: the map's own).</summary>
+        public static string Hp3StateOverride;
+
+        /// <summary>-animlogall: every 6th rendered frame, each drawn mesh actor's simulated sequence/frame/rate next to what
+        /// the presenter drew (sequence, time) and where it is — frozen or T-posed actors show as a drawn time that stops
+        /// while the actor moves or the simulated frame advances (H3.CHK).</summary>
+        void LogAllAnimations()
+        {
+            if (_animLogAll == null || Session?.Poses == null || Session.Presenter == null || Time.frameCount % 6 != 0) return;
+            var ids = new List<int>();
+            Session.Poses.CollectIds(ids);
+            foreach (var id in ids)
+            {
+                if (!Session.Poses.TryGetPose(id, out var s) || string.IsNullOrEmpty(s.Mesh)) continue;
+                var an = Session.Presenter.AnimatorOf(id);
+                _animLogAll.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5},{6:0.000},{7:0.000},{8},{9:0.000},{10},{11:0.0},{12:0.0},{13:0.0},{14}",
+                    Time.frameCount, Session.Poses.CurrentTick, id, s.ClassName, s.Name, s.AnimSequence, s.AnimFrame, s.AnimRate,
+                    an != null ? an.SequenceName : "-", an != null ? an.Time : 0f, Session.Presenter.AnimSource(id), s.X, s.Y, s.Z, s.Hidden ? 1 : 0));
+            }
+            if (Time.frameCount % 120 == 0) _animLogAll.Flush();
+        }
+
+        /// <summary>-soundlog: the audio presenter's sound events so far appended to the file (H3.CHK).</summary>
+        void FlushSoundLog()
+        {
+            if (string.IsNullOrEmpty(_soundLog) || Session?.Audio == null) return;
+            var log = Session.Audio.EventLog;
+            if (log == null) { Session.Audio.EventLog = new List<string>(); return; }
+            if (log.Count == 0) return;
+            try { File.AppendAllLines(_soundLog, log); } catch (Exception e) { Debug.LogWarning($"[Game] sound log: {e.Message}"); }
+            log.Clear();
+        }
 
         /// <summary>Test tooling (hp1net item 3, -animlog): per rendered frame, every player pawn's simulated sequence and
         /// frame next to the sequence and time the presenter drew (HP2-models option: the resolved HP2 sequence).</summary>
@@ -1019,6 +1083,8 @@ namespace HPRemake.Game
             // O2 (tooling): an HP2 host's automation pads press HP2's own skip key while player 1 watches a scene.
             if (_autoSkipCuts && Session != null && Session.Role != NetRole.Client && Session.Hp2Sim != null) Session.AutoSkipHp2 = true;
             AutoReloadAndKill();
+            Hp3Triggers();
+            DumpTextures();
             SimProfile();
             AutoProvoke();   // -provokeat (GameApp.Coop.cs, O2 round 3b)
             AutoLevitate();   // -levat (GameApp.Coop.cs)
@@ -1030,6 +1096,77 @@ namespace HPRemake.Game
 
         float _reloadAt = ArgFloat("-reloadafter");
         readonly List<(float at, int slot)> _killAt = ArgKills();
+        readonly List<(float at, string ev)> _hp3Triggers = ArgHp3Triggers();
+
+        /// <summary>-dumptex Package.Group.Name@file.png[,…] (H3.CHK round 3 diagnostics, test only): once the level is loaded,
+        /// the uploaded texture as the GPU has it (blitted to a render target and read back) is written as PNG.</summary>
+        string _dumpTex = Arg(Environment.GetCommandLineArgs(), "-dumptex");
+
+        void DumpTextures()
+        {
+            if (_dumpTex == null || Session?.Level?.Source == null || Time.timeSinceLevelLoad < 3f) return;
+            string spec = _dumpTex;
+            _dumpTex = null;
+            foreach (var part in spec.Split(','))
+            {
+                int at = part.LastIndexOf('@');
+                if (at <= 0) continue;
+                try
+                {
+                    var t = Session.Level.Source.Textures.Get(part.Substring(0, at));
+                    if (t?.Texture == null) { Debug.LogWarning($"[GameApp] -dumptex {part}: no texture"); continue; }
+                    var rt = RenderTexture.GetTemporary(t.Texture.width, t.Texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                    Graphics.Blit(t.Texture, rt);
+                    File.WriteAllBytes(part.Substring(at + 1), CaptureUtil.ReadPng(rt));
+                    RenderTexture.ReleaseTemporary(rt);
+                    Debug.Log($"[GameApp] -dumptex {part}: {t.Texture.width}x{t.Texture.height} {t.Texture.format} (decoded {t.Data?.Format})");
+                }
+                catch (Exception ex) { Debug.LogWarning($"[GameApp] -dumptex {part}: {ex.Message}"); }
+            }
+        }
+
+        /// <summary>-hp3trigger Event@s[,Event@s…] (H3.CHK2 test tooling, not the original): at s seconds of simulation the HP3 hero
+        /// triggers that event (e.g. a cut scene's tag, 8700ADV5AtShack) inside a sim tick.</summary>
+        static List<(float, string)> ArgHp3Triggers()
+        {
+            var r = new List<(float, string)>();
+            if (Arg(Environment.GetCommandLineArgs(), "-hp3trigger") is string s)
+                foreach (var part in s.Split(','))
+                {
+                    int at = part.LastIndexOf('@');
+                    if (at > 0 && float.TryParse(part.Substring(at + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out var t)) r.Add((t, part.Substring(0, at)));
+                }
+            return r;
+        }
+
+        void Hp3Triggers()
+        {
+            if (_hp3Triggers.Count == 0 || Session?.Hp3Sim == null || Session.Role == NetRole.Client) return;
+            // Installed once the HP3 world exists; each fires inside the first sim tick at or after its time (s × 60 ticks of
+            // the world: reproducible whatever the loading time).
+            for (int i = _hp3Triggers.Count - 1; i >= 0; i--)
+            {
+                string ev = _hp3Triggers[i].ev;
+                long atTick = (long)(_hp3Triggers[i].at * 60f);
+                _hp3Triggers.RemoveAt(i);
+                var w = Session.Hp3Sim.World;
+                var prev = w.TickTimer;
+                bool done = false;
+                Action<HP.Sim.Engine.Actor, long> hook = null;
+                hook = (a, t) =>
+                {
+                    prev?.Invoke(a, t);
+                    if (done || w.FrameCount < atTick) return;
+                    done = true;
+                    if (w.TickTimer == hook) w.TickTimer = prev;
+                    var hero = w.Level?.PlayerHeroActor;
+                    if (hero == null) { Debug.LogWarning($"[GameApp] -hp3trigger {ev}: no hero"); return; }
+                    hero.TriggerEvent(new HP.Sim.Name(ev), hero, hero);
+                    Debug.Log($"[GameApp] -hp3trigger {ev} at tick {w.FrameCount}");
+                };
+                w.TickTimer = hook;
+            }
+        }
 
         // PERF round 3 (diagnostics only; off unless -simprofile <seconds>): the level tick per actor class in this player
         // (World.TickTimer, as PerfDiagTests.Hp2TickByClass in .NET), logged every <seconds> s ("[SimProfile]").
@@ -1233,6 +1370,7 @@ namespace HPRemake.Game
                 }
             }
             if (_lobbyStartAt >= 0 && Time.unscaledTime >= _lobbyStartAt && Lobby.IsHost && Lobby.Phase == LobbyPhase.Lobby) { _lobbyStartAt = -1; Lobby.StartGame(); }
+            if (_soundLog != null && Time.frameCount % 30 == 0) FlushSoundLog();
             if (_statusLog != null && Time.unscaledTime >= _nextLog)
             {
                 _nextLog = Time.unscaledTime + 0.5f;
@@ -1290,8 +1428,42 @@ namespace HPRemake.Game
             }
         }
 
+        readonly List<string> _lateShots = new List<string>();
+        LateShotTaker _lateShotTaker;
+
+        /// <summary>
+        /// H3.CHK round 3 (capture tooling): a -batchmode player renders its views for a shot with Camera.Render. Taken in
+        /// Update, that render missed everything the presenters draw with Graphics.RenderMesh in their LateUpdate (the HP3
+        /// emitters — the DungeonHUB wall torches' flames, spell effects, sparkles —, HP1 particles, blob shadows): those
+        /// batches are submitted for the frame's cameras and were gone by the next Update. The shot now waits for the end
+        /// of the frame's LateUpdates (a helper ordered after every presenter).
+        /// </summary>
+        [DefaultExecutionOrder(32000)]
+        sealed class LateShotTaker : MonoBehaviour
+        {
+            public GameApp App;
+            void LateUpdate()
+            {
+                if (App == null || App._lateShots.Count == 0) return;
+                var files = App._lateShots.ToArray();
+                App._lateShots.Clear();
+                foreach (var f in files) App.ShotNow(f);
+            }
+        }
+
         /// <summary>A screenshot: the screen, or with -capture the composed view/UI textures.</summary>
         public void Shot(string file)
+        {
+            if (_capture && Application.isBatchMode && Session != null)
+            {
+                if (_lateShotTaker == null) { _lateShotTaker = gameObject.AddComponent<LateShotTaker>(); _lateShotTaker.App = this; }
+                _lateShots.Add(file);
+                return;
+            }
+            ShotNow(file);
+        }
+
+        void ShotNow(string file)
         {
             if (!_capture) { ScreenCapture.CaptureScreenshot(file); return; }
             try
@@ -1425,6 +1597,10 @@ namespace HPRemake.Game
                 }
             }
             AppendCoopWingStatus(sb);   // wb= / lev= (GameApp.Coop.cs)
+            // H3.CHK round 3 (diagnostics): HP3 emitters — live systems / particles drawn last frame / the classes drawn most.
+            if (Session.Ue2Emitters != null && Session.Ue2Emitters.LiveEmitters > 0)
+                sb.Append(",ue2fx=").Append(Session.Ue2Emitters.LiveEmitters).Append('/').Append(Session.Ue2Emitters.LiveParticles).Append('/')
+                  .Append(string.Join("|", Session.Ue2Emitters.DrawnByClass.Where(kv => kv.Key.IndexOf('#') < 0).OrderByDescending(kv => kv.Value).Take(4).Select(kv => kv.Key + ":" + kv.Value)));
             Session.Cost.Reset();
             var ids = new System.Collections.Generic.List<int>();
             Session.Poses?.CollectIds(ids);

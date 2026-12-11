@@ -117,7 +117,7 @@ namespace HPRemake.Tests
             if (hp3 == null) Assert.Ignore("HP3 install missing");
             string dir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(hp3)), "work", "logs", "unity", "hp3_unity", "challenge_local_coop");
             Directory.CreateDirectory(dir);
-            foreach (string map in new[] { "HP3_Ch1CarpeRetractum", "HP3_Ch2Draconifors" })
+            foreach (string map in new[] { "HP3_Ch1CarpeRetractum", "HP3_Ch2Draconifors", "HP3_Ch3Glacius" })
             {
                 var r = new Run { Dir = dir };
                 yield return Start(r, map, 3);
@@ -167,6 +167,174 @@ namespace HPRemake.Tests
                     Finish(r, map);
                 }
                 yield return Frames(2);
+            }
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Hp3Polish_ReloadDoesNotRestoreRemovedLocalPlayer()
+        {
+            var r = new Run { Dir = Path.Combine(Path.GetTempPath(), $"hpremake_local_reseat_{Guid.NewGuid():N}") };
+            Directory.CreateDirectory(r.Dir);
+            try
+            {
+                yield return Start(r, "HP3_Ch3Glacius", 3);
+                r.S.Saves = new SaveStore(r.Dir);
+                Assert.That(r.Sim.HasPlayer(2), Is.True);
+                Assert.That(r.S.SaveTo(0, "test"), Is.True, r.S.Message);
+
+                var leaving = r.S.Locals.Players.Single(p => p.Slot == 2);
+                r.S.Locals.Leave(leaving);
+                Assert.That(r.Sim.HasPlayer(2), Is.False);
+                Assert.That(r.S.LoadFrom(0), Is.True, r.S.Message);
+                Assert.That(r.Sim.HasPlayer(0) && r.Sim.HasPlayer(1), Is.True);
+                Assert.That(r.Sim.HasPlayer(2), Is.False, "loading a three-seat save must not restore a removed local player");
+            }
+            finally
+            {
+                if (r.S != null) Finish(r, "local_reseat");
+            }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Hp3Polish_QuickSaveDuringSharedCutscene()
+        {
+            var r = new Run { Dir = OutDir("cutscene_quicksave") };
+            try
+            {
+                yield return Start(r, "HP3_Ch1CarpeRetractum", 3);
+                r.S.Saves = new SaveStore(Path.Combine(Path.GetTempPath(), $"hpremake_cutscene_{Guid.NewGuid():N}"));
+                for (int i = 0; i < 60 * 15 && (i < 90 || r.Sim.LockedCutSceneSlot() < 0); i++) r.S.Runner.StepOnce();
+                var scene = KWCutScene.Playing(r.W);
+                Assert.That(scene, Is.Not.Null);
+                yield return Frames(2);
+                Assert.That(r.S.SingleCutSceneView, Is.True);
+                Assert.That(r.S.SaveTo(SaveStore.QuickSlot, "quick"), Is.True, r.S.Message);
+                for (int i = 0; i < 120; i++) r.S.Runner.StepOnce();
+                Assert.That(r.S.LoadFrom(SaveStore.QuickSlot), Is.True, r.S.Message);
+                Assert.That(KWCutScene.Playing(r.W)?.ScriptFileName, Is.EqualTo(scene.ScriptFileName));
+                int quiet = 0;
+                for (int i = 0; i < 60 * 120 && quiet < 150; i++)
+                {
+                    r.S.Runner.StepOnce();
+                    quiet = KWCutScene.Playing(r.W) == null ? quiet + 1 : 0;
+                }
+                Assert.That(quiet, Is.EqualTo(150), "the opening scenes should hand control back");
+                yield return Frames(3);
+                Assert.That(r.S.SingleCutSceneView, Is.False);
+                Assert.That(r.S.Locals.Players.Count, Is.EqualTo(3));
+                Assert.That(r.S.Locals.Players.All(p => p.View.Camera.enabled && p.View.FollowSlot == -1), Is.True);
+                Assert.That(r.S.Locals.Players.All(p => r.Sim.ViewPawnOf(p.Slot) is HPHeroPawn pawn && !pawn.bHidden), Is.True);
+            }
+            finally { Finish(r, "cutscene_quicksave"); }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Hp3Polish_GlaciusABridgeDrawsSwitchMaterials()
+        {
+            var r = new Run { Dir = OutDir("glacius_switch_materials") };
+            try
+            {
+                yield return Start(r, "HP3_Ch3Glacius");
+                var scene = r.S.Level;
+                var textures = scene.BspRoot.GetComponentsInChildren<Renderer>()
+                    .SelectMany(renderer => renderer.sharedMaterials)
+                    .Where(material => material != null && material.mainTexture != null)
+                    .Select(material => material.mainTexture).Distinct().ToArray();
+                Assert.That(textures, Has.None.EqualTo(scene.Source.Textures.Missing));
+                Assert.That(textures.Any(t => t.name.EndsWith("floor_fire_GL", StringComparison.OrdinalIgnoreCase)), Is.True);
+                Assert.That(textures.Any(t => t.name.StartsWith("HP3_Gameplay.waterfall.GlaciusWet", StringComparison.OrdinalIgnoreCase)), Is.True);
+                var placedMeshTextures = scene.ActorRoot.GetComponentsInChildren<MeshRenderer>()
+                    .SelectMany(renderer => renderer.sharedMaterials)
+                    .Where(material => material != null && material.mainTexture != null)
+                    .Select(material => material.mainTexture).Distinct().ToArray();
+                Assert.That(placedMeshTextures, Has.None.EqualTo(scene.Source.Textures.Missing));
+                Assert.That(placedMeshTextures.Any(t => t.name.Equals("Engine.DefaultTexture", StringComparison.OrdinalIgnoreCase)), Is.True);
+
+                for (int i = 0; i < 60 * 120 && (i < 120 || KWCutScene.Playing(r.W) != null); i++) r.S.Runner.StepOnce();
+                yield return Frames(3);
+                r.Shot("bridge_materials");
+
+                const string waterfallShader = "HP3_MaterialSwitch_HW.waterfall.HP3_Glacius_Switch_Shader_01";
+                var waterfall = scene.BspRoot.GetComponentsInChildren<Renderer>()
+                    .SelectMany(renderer => renderer.sharedMaterials)
+                    .Where(material => material != null && material.name == waterfallShader).Distinct().ToArray();
+                Assert.That(waterfall, Is.Not.Empty);
+                var liquid = r.Sim.Snapshot();
+                var hero = r.Sim.ViewPawnOf(0);
+                r.W.FindActor("MaterialTrigger4").Trigger(hero, hero);
+                yield return Frames(3);
+                foreach (var material in waterfall)
+                    Assert.That(material.mainTexture.name, Does.EndWith(".GL_stone_streaktrack").IgnoreCase);
+                r.Sim.Restore(liquid);
+                yield return Frames(3);
+                foreach (var material in waterfall)
+                    Assert.That(material.mainTexture.name, Does.StartWith("HP3_Gameplay.waterfall.GlaciusWet").IgnoreCase);
+            }
+            finally
+            {
+                Finish(r, "bridge_materials");
+            }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Hp3Polish_GlaciusPartyHealthAndTravel()
+        {
+            var r = new Run { Dir = OutDir("glacius_party_health") };
+            try
+            {
+                yield return Start(r, "HP3_Ch3Glacius", 3);
+                for (int i = 0; i < 60 * 120 && (i < 120 || KWCutScene.Playing(r.W) != null); i++) r.S.Runner.StepOnce();
+                var guest = r.Sim.ViewPawnOf(2) as HPHeroPawn;
+                Assert.That(guest, Is.TypeOf<Hermione>());
+                int healthy = guest.Health;
+                guest.TakeDamage(10, null, guest.Location, HP.Sim.Vector.Zero, "DementorFrostDamage");
+                for (int i = 0; i < 30; i++) r.S.Runner.StepOnce();
+                yield return Frames(3);
+
+                Assert.That(guest.Health, Is.EqualTo(healthy - 10));
+                var drawn = Hp3HudRenderer.LastItems(0);
+                Assert.That(drawn, Does.Contain("health "));
+                foreach (var slot in new[] { 1, 2 }) Assert.That(drawn, Does.Contain(r.Sim.ViewPawnOf(slot).Label));
+                r.Shot("guest_health");
+
+                var pickup = r.W.AllActors<ChallengeStar>("GLS01").Single();
+                pickup.SpawnCopy(r.Sim.ViewPawnOf(0));
+                Assert.That(Hp3Game.ChallengeStarManagerOf(r.W).HasChallengeStarBeenFound("GLS01"), Is.True);
+                Hp3Game.ServerTravel(r.W, "HP3_Ch3GlaciusB");
+                r.S.Runner.StepOnce();
+                yield return Frames(3);
+
+                Assert.That(r.Sim.Map, Is.EqualTo("HP3_Ch3GlaciusB").IgnoreCase);
+                Assert.That(Hp3Game.ChallengeStarManagerOf(r.W).HasChallengeStarBeenFound("GLS01"), Is.True);
+                for (int i = 0; i < 150; i++) r.S.Runner.StepOnce();
+                yield return Frames(3);
+                var arrived = (HPHeroPawn)r.Sim.ViewPawnOf(2);
+                Assert.That(arrived, Is.TypeOf<Hermione>());
+                Assert.That(arrived.Health, Is.EqualTo(healthy - 10));
+                var lead = r.W.Level.PlayerHeroActor;
+                Assert.That(r.S.Locals.Players.All(p => p.View.Camera.enabled && p.View.FollowSlot == -1), Is.True);
+                foreach (var slot in new[] { 1, 2 })
+                    Assert.That((r.Sim.ViewPawnOf(slot).Location - lead.Location).Size(), Is.LessThan(150f));
+                r.Shot("part_b_arrival");
+
+                r.S.Saves = new SaveStore(Path.Combine(Path.GetTempPath(), $"hpremake_glacius_coop_{Guid.NewGuid():N}"));
+                r.S.SelectedSlot = 2;
+                Assert.That(r.S.SaveTo(2, "savepoint", true), Is.True, r.S.Message);
+                int checkpointTick = r.Sim.Tick;
+                arrived.KillPawn();
+                for (int i = 0; i < 600 && !r.S.Runner.Paused; i++) r.S.Runner.StepOnce();
+                Assert.That(r.S.Runner.Paused, Is.True);
+                yield return Frames(3);
+
+                Assert.That(r.Sim.Tick, Is.EqualTo(checkpointTick));
+                Assert.That(r.S.LoadLog.Single(), Does.StartWith("2:HP3_Ch3GlaciusB").IgnoreCase);
+                Assert.That(Hp3Game.ChallengeStarManagerOf(r.W).HasChallengeStarBeenFound("GLS01"), Is.True);
+                foreach (var slot in new[] { 0, 1, 2 }) Assert.That(r.Sim.ViewPawnOf(slot), Is.InstanceOf<HPHeroPawn>());
+                Assert.That(r.Sim.ViewPawnOf(2).Health, Is.EqualTo(healthy - 10));
+            }
+            finally
+            {
+                Finish(r, "glacius_party_health");
             }
         }
 
@@ -721,8 +889,10 @@ namespace HPRemake.Tests
                             pres.Ue2ChannelsNow.TryGetValue(h.ActorId, out var ch);
                             var an = pres.AnimatorOf(h.ActorId);
                             float maxA = 0f;
-                            foreach (var part in (ch ?? "").Split(' '))
-                                if (part.StartsWith("a=") && float.TryParse(part.Substring(2), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float a)) maxA = Mathf.Max(maxA, a);
+                            // FB1210 V1: the movement channel blending in/out (stage 4) is not a cast pose.
+                            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ch ?? "", @"(\d+):\S+ a=([0-9.]+)"))
+                                if (int.Parse(m.Groups[1].Value) != HPRemake.Simulation.Hp3Simulation.MovementBlendStage
+                                    && float.TryParse(m.Groups[2].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float a)) maxA = Mathf.Max(maxA, a);
                             string seq = an != null ? an.SequenceName : "-";
                             string line = $"cut {cuts} +{k - cutStart}: {h.ObjectName} state {h.GetStateName()} sim anim {h.AnimSequence} cast ch {h.CastChSeq0}@{h.CastChAlpha0:0.00} {h.CastChSeq1}@{h.CastChAlpha1:0.00}; drawn base {seq}, drawn channels [{ch}]";
                             r.Note(line);

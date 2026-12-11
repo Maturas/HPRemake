@@ -85,6 +85,8 @@ namespace HP.Game.HP3.kwGame
             foreach (var t in AllActors<CutSceneTrigger>()) t.PostPersistentDataRestored();
             foreach (var cs in AllActors<HP.Game.HP3.HGame.ChallengeStar>()) cs.PostPersistentDataRestored();
             foreach (var hg in AllActors<HP.Game.HP3.HGame.HippoFlyGame>()) hg.PostPersistentDataRestored();   // hp3content4
+            foreach (var vi in AllActors<HP.Game.HP3.HGame.VI_PortraitPassword>()) vi.PostPersistentDataRestored();   // H3.25
+            foreach (var vi in AllActors<HP.Game.HP3.HGame.VI_WizardCard>().ToList()) vi.PostPersistentDataRestored();   // H3.27: the shop's cards, the final card
             foreach (var s in AllActors<PlayerStart>())
             {
                 if (s.Event.IsNone || !s.bInCurrentGameState) continue;
@@ -163,11 +165,8 @@ namespace HP.Game.HP3.kwGame
                         self.SendPlayerStartEvent();
                         if (self.bAlterPlayerPawnState) self.Level.PlayerHeroActor?.GotoState(Name.None);
                         self.bFinishedManufacturing = true;
-                        if (!self.AllActors<KWHeroController>().Any(c => c.PlayerIndex > 0))
-                        {
-                            self.StartupPartyPlaced = true;
-                            return Stop;
-                        }
+                        // Network seats can arrive after the host has started the opening scene.
+                        // Gather whoever is present when the scene finishes.
                         self.Sleep(0f);
                         return 2;
                     case 2:

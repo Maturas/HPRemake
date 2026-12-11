@@ -36,6 +36,12 @@ namespace HP.Sim
         /// at a held party volume. Read by World.CoopSync; no game class reacts to it.
         /// </summary>
         public const uint ExecCoopTeleport = 0x01000000u;
+        /// <summary>
+        /// HP3: ExecCustom bit (an edge: the tick the Use button went down, DeviceButtons.Use) for HP3 defuser.ini's
+        /// "Enter = Use | BypassCutscene | EndCreaturePossess" — read by HGame.HPHeroController as exec EndCreaturePossess
+        /// (the cut-scene bypass of the same key is the presentation's, Hp3HudOverlay). hp3content11.
+        /// </summary>
+        public const uint ExecHp3Use = 0x00800000u;
         // HP1 broom input variables (HPBase.baseHarry `input` vars, bound in DefUser.ini; M4.8): axes for mouse/joystick,
         // buttons for keyboard/digital pad.
         public float aBroomYaw, aBroomPitch;

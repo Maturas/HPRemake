@@ -390,6 +390,41 @@ namespace HP.Sim.Collision
             return res;
         }
 
+        /// <summary>
+        /// UModel::BoxLeaves (UE2; called by AActor::UpdateRenderData, HP3 Engine.dll thunk !0x10304971, with the actor's
+        /// render bounding box → AActor.Leaves): the BSP leaves (non-solid: iLeaf ≠ −1) the box touches. The renderer
+        /// draws an actor only in its visible leaves, so an actor whose box lies wholly in solid space has none and is
+        /// never drawn. A box straddling a node's plane goes down both sides. Returns true as soon as one leaf is found
+        /// when <paramref name="anyOnly"/>.
+        /// </summary>
+        public bool BoxLeaves(Vector min, Vector max, System.Collections.Generic.List<int> leaves = null, bool anyOnly = false)
+        {
+            if (Nodes.Length == 0) return false;
+            var stack = new System.Collections.Generic.Stack<int>();
+            stack.Push(0);
+            bool found = false;
+            Vector c = (min + max) * 0.5f, e = (max - min) * 0.5f;
+            while (stack.Count > 0)
+            {
+                int iNode = stack.Pop();
+                ref readonly Node n = ref Nodes[iNode];
+                var p = n.Plane;
+                float dist = c.X * p.X + c.Y * p.Y + c.Z * p.Z - p.W;
+                float push = Math.Abs(e.X * p.X) + Math.Abs(e.Y * p.Y) + Math.Abs(e.Z * p.Z);
+                if (dist > -push)
+                {
+                    if (n.iFront != -1) stack.Push(n.iFront);
+                    else if (n.iLeaf1 != -1) { found = true; if (anyOnly) return true; if (leaves != null && !leaves.Contains(n.iLeaf1)) leaves.Add(n.iLeaf1); }
+                }
+                if (dist < push)
+                {
+                    if (n.iBack != -1) stack.Push(n.iBack);
+                    else if (n.iLeaf0 != -1) { found = true; if (anyOnly) return true; if (leaves != null && !leaves.Contains(n.iLeaf0)) leaves.Add(n.iLeaf0); }
+                }
+            }
+            return found;
+        }
+
         // ===============================================================================================
         // Box (extent) checks: FBoxCheckInfo (ctor Engine.dll!0x127210)
 
@@ -474,6 +509,31 @@ namespace HP.Sim.Collision
                 return true;
             }
 
+            /// <summary>
+            /// hp3content8, UE2 worlds only: a brush actor's leaf hull is also clipped by its bounding box (the six slabs as
+            /// HP1's world-model path, in the brush's local space, carried to the world by the owner coords).
+            /// **H3.27: verified against HP3's Engine.dll** — the box line recursion (thunk_FUN_10541d00) and point recursion
+            /// (thunk_FUN_10540ad0) read the hull's box after its planes (thunk_FUN_1053f2d0, untransformed) and, with owner
+            /// coords, clip by the same six slabs (−Z 0.1 − Min.Z, +Z Max.Z + 0.1, −X 0.1 − Min.X, +X Max.X − 0.1,
+            /// −Y 0.1 − Min.Y, +Y Max.Y − 0.1, in this order) each FPlane::TransformByUsingAdjointT by the owner's matrix;
+            /// without owner coords, the untransformed slabs (as HP1). (The adjoint transform equals the ortho one used here
+            /// for the brushes' rotation + translation coords.) HP1's Engine.dll applies the box only without owner coords; with
+            /// HP1's rule a non-box brush's slanted face, pushed by the extent and lacking its axial cap, reaches ~100 uu past
+            /// the brush (HP3_Adv2ExpPatronum's BlockingVolume10, a 5-sided wedge behind the secret bookcase, sealed the
+            /// practice room's only exit). HP1/HP2 worlds keep HP1's rule.
+            /// </summary>
+            bool Ue2BrushBox => Owner?.XLevel != null && Owner.XLevel.IsUE2;
+
+            Plane LocalBoxPlane(int k) => k switch
+            {
+                0 => new Plane(0f, 0f, -1f, 0.1f - BoxMin.Z),
+                1 => new Plane(0f, 0f, 1f, BoxMax.Z + 0.1f),
+                2 => new Plane(-1f, 0f, 0f, 0.1f - BoxMin.X),
+                3 => new Plane(1f, 0f, 0f, BoxMax.X - 0.1f),
+                4 => new Plane(0f, -1f, 0f, 0.1f - BoxMin.Y),
+                _ => new Plane(0f, 1f, 0f, BoxMax.Y - 0.1f),
+            };
+
             float Push(Plane p)
             {
                 float x = Ext.X * p.X; if (x < 0f) x = -x;
@@ -536,6 +596,9 @@ namespace HP.Sim.Collision
                     if (!ClipLine(new Plane(0f, -1f, 0f, 0.1f - BoxMin.Y), -1)) return;
                     if (!ClipLine(new Plane(0f, 1f, 0f, BoxMax.Y - 0.1f), -1)) return;
                 }
+                else if (Ue2BrushBox)
+                    for (int k = 0; k < 6; k++)
+                        if (!ClipLine(CoordsOps.TransformPlaneByOrtho(LocalBoxPlane(k), C), -1)) return;
                 if (!Bevels(true)) return;
                 if (-1f < T0 && T0 < T1 && 0f < T1)
                 {
@@ -614,6 +677,9 @@ namespace HP.Sim.Collision
                     if (!ClipPoint(new Plane(0f, -1f, 0f, 0.1f - BoxMin.Y), -1)) return result;
                     if (!ClipPoint(new Plane(0f, 1f, 0f, BoxMax.Y - 0.1f), -1)) return result;
                 }
+                else if (Ue2BrushBox)
+                    for (int k = 0; k < 6; k++)
+                        if (!ClipPoint(CoordsOps.TransformPlaneByOrtho(LocalBoxPlane(k), C), -1)) return result;
                 if (!Bevels(false)) return result;
                 return false;
             }

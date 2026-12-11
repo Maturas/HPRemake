@@ -23,11 +23,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VI_CauldronCake.Purchased (overrides HGame.VendorItem.Purchased)</summary>
-        public override void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VI_CauldronCake.Purchased"); }
-        /// <summary>HGame.VI_CauldronCake.IsValid (overrides HGame.VendorItem.IsValid)</summary>
-        public override bool IsValid() { global::HP.Game.HP3.Unported.Call("HGame.VI_CauldronCake.IsValid"); return default; }
-        /// <summary>HGame.VI_CauldronCake.Tick (overrides HP.Sim)</summary>
-        public override void Global_Tick(float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.VI_CauldronCake.Tick"); }
     }
 }

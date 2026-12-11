@@ -26,7 +26,7 @@ public class Hp3ComcTests
     internal static HippoFlyGame Game(World w) => w.Actors.OfType<HippoFlyGame>().First(g => g.Tag == "HippoFlyGame23");
 
     /// <summary>The flight path's markers in order (the tutorial track's PathManager chain).</summary>
-    internal static List<PathMarker> Track(World w) => w.Actors.OfType<PathManager>().First(p => p.Tag == "CoMC_PathManager").PathMarkers.Where(m => m != null).ToList();
+    internal static List<PathMarker> Track(World w, string tag = "CoMC_PathManager") => w.Actors.OfType<PathManager>().First(p => p.Tag == tag).PathMarkers.Where(m => m != null).ToList();
 
     /// <summary>How far along the track a point is: marker index + the projection's fraction of its segment.</summary>
     internal static float Progress(List<PathMarker> track, Vector p)
@@ -57,6 +57,16 @@ public class Hp3ComcTests
         public float Axis = 0.3f;
         /// <summary>False: fly the track 600 UU above the markers and leave the rings alone (a losing run).</summary>
         public bool TakeRings = true;
+        /// <summary>H3.26: fly this far above (+) or below (−) a ring's centre (the glide sinks slowly: staying low keeps the
+        /// next, lower ring in reach). 0 for the tutorial tests.</summary>
+        public float RingDZ;
+        /// <summary>H3.26: turn away and flap when the bird stops against an obstacle. Off for the tutorial tests.</summary>
+        public bool Unstick;
+        /// <summary>H3.26: 0 full speed; 1 always held back; 2 held back for a turn sharper than <see cref="SlowTurn"/> or a
+        /// ring more than <see cref="SlowDrop"/> below.</summary>
+        public int Slow;
+        public int SlowTurn = 4000;
+        public float SlowDrop = 150f;
     }
 
     /// <summary>
@@ -64,11 +74,12 @@ public class Hp3ComcTests
     /// track (lined up with its axis), else the next track marker, at the end the finish; the flap button held while the
     /// predicted height is below the target's, and on the ground to take off. Runs until <paramref name="until"/>.
     /// </summary>
-    internal static void Fly(Hp3InsideHubTests.Run r, Pilot pilot, int ticks, Func<bool> until, List<string> log)
+    internal static void Fly(Hp3InsideHubTests.Run r, Pilot pilot, int ticks, Func<bool> until, List<string> log, string trackTag = "CoMC_PathManager", HippoFlyGame game = null)
     {
-        var track = Track(r.w);
-        var rings = r.w.Actors.OfType<HippoRing>().Where(x => x.PathManagerTags.Contains((Name)"CoMC_PathManager")).ToList();
+        var track = Track(r.w, trackTag);
+        var rings = r.w.Actors.OfType<HippoRing>().Where(x => x.PathManagerTags.Contains((Name)trackTag)).ToList();
         var ringProg = rings.ToDictionary(x => x, x => Progress(track, x.Location));
+        int stuck = 0, freeTicks = 0;
         for (int t = 0; t < ticks && !until(); t++)
         {
             var hc = Hp3Game.GetHeroController(r.w);
@@ -90,7 +101,7 @@ public class Hp3ComcTests
                     to.Z = 0f;
                     if (Vector.Dot(axis, to) < 0f) axis = -axis;
                     target -= axis * Math.Min(to.Size() * pilot.Axis, 600f);
-                    target.Z = next.Location.Z;
+                    target.Z = next.Location.Z + pilot.RingDZ;
                 }
                 else
                 {
@@ -103,9 +114,20 @@ public class Hp3ComcTests
                 int want = (int)(MathF.Atan2(dy, dx) * 32768f / MathF.PI);
                 int err = Wrap(want - hc.Camera.Rotation.Yaw);
                 din.aTurn = Math.Clamp(err / pilot.TurnGain, -1f, 1f);
-                if (p.Location.Z + p.Velocity.Z * pilot.Lead < target.Z || p.Physics == EPhysics.PHYS_Walking) din.Buttons |= DeviceButtons.Jump;
+                // H3.26: hold back (the flight's slow speed, MinFlySpeed2d) for a sharp turn or a ring well below.
+                if (pilot.Slow == 1 || pilot.Slow == 2 && next != null && (Math.Abs(err) > pilot.SlowTurn || p.Location.Z - target.Z > pilot.SlowDrop)) din.aForward = -1f;
+                bool flap = p.Location.Z + p.Velocity.Z * pilot.Lead < target.Z;
+                if (pilot.Unstick)
+                {
+                    // H3.26: the bird stopped against a tree or a wall (no speed over ground for 0.75 s): a second of
+                    // flapping while turning right, as a player gets free.
+                    stuck = p.Physics != EPhysics.PHYS_Walking && new Vector(p.Velocity.X, p.Velocity.Y, 0f).Size() < 60f ? stuck + 1 : 0;
+                    if (stuck > 45) { freeTicks = 60; stuck = 0; log.Add(FormattableString.Invariant($"t{r.w.Level.TimeSeconds:0.0} stuck at ({p.Location.X:0},{p.Location.Y:0},{p.Location.Z:0}): turning away")); }
+                    if (freeTicks > 0) { freeTicks--; flap = true; din.aTurn = 1f; }
+                }
+                if (flap || p.Physics == EPhysics.PHYS_Walking) din.Buttons |= DeviceButtons.Jump;
                 if (t % 120 == 0)
-                    log.Add(FormattableString.Invariant($"t{r.w.Level.TimeSeconds:0.0} at ({p.Location.X:0},{p.Location.Y:0},{p.Location.Z:0}) v ({p.Velocity.X:0},{p.Velocity.Y:0},{p.Velocity.Z:0}) {p.Physics} prog {prog:0.00} ring {next?.ObjectName} score {Game(r.w).CurGame.Score}"));
+                    log.Add(FormattableString.Invariant($"t{r.w.Level.TimeSeconds:0.0} at ({p.Location.X:0},{p.Location.Y:0},{p.Location.Z:0}) v ({p.Velocity.X:0},{p.Velocity.Y:0},{p.Velocity.Z:0}) {p.Physics} prog {prog:0.00} ring {next?.ObjectName} score {(game ?? Game(r.w)).CurGame.Score}"));
             }
             r.Step(new[] { din });
         }
@@ -130,7 +152,10 @@ public class Hp3ComcTests
     /// follows, sets GState060 and changes level to HP3_InsideHub. ≈70 s of flight.
     /// </summary>
     [SkippableFact]
-    public void Comc040_FliesTheTutorialTrackToTheInsideHubByInput()
+    public void Comc040_FliesTheTutorialTrackToTheInsideHubByInput() => PlayLessonWhole();
+
+    /// <summary>The test's play; returns the world at its end (H3.28: <see cref="Hp3LongRouteTests"/>).</summary>
+    internal World PlayLessonWhole()
     {
         var r = Start(_o);
         Assert.True(r.Played("4072COMCIntro"));
@@ -150,6 +175,7 @@ public class Hp3ComcTests
         Assert.Equal("PostTally", g.GetStateName().ToString());
         Assert.Equal("GState060", r.w.Level.CurrentGameState, ignoreCase: true);
         Assert.StartsWith("HP3_InsideHub", Hp3Game.PendingTravel(r.w), StringComparison.OrdinalIgnoreCase);
+        return r.w;
     }
 
     /// <summary>

@@ -33,6 +33,9 @@ namespace HP.Game.HP3.HGame
             vulnerableToClass = null;
         }
 
+        /// <summary>HGame.HPPawn.AllowEndPossess: true (hp3content11; the controlled creatures override it).</summary>
+        public virtual bool Global_AllowEndPossess(bool bUserIsTryingToEnd) => true;
+
         /// <summary>HGame.HPPawn.Landed: Super; AirControl back to the class default.</summary>
         public override void Global_Landed(Vector HitNormal)
         {

@@ -50,6 +50,7 @@ namespace HPRemake.Game
         public bool ShowHp3Pause()
         {
             if (Session == null || Session.Options == null || !Session.Options.IsHp3 || Session.Hp3Sim == null) return false;
+            if (Session.Hp3Sim.FinalCreditsOpen) return EndHp3Credits();   // H3.25: Esc on the final credits (Credits_OnKeyEvent)
             CloseHp3Pause(false);
             OpenPage("", CloseMenu);
             _page.style.display = DisplayStyle.None;

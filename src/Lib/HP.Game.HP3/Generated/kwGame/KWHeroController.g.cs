@@ -171,8 +171,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void UTraceNat() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.UTraceNat"); }
         /// <summary>kwGame.KWHeroController.showvars (exec)</summary>
         public virtual void showvars() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.showvars"); }
-        /// <summary>kwGame.KWHeroController.NotifyTouch</summary>
-        public virtual void Global_NotifyTouch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.NotifyTouch"); }
         /// <summary>kwGame.KWHeroController.NotifySetNewSlideDirection</summary>
         public virtual void Global_NotifySetNewSlideDirection(global::HP.Sim.Rotator NewRotation) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.NotifySetNewSlideDirection"); }
         /// <summary>kwGame.KWHeroController.PrintFile (exec)</summary>
@@ -237,12 +235,8 @@ namespace HP.Game.HP3.kwGame
         public override void Global_AltFire(float F) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.AltFire"); }
         /// <summary>kwGame.KWHeroController.ToggleCamera (exec)</summary>
         public virtual void ToggleCamera(string S) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.ToggleCamera"); }
-        /// <summary>kwGame.KWHeroController.PreClientTravel (event)</summary>
-        public virtual void PreClientTravel() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PreClientTravel"); }
         /// <summary>kwGame.KWHeroController.DoSmartStartSave</summary>
         public virtual void DoSmartStartSave() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.DoSmartStartSave"); }
-        /// <summary>kwGame.KWHeroController.TravelPostAccept (event)</summary>
-        public virtual void TravelPostAccept() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.TravelPostAccept"); }
         /// <summary>kwGame.KWHeroController.AllowShowMenu</summary>
         public virtual bool AllowShowMenu() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.AllowShowMenu"); return default; }
         /// <summary>kwGame.KWHeroController.ShowMenu (exec)</summary>
@@ -255,12 +249,6 @@ namespace HP.Game.HP3.kwGame
         public virtual void HurtPlayer(global::HP.Sim.Name N) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.HurtPlayer"); }
         /// <summary>kwGame.KWHeroController.FraserIsGod (exec)</summary>
         public virtual void FraserIsGod() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.FraserIsGod"); }
-        /// <summary>kwGame.KWHeroController.ForceTelepitRestart</summary>
-        public virtual void ForceTelepitRestart() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.ForceTelepitRestart"); }
-        /// <summary>kwGame.KWHeroController.CheckForLeaveTrack</summary>
-        public virtual void CheckForLeaveTrack(float dtime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.CheckForLeaveTrack"); }
-        /// <summary>kwGame.KWHeroController.GetNormalBelowFeet</summary>
-        public virtual global::HP.Sim.Vector GetNormalBelowFeet(ref global::HP.Sim.Vector vLineTrace) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.GetNormalBelowFeet"); return default; }
         /// <summary>kwGame.KWHeroController.StopMoviePlayback (exec)</summary>
         public virtual void StopMoviePlayback() { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.StopMoviePlayback"); }
         /// <summary>kwGame.KWHeroController.EnemyKilled</summary>
@@ -320,20 +308,6 @@ namespace HP.Game.HP3.kwGame
         // Not modelled: extends KWHeroController.PlayerWalking (a state of another class); unoverridden functions fall back to the global ones.
         public partial class PlayerSliding : global::HP.Game.HP3.kwGame.KWHeroController.KWHeroControllerState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.EndState"); }
-            public override void Possess(global::HP.Sim.Engine.Controller self, global::HP.Sim.Engine.Pawn aPawn) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.Possess"); }
-            public override void PlayerTick(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.PlayerTick"); }
-            public override bool NotifyPhysicsVolumeChange(global::HP.Sim.Engine.Controller self, global::HP.Sim.Engine.PhysicsVolume NewVolume) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.NotifyPhysicsVolumeChange"); return default; }
-            public override void NotifyTouch(global::HP.Game.HP3.kwGame.KWHeroController self, global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.NotifyTouch"); }
-            public override bool NotifyLanded(global::HP.Sim.Engine.Controller self, global::HP.Sim.Vector HitNormal) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.NotifyLanded"); return default; }
-            public override void NotifySetNewSlideDirection(global::HP.Game.HP3.kwGame.KWHeroController self, global::HP.Sim.Rotator NewRotation) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.NotifySetNewSlideDirection"); }
-            public override void PlayerMove(global::HP.Sim.Engine.PlayerController self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.PlayerMove"); }
-            public override void HandleSlideJump(global::HP.Game.HP3.kwGame.KWHeroController self, float dtime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.HandleSlideJump"); }
-            public override void AdjustForSlideJunction(global::HP.Game.HP3.kwGame.KWHeroController self, float dtime) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.AdjustForSlideJunction"); }
-            public override void ProcessMove(global::HP.Sim.Engine.PlayerController self, float DeltaTime, global::HP.Sim.Vector NewAccel, byte DoubleClickMove, global::HP.Sim.Rotator DeltaRot) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.ProcessMove"); }
-            public override void UpdateRotation(global::HP.Sim.Engine.PlayerController self, float DeltaTime, float maxPitch) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.UpdateRotation"); }
-            public override global::HP.Sim.Rotator GetSnapRotation(global::HP.Game.HP3.kwGame.KWHeroController self, global::HP.Sim.Rotator DesiredRotation, float DeltaTime, bool bForce) { global::HP.Game.HP3.Unported.Call("kwGame.KWHeroController.PlayerSliding.GetSnapRotation"); return default; }
         }
     }
 }

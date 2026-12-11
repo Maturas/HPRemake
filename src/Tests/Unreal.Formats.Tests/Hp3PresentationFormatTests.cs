@@ -89,6 +89,42 @@ public class Hp3PresentationFormatTests
         Assert.True(hair.TwoSided);
     }
 
+    [SkippableFact]
+    public void GlaciusSwitchMaterialsResolveTheirInitialTextures()
+    {
+        var set = TestData.RequireHP3().Packages;
+        var pkg = set.Get("HP3_Ch3Glacius");
+        var materials = LevelMap.Load(pkg).MainModel.Sections.Select(section => section.Material).Distinct()
+            .Where(reference => LevelMap.RefPathOf(pkg, reference)?.StartsWith("HP3_MaterialSwitch_HW.", StringComparison.OrdinalIgnoreCase) == true)
+            .Select(reference => Ue2Materials.Resolve(set, pkg, reference)).ToArray();
+        Assert.NotEmpty(materials);
+        foreach (var material in materials)
+        {
+            _o.WriteLine($"{material} [{material.Chain}]");
+            Assert.False(string.IsNullOrEmpty(material.Texture), $"{material.Material}: {material.Chain}");
+            Assert.True(set.Resolve(material.Texture, null, out _, out _), material.Texture);
+        }
+    }
+
+    [SkippableFact]
+    public void GlaciusSwitchMaterialsResolveTheirFrozenTextures()
+    {
+        var set = TestData.RequireHP3().Packages;
+        var pkg = set.Get("HP3_Ch3Glacius");
+        var materials = LevelMap.Load(pkg).MainModel.Sections.Select(section => section.Material).Distinct()
+            .Select(reference => Ue2Materials.Resolve(set, pkg, reference))
+            .Where(material => material?.SwitchCount > 1).ToArray();
+        Assert.NotEmpty(materials);
+        var frozen = materials.Select(material => Ue2Materials.Resolve(set, material.Material,
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [material.SwitchPath] = 1 })).ToArray();
+        foreach (var material in frozen)
+        {
+            _o.WriteLine($"{material} [{material.Chain}]");
+            Assert.False(string.IsNullOrEmpty(material.Texture), $"{material.Material}: {material.Chain}");
+        }
+        Assert.Contains(frozen, material => material.Texture.EndsWith(".floor_frost_GL", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>
     /// HP3_Adv1Express's lightmap pages rebuild from the visibility bits: every light rectangle matches its bit array,
     /// the pages are lit (not black) and texels outside any light stay at the zone ambient.
@@ -230,6 +266,75 @@ public class Hp3PresentationFormatTests
             for (int f = 0; f <= 16; f++) low = Math.Min(low, SkinAt(bev, si, bev.Animation.Moves[si].TrackTime * f / 16f * 0.995f).Min(p => -p.Y));
             _o.WriteLine($"Buckbeak {name}: lowest vertex {low:0.0}");
             Assert.InRange(low, -30f, 5f);
+        }
+    }
+    /// <summary>
+    /// H3.CHK: every UE2 VertMesh export (HGame, Decorations, AmbientCreatures — the transformation scenes' McGonaCat,
+    /// PettiScab, DogSirius) reads to its end (UVertMesh::Serialize !0x1054c570) into a LodMesh: VertexCount x FrameCount
+    /// packed frame vertices, faces/wedges in range, float UVs, sequences inside the frames.
+    /// </summary>
+    [SkippableFact]
+    public void EveryHp3VertMeshReads()
+    {
+        var game = TestData.RequireHP3();
+        int n = 0;
+        foreach (var pn in new[] { "HGame", "Decorations", "AmbientCreatures" })
+        {
+            var pkg = game.Packages.Get(pn);
+            foreach (var e in pkg.Exports)
+            {
+                if (!Ue2VertMeshReader.IsVertMesh(e.ClassName)) continue;
+                var m = Ue2VertMeshReader.Read(pkg, e, out var info);
+                _o.WriteLine($"{pn}.{e.Name}: lod v{info.LodVersion} stream v{info.StreamVersion} verts {m.FrameVerts} x frames {m.AnimFrames} ({info.FrameSource}: {m.Verts.Length}) " +
+                             $"animMeshVerts {info.AnimMeshVerts} verts2 {info.Verts2} floats {info.FloatArray} normals {info.Normals} faces {m.Faces.Length} wedges {m.Wedges.Length} " +
+                             $"materials {m.Materials.Length} textures [{string.Join(", ", m.Textures)}] scale {m.Scale.X:0.###},{m.Scale.Y:0.###},{m.Scale.Z:0.###} origin {m.Origin.X:0.#},{m.Origin.Y:0.#},{m.Origin.Z:0.#} rot {m.RotOrigin.Pitch},{m.RotOrigin.Yaw},{m.RotOrigin.Roll} leftover {m.LeftoverBytes}");
+                foreach (var s in m.AnimSeqs) _o.WriteLine($"    {s.Name} [{s.Group}] {s.StartFrame}+{s.NumFrames} @{s.Rate} notifys {s.Notifys.Count}");
+                Assert.Equal(0, m.LeftoverBytes);
+                Assert.True(m.FrameVerts > 0 && m.AnimFrames > 0, $"{e.Name}: frames");
+                Assert.True(m.Verts.Length >= m.FrameVerts * m.AnimFrames, $"{e.Name}: {m.Verts.Length} packed verts < {m.FrameVerts} x {m.AnimFrames}");
+                Assert.Equal(m.Wedges.Length, m.ExtWedges.Length);
+                foreach (var w in m.Wedges) Assert.True(w.VertexIndex < m.FrameVerts, $"{e.Name}: wedge vertex");
+                foreach (var f in m.Faces) Assert.True(f.W0 < m.Wedges.Length && f.W1 < m.Wedges.Length && f.W2 < m.Wedges.Length, $"{e.Name}: face wedge");
+                // AmbientCreatures.Firefly.FastFly runs 4+2 of 5 frames (data); the animator clamps to the last frame.
+                foreach (var s in m.AnimSeqs) Assert.True(s.StartFrame >= 0 && s.StartFrame < m.AnimFrames, $"{e.Name}.{s.Name}: frames");
+                Assert.NotEmpty(m.AnimSeqs);
+                n++;
+            }
+        }
+        Assert.Equal(10, n);
+        var hg = game.Packages.Get("HGame");
+        foreach (var name in new[] { "McGonaCat", "PettiScab", "DogSirius" })
+            Assert.True(MeshReader.Read(hg, hg.FindExport(name, "VertMesh")) is LodMesh { AnimFrames: > 1 }, name);
+    }
+    /// <summary>
+    /// H3.CHK: triangle winding of the UE2 vertex meshes against the UE2 skeletal meshes. Signed volume of the stored
+    /// (w0, w1, w2) triangles in Unreal space (right-hand rule): the same sign for both means the presentation's UE2 rule
+    /// (MeshFactory: reversed for Unity's front faces) applies to vertex meshes as well.
+    /// </summary>
+    [SkippableFact]
+    public void Hp3VertMeshWindingMatchesSkeletal()
+    {
+        var game = TestData.RequireHP3();
+        static double Volume(MeshFace[] faces, MeshWedge[] wedges, Func<int, Unreal.Formats.Meshes.Vec3> point)
+        {
+            double v = 0;
+            foreach (var f in faces)
+            {
+                var a = point(wedges[f.W0].VertexIndex); var b = point(wedges[f.W1].VertexIndex); var c = point(wedges[f.W2].VertexIndex);
+                v += (a.X * (b.Y * c.Z - b.Z * c.Y) - a.Y * (b.X * c.Z - b.Z * c.X) + a.Z * (b.X * c.Y - b.Y * c.X)) / 6.0;
+            }
+            return v;
+        }
+        var chars = game.Packages.Get("HPCharacters");
+        var dog = Ue2SkeletalMeshReader.Read(chars, chars.FindExport("BlackDog", "SkeletalMesh"), out _);
+        double skel = Volume(dog.Faces, dog.Wedges, i => dog.Points[i]);
+        var hg = game.Packages.Get("HGame");
+        foreach (var name in new[] { "McGonaCat", "PettiScab", "DogSirius", "SiriusDog" })
+        {
+            var m = Ue2VertMeshReader.Read(hg, hg.FindExport(name, "VertMesh"));
+            double v = Volume(m.Faces, m.Wedges, i => m.FrameVertex(0, i));
+            _o.WriteLine($"{name}: signed volume {v:0} (BlackDog skeletal {skel:0})");
+            Assert.True(Math.Sign(v) == Math.Sign(skel), $"{name}: winding differs from the UE2 skeletal meshes");
         }
     }
 }

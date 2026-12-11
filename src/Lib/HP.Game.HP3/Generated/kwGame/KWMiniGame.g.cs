@@ -36,40 +36,22 @@ namespace HP.Game.HP3.kwGame
         }
         public void OnEvent(global::HP.Sim.Name param) => ((KWMiniGameState)StateNode).OnEvent(this, param);
         public void InitMiniGame() => ((KWMiniGameState)StateNode).InitMiniGame(this);
-        /// <summary>kwGame.KWMiniGame.PostPersistentDataRestored (event)</summary>
-        public virtual void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.PostPersistentDataRestored"); }
-        /// <summary>kwGame.KWMiniGame.GetPoints</summary>
-        public virtual int GetPoints() { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.GetPoints"); return default; }
-        /// <summary>kwGame.KWMiniGame.GetBossHealth</summary>
-        public virtual float GetBossHealth() { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.GetBossHealth"); return default; }
-        /// <summary>kwGame.KWMiniGame.OnEvent</summary>
-        public virtual void Global_OnEvent(global::HP.Sim.Name param) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.OnEvent"); }
-        /// <summary>kwGame.KWMiniGame.AddScore</summary>
-        public virtual void AddScore(int toAdd) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.AddScore"); }
         /// <summary>kwGame.KWMiniGame.InitMiniGame: declared in states only, empty global body</summary>
         public virtual void Global_InitMiniGame() { }
         /// <summary>state kwGame.KWMiniGame.WaitingForMiniGameStart (has state code: not generated)</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class WaitingForMiniGameStart : global::HP.Game.HP3.kwGame.KWMiniGame.KWMiniGameState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.WaitingForMiniGameStart.BeginState"); }
-            public override void InitMiniGame(global::HP.Game.HP3.kwGame.KWMiniGame self) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.WaitingForMiniGameStart.InitMiniGame"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.WaitingForMiniGameStart.Trigger"); }
-            public override void OnEvent(global::HP.Game.HP3.kwGame.KWMiniGame self, global::HP.Sim.Name param) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.WaitingForMiniGameStart.OnEvent"); }
         }
         /// <summary>state kwGame.KWMiniGame.PlayingMiniGame (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class PlayingMiniGame : global::HP.Game.HP3.kwGame.KWMiniGame.KWMiniGameState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.PlayingMiniGame.BeginState"); }
-            public override void Timer(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.PlayingMiniGame.Timer"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.PlayingMiniGame.Trigger"); }
         }
         /// <summary>state kwGame.KWMiniGame.EndMiniGame (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class EndMiniGame : global::HP.Game.HP3.kwGame.KWMiniGame.KWMiniGameState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("kwGame.KWMiniGame.EndMiniGame.BeginState"); }
         }
     }
 }

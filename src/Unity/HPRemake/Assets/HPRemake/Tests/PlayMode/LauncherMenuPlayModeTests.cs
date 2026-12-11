@@ -44,13 +44,12 @@ namespace HPRemake.Tests
                 Assert.That(ui.Root.Q("launcher-quit"), Is.Not.Null);
                 app.Shot(Path.Combine(dir, "test_grid.png"));
 
-                // With data (when present on this machine): HP1 PC → the game's screen (UI1: the play modes are its tabs),
-                // single player enabled.
+                // With data (when present on this machine): HP1 PC → the game's mode choice (UI2), single player enabled.
                 if (GameContentSource.Shared != null)
                 {
                     ui.PickGame("hp1pc");
                     yield return Frames(2);
-                    Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage));
+                    Assert.That(ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage));
                     Assert.That(ui.Root.Q<Button>("launcher-single").enabledSelf, Is.True);
                     Assert.That(ui.Root.Q("launcher-coming-later"), Is.Null);
                     app.Shot(Path.Combine(dir, "test_modes_hp1pc.png"));

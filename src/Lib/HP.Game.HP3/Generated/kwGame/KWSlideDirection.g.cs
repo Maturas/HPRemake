@@ -17,7 +17,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.KWSlideDirection.Touch (overrides HP.Sim)</summary>
-        public override void Global_Touch(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("kwGame.KWSlideDirection.Touch"); }
     }
 }

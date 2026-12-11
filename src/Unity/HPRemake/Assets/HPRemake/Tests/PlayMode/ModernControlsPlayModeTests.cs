@@ -31,6 +31,43 @@ namespace HPRemake.Tests
     /// </summary>
     public sealed class ModernControlsPlayModeTests
     {
+        [UnityTest]
+        public IEnumerator SharedCameraTakesOverImmediatelyWhileGuestIsAiming()
+        {
+            var poses = new ClientPoseSource();
+            poses.Current[1] = new SimActorState { Id = 1, PlayerSlot = 0, CameraId = 3 };
+            poses.Current[2] = new SimActorState
+            {
+                Id = 2, PlayerSlot = 1, ModernFlags = (byte)(ModernViewFlags.Active | ModernViewFlags.Aiming)
+            };
+            poses.Current[3] = new SimActorState { Id = 3, PlayerSlot = -1, ClassName = "Shared camera", X = 1000, Z = 50 };
+            var view = PlayerView.Create("Guest camera", null);
+            _cleanup.Add(view.gameObject);
+            view.enabled = false;
+            view.Camera.enabled = false;
+            view.Poses = poses;
+            view.Slot = 1;
+            view.UseSimCamera = true;
+            view.UpdateNow();
+            Assert.That(view.ShoulderBlend, Is.EqualTo(1f));
+
+            yield return null;
+            view.FollowSlot = 0;
+            view.UpdateNow();
+            Assert.That(view.ShoulderBlend, Is.Zero, "the shared camera must take over on its first frame");
+            Assert.That(view.Crosshair.Alpha, Is.Zero);
+            Assert.That(view.transform.position, Is.EqualTo(UnrealSpace.ToUnity(1000f, 0f, 50f)));
+
+            view.FollowSlot = -1;
+            view.UpdateNow();
+            Assert.That(view.ShoulderBlend, Is.EqualTo(1f));
+            yield return null;
+            poses.Current[2] = new SimActorState { Id = 2, PlayerSlot = 1, CameraId = 3 };
+            view.UpdateNow();
+            Assert.That(view.ShoulderBlend, Is.Zero, "the lead player's own cutscene camera takes over too");
+            Assert.That(view.transform.position, Is.EqualTo(UnrealSpace.ToUnity(1000f, 0f, 50f)));
+        }
+
         readonly List<Object> _cleanup = new List<Object>();
         readonly List<InputDevice> _devices = new List<InputDevice>();
         GameApp _app;
@@ -212,7 +249,7 @@ namespace HPRemake.Tests
             yield return Drive(new GamepadState(), 60);
             Log($"released: state {h.GetStateName()}, spell {wand.LastCastedSpell?.ObjectName} → {wand.LastCastedSpell?.Target?.ObjectName}");
             Assert.That(wand.LastCastedSpell, Is.Not.Null.And.Not.SameAs(spellBefore), "releasing RT casts");
-            for (int f = 0; f < 20; f++) yield return null;
+            yield return Until(() => view.ShoulderBlend < 0.05f, 2f);
             Assert.That(view.ShoulderBlend, Is.LessThan(0.05f), "back to the original camera after the cast");
 
             // 4. Aim while moving: hold RT and the stick; Harry keeps his speed, the legs run, the wand waves on the channel.
@@ -234,7 +271,7 @@ namespace HPRemake.Tests
             // 5. U16 (owner feedback FB1119 round 3): no over-the-shoulder movement camera — walking keeps the original
             // camera; the distance setting moves the aim camera (0.65 × 220 = 143, or less before a wall).
             yield return Drive(new GamepadState(), 5);
-            for (int f = 0; f < 20; f++) yield return null;
+            yield return Until(() => view.ShoulderBlend == 0f, 2f);
             Log($"U16 movement camera: {view.CameraSource}");
             Assert.That(view.CameraSource, Does.Not.Contain("shoulder"), "U16: the original camera while walking");
             Shot("modern_4_movement_original.png");

@@ -19,11 +19,5 @@ namespace HP.Game.HP3.kwGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>kwGame.KWACTION_ChangeLevel.InitActionFor (overrides kwGame.KWScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_ChangeLevel.InitActionFor"); return default; }
-        /// <summary>kwGame.KWACTION_ChangeLevel.SerializeFrom (overrides kwGame.KWScriptedAction.SerializeFrom)</summary>
-        public override void SerializeFrom(string arg) { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_ChangeLevel.SerializeFrom"); }
-        /// <summary>kwGame.KWACTION_ChangeLevel.GetActionString (overrides kwGame.KWScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("kwGame.KWACTION_ChangeLevel.GetActionString"); return default; }
     }
 }

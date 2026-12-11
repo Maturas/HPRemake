@@ -11,8 +11,8 @@ using HP.Game.HP3.kwGame;
 // (unused with bRemind: the hero reminds), then goes down and disables. A hero landing on an enabled pad jumps and is
 // launched: toward the pad's event target in fTimeToHitTarget (ComputeTrajectoryByTime) or along PadDir at PadSpeed,
 // air control scaled, no landing damage next time.
-// **Not ported (labelled):** PlayFX of the activate/bounce/deactivate anim groups and sound groups (the bounce sound
-// is played), the persistent state (SavePersistentData), the camera lock (SpongifyCamLockDelegate with
+// H3.CHK: PlayFX of the activate/bounce/deactivate anim groups and sound groups is ported. **Not ported (labelled):**
+// the persistent state (SavePersistentData), the camera lock (SpongifyCamLockDelegate with
 // bForceViewToTarget).
 namespace HP.Game.HP3.HGame
 {
@@ -98,7 +98,7 @@ namespace HP.Game.HP3.HGame
             if (fxSheet != null) fxSheet.DrawScale = Hp3Game.Defaults<Actor>(fxSheet.GetType()).DrawScale * 2f;
             bBouncing = true;
             bUsed = true;
-            if (BounceSounds.Count > 0 && !BounceSounds[0].Sound.IsNone) PlaySound(BounceSounds[0].Sound, SoundSlot.None, BounceSounds[0].Volume > 0f ? BounceSounds[0].Volume : 1f);
+            ActorFx.PlayFX(this, BounceAnim, BounceSounds, 61);   // H3.CHK: PlayFX as the script (played BounceSounds[0] only before; FxRandom draws)
         }
 
         public override void Global_Trigger(Actor Other, Pawn EventInstigator) => GotoState("stateGoingToEnabled");
@@ -130,6 +130,7 @@ namespace HP.Game.HP3.HGame
                 s.DesiredRotation = Hp3Game.Defaults<Actor>(s.GetType()).Rotation;
                 s.SetRotation(s.DesiredRotation);
                 s.TurnOffSpecialFX();
+                ActorFx.PlayFX(s, s.DeActivateAnim, s.DeActivateSounds, 62);   // H3.CHK (FxRandom draws)
             }
 
             public override bool OnHandleSpell(HPPawn self, baseSpell spell, Vector vHitLocation, Pawn castedBy)
@@ -148,6 +149,7 @@ namespace HP.Game.HP3.HGame
                 var s = (SpongifyPad)a;
                 s.vulnerableToClass = null;
                 s.TurnOnSpecialFX();
+                ActorFx.PlayFX(s, s.ActivateAnim, s.ActivateSounds, 63);   // H3.CHK (FxRandom draws)
                 s.fxSheet?.SetLocation(s.Location);
             }
 

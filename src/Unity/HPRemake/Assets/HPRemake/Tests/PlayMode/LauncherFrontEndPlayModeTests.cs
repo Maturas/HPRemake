@@ -85,15 +85,15 @@ namespace HPRemake.Tests
                 .Append(" playing=").Append(Ui.LauncherMusicPlaying ?? "-").Append(" menumusic=").Append(Ui.LauncherMenuMusicGame ?? "-").Append('\n');
         }
 
-        /// <summary>The launcher's start screen of a game, reached as a player does (tile → the Single player tab; UI1: the
-        /// tile opens the game's screen directly).</summary>
+        /// <summary>The launcher's start screen of a game, reached as a player does (UI2: tile → the mode choice → Single
+        /// player).</summary>
         IEnumerator OpenStart(string game)
         {
             Ui.ShowLauncher();
             yield return Frames(2);
             Ui.PickGame(game);
             yield return Frames(2);
-            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherStartPage));
+            Assert.That(Ui.CurrentPage, Is.EqualTo(GameUi.LauncherModesPage));
             Click("launcher-single");
             yield return Frames(3);
             AssertStart(game);
@@ -432,6 +432,64 @@ namespace HPRemake.Tests
         }
 
         // ============================================================================================ HP3 PC
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Hp3LevelSelectListsVerifiedAndPartialMaps()
+        {
+            if (GameContentSource.SharedHp3 == null) Assert.Ignore("HP3 install not present");
+            yield return NewApp();
+            yield return OpenStart("hp3pc");
+            Click("launcher-levelselect");
+            yield return Frames(2);
+
+            var maps = GameUi.LevelCatalog("hp3pc");
+            Assert.That(maps.Count, Is.EqualTo(LauncherCatalog.Hp3Levels.Length));
+            Assert.That(maps.Single(m => m.Map == "HP3_Ch3GlaciusB").Group, Is.EqualTo("Playable"));
+            Assert.That(maps.Single(m => m.Map == "HP3_BuckyExecuted").Group, Is.EqualTo("Playable"));
+            // UI2: the group follows the catalog's state (the HP3 workers promote maps; Adv5Shack is Playable since H3.2x).
+            foreach (var m in maps)
+            {
+                var st = LauncherCatalog.Hp3State(m.Map).state;
+                Assert.That(m.Group, Does.StartWith(st == LauncherCatalog.LevelState.Playable ? "Playable" : st == LauncherCatalog.LevelState.Partly ? "Partly playable" : "Preview"), m.Map);
+            }
+            foreach (var map in maps) Assert.That(Ui.Root.Q<Button>("level-" + map.Map)?.enabledSelf, Is.True, map.Map);
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Hp3NewGameWritesTheSelectedCheckpointSlotAndBookmarksTravel()
+        {
+            if (GameContentSource.SharedHp3 == null) Assert.Ignore("HP3 install not present");
+            yield return NewApp();
+            yield return OpenStart("hp3pc");
+            Click("launcher-newgame");
+            yield return Frames(2);
+            Click("launcher-slot-2");
+            yield return Until(() => _app.Session?.SaveLog.Count > 0, 60f);
+
+            var session = _app.Session;
+            Assert.That(session, Is.Not.Null);
+            Assert.That(session.SelectedSlot, Is.EqualTo(2));
+            Assert.That(session.Saves.Read(2, true)?.Map, Is.EqualTo("HP3_Adv1Express"));
+            Assert.That(session.Saves.Read(0, true), Is.Null, "starting in slot 3 must leave slot 1 alone");
+
+            const string next = "HP3_GroundsDada";
+            HP.Game.HP3.kwGame.Hp3Game.ServerTravel(session.Hp3Sim.World, next);
+            yield return Until(() => session.Saves.Read(2, true)?.Map == next, 60f);
+            Assert.That(session.Saves.Read(2, true)?.Map, Is.EqualTo(next));
+            var record = _app.Games.ReadRecord("hp3pc", 2);
+            Assert.That(record.Current, Is.EqualTo(next));
+            Assert.That(record.Levels, Is.EqualTo(new[] { "HP3_Adv1Express", next }));
+
+            var storySaves = session.Saves;
+            Assert.That(_app.Games.Replay("hp3pc", 2, "HP3_Adv1Express", 1), Is.True);
+            yield return Until(() => _app.Session?.SaveLog.Count > 0, 60f);
+            Assert.That(_app.Session.SaveLog, Is.Not.Empty);
+            Assert.That(storySaves.Read(2, true)?.Map, Is.EqualTo(next), "a replay must leave the story checkpoint available");
+            Assert.That(_app.Games.ReadRecord("hp3pc", 2).Current, Is.EqualTo(next));
+
+            Assert.That(_app.Games.LoadSlot("hp3pc", 2, 1), Is.True);
+            Assert.That(_app.Session.Options.Map, Is.EqualTo(next));
+        }
 
         [UnityTest, Timeout(900000)]
         public IEnumerator U1_Hp3_NewGame_Bookmarks_Replay_Wipe()

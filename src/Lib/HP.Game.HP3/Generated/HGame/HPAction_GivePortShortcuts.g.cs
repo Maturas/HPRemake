@@ -16,9 +16,5 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.HPAction_GivePortShortcuts.InitActionFor (overrides kwGame.KWScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.kwGame.KWCutController C) { global::HP.Game.HP3.Unported.Call("HGame.HPAction_GivePortShortcuts.InitActionFor"); return default; }
-        /// <summary>HGame.HPAction_GivePortShortcuts.GetActionString (overrides kwGame.KWScriptedAction.GetActionString)</summary>
-        public override string GetActionString() { global::HP.Game.HP3.Unported.Call("HGame.HPAction_GivePortShortcuts.GetActionString"); return default; }
     }
 }

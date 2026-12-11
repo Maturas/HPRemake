@@ -35,8 +35,6 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.SaveBook.Destroyed (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.SaveBook.Destroyed"); }
         /// <summary>state HGame.SaveBook.Saving (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class Saving : global::HP.Sim.Engine.Actor.ActorState

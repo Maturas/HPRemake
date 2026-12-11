@@ -17,7 +17,5 @@ namespace HP.Game.HP3.GamePlay
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>GamePlay.ACTION_SetHidden.InitActionFor (overrides GamePlay.ScriptedAction.InitActionFor)</summary>
-        public override bool InitActionFor(global::HP.Game.HP3.GamePlay.ScriptedController C) { global::HP.Game.HP3.Unported.Call("GamePlay.ACTION_SetHidden.InitActionFor"); return default; }
     }
 }

@@ -46,35 +46,9 @@ namespace Unreal.Formats.Meshes
             m.BoundingBox = c.Box();
             m.BoundingSphere = c.Sphere();
             // ULodMesh (UE2)
-            int lodVersion = r.I32();
+            var lodWedges = ReadLodMeshHead(c, m, out int lodVersion);
             info.LodVersion = lodVersion;
-            m.FrameVerts = r.I32();                       // VertexCount
-            m.Verts = c.Array(() => r.U32(), 4);
-            m.TextureRefs = c.Array(() => r.Index());
-            m.Textures = Array.ConvertAll(m.TextureRefs, c.ObjectPath);
             info.MaterialPaths = m.Textures;
-            m.Scale = c.Vec();
-            m.Origin = c.Vec();
-            m.RotOrigin = new Rotator(r.I32(), r.I32(), r.I32());
-            m.FaceLevel = c.Array(() => r.U16(), 2);
-            m.Faces = c.Array(() => new MeshFace { W0 = r.U16(), W1 = r.U16(), W2 = r.U16(), MaterialIndex = r.U16() }, 8);
-            m.CollapseWedgeThus = c.Array(() => r.U16(), 2);
-            var lodWedges = c.Array(() => new MeshExtWedge { VertexIndex = r.U16(), U = r.F32(), V = r.F32() }, 10);
-            m.Materials = c.Array(() => new MeshMaterial { PolyFlags = r.U32(), TextureIndex = r.I32() }, 8);
-            m.MeshScaleMax = r.F32();
-            m.LODHysteresis = r.F32();
-            m.LODStrength = r.F32();
-            m.LODMinVerts = r.I32();
-            m.LODMorph = r.F32();
-            m.LODZDisplace = r.F32();
-            if (lodVersion >= 3)
-            {
-                r.I32();          // HasImpostor
-                r.Index();        // SpriteMaterial
-                r.Skip(36);       // ImpScale, ImpLocation, ImpRotation
-                r.Skip(16);       // ImpSpaceMode, ImpDrawMode, ImpLightMode + 1 INT (skelanim.py, verified on all meshes)
-            }
-            if (lodVersion >= 4) r.F32(); // SkinTesselationFactor
             // USkeletalMesh
             m.LocalPoints = Array.Empty<Vec3>();
             var points2 = c.Array(c.Vec, 12);
@@ -142,6 +116,44 @@ namespace Unreal.Formats.Meshes
             // is not needed for drawing; LeftoverBytes reports it.
             m.LeftoverBytes = r.Limit - r.Position;
             return m;
+        }
+
+        /// <summary>
+        /// ULodMesh::Serialize (UE2, HP3 Engine.dll !0x10441230) after UPrimitive: shared by USkeletalMesh and UVertMesh.
+        /// Returns the ULodMesh float-UV wedges; fills Verts (packed FMeshVert), Textures, Scale/Origin/RotOrigin,
+        /// FaceLevel, Faces, CollapseWedgeThus, Materials and the LOD parameters.
+        /// </summary>
+        internal static MeshExtWedge[] ReadLodMeshHead(MeshStream c, LodMesh m, out int lodVersion)
+        {
+            var r = c.R;
+            lodVersion = r.I32();
+            m.FrameVerts = r.I32();                       // VertexCount
+            m.Verts = c.Array(() => r.U32(), 4);
+            m.TextureRefs = c.Array(() => r.Index());
+            m.Textures = Array.ConvertAll(m.TextureRefs, c.ObjectPath);
+            m.Scale = c.Vec();
+            m.Origin = c.Vec();
+            m.RotOrigin = new Rotator(r.I32(), r.I32(), r.I32());
+            m.FaceLevel = c.Array(() => r.U16(), 2);
+            m.Faces = c.Array(() => new MeshFace { W0 = r.U16(), W1 = r.U16(), W2 = r.U16(), MaterialIndex = r.U16() }, 8);
+            m.CollapseWedgeThus = c.Array(() => r.U16(), 2);
+            var lodWedges = c.Array(() => new MeshExtWedge { VertexIndex = r.U16(), U = r.F32(), V = r.F32() }, 10);
+            m.Materials = c.Array(() => new MeshMaterial { PolyFlags = r.U32(), TextureIndex = r.I32() }, 8);
+            m.MeshScaleMax = r.F32();
+            m.LODHysteresis = r.F32();
+            m.LODStrength = r.F32();
+            m.LODMinVerts = r.I32();
+            m.LODMorph = r.F32();
+            m.LODZDisplace = r.F32();
+            if (lodVersion >= 3)
+            {
+                r.I32();          // HasImpostor
+                r.Index();        // SpriteMaterial
+                r.Skip(36);       // ImpScale, ImpLocation, ImpRotation
+                r.Skip(16);       // ImpSpaceMode, ImpDrawMode, ImpLightMode + 1 INT (skelanim.py, verified on all meshes)
+            }
+            if (lodVersion >= 4) r.F32(); // SkinTesselationFactor
+            return lodWedges;
         }
 
         internal static Quat Normalize(Quat q)

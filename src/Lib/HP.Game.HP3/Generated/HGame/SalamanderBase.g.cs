@@ -64,46 +64,20 @@ namespace HP.Game.HP3.HGame
         public void Respawn() => ((SalamanderBaseState)StateNode).Respawn(this);
         public void RespawnMander() => ((SalamanderBaseState)StateNode).RespawnMander(this);
         public void Thaw() => ((SalamanderBaseState)StateNode).Thaw(this);
-        /// <summary>HGame.SalamanderBase.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.PreBeginPlay"); }
-        /// <summary>HGame.SalamanderBase.Respawn</summary>
-        public virtual void Global_Respawn() { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Respawn"); }
-        /// <summary>HGame.SalamanderBase.RespawnMander</summary>
-        public virtual void Global_RespawnMander() { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.RespawnMander"); }
-        /// <summary>HGame.SalamanderBase.Thaw</summary>
-        public virtual void Global_Thaw() { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Thaw"); }
-        /// <summary>HGame.SalamanderBase.AddMander</summary>
-        public virtual void AddMander(global::HP.Game.HP3.HGame.Salamander toAdd, bool isNew = default) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.AddMander"); }
-        /// <summary>HGame.SalamanderBase.RemoveMander</summary>
-        public virtual void RemoveMander(global::HP.Game.HP3.HGame.Salamander toTake) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.RemoveMander"); }
-        /// <summary>HGame.SalamanderBase.Destroyed (event) (overrides HP.Sim)</summary>
-        public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Destroyed"); }
         /// <summary>state HGame.SalamanderBase.Burning</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class Burning : global::HP.Game.HP3.HGame.SalamanderBase.SalamanderBaseState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Burning.BeginState"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Burning.OnHandleSpell"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Burning.Tick"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Burning.EndState"); }
-            public override void RespawnMander(global::HP.Game.HP3.HGame.SalamanderBase self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Burning.RespawnMander"); }
         }
         /// <summary>state HGame.SalamanderBase.Frozen</summary>
         [global::HP.Sim.State]
         public partial class Frozen : global::HP.Game.HP3.HGame.SalamanderBase.SalamanderBaseState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Frozen.BeginState"); }
-            public override void Thaw(global::HP.Game.HP3.HGame.SalamanderBase self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Frozen.Thaw"); }
-            public override bool OnHandleSpell(global::HP.Game.HP3.HGame.HPPawn self, global::HP.Game.HP3.HGame.baseSpell spell, global::HP.Sim.Vector vHitLocation, global::HP.Sim.Engine.Pawn castedBy) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Frozen.OnHandleSpell"); return default; }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Frozen.Tick"); }
         }
         /// <summary>state HGame.SalamanderBase.Shutdown</summary>
         [global::HP.Sim.State]
         public partial class Shutdown : global::HP.Game.HP3.HGame.SalamanderBase.SalamanderBaseState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Shutdown.BeginState"); }
-            public override void Respawn(global::HP.Game.HP3.HGame.SalamanderBase self) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Shutdown.Respawn"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.SalamanderBase.Shutdown.Tick"); }
         }
     }
 }

@@ -17,23 +17,15 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.FinalExamGame.GetLevelExitEventName</summary>
-        public virtual global::HP.Sim.Name GetLevelExitEventName() { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.GetLevelExitEventName"); return default; }
-        /// <summary>HGame.FinalExamGame.GetLevelRepeatEventName</summary>
-        public virtual global::HP.Sim.Name GetLevelRepeatEventName() { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.GetLevelRepeatEventName"); return default; }
         /// <summary>state HGame.FinalExamGame.Waiting</summary>
         [global::HP.Sim.State(Auto = true)]
         public partial class Waiting : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.Waiting.BeginState"); }
-            public override void Trigger(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other, global::HP.Sim.Engine.Pawn EventInstigator) { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.Waiting.Trigger"); }
         }
         /// <summary>state HGame.FinalExamGame.Menu</summary>
         [global::HP.Sim.State]
         public partial class Menu : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.Menu.BeginState"); }
-            public override void EndState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.FinalExamGame.Menu.EndState"); }
         }
     }
 }

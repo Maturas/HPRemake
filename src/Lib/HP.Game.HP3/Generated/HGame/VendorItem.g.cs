@@ -49,37 +49,16 @@ namespace HP.Game.HP3.HGame
             OnConstructed();
         }
         partial void OnConstructed();
-        /// <summary>HGame.VendorItem.AddToInventory</summary>
-        public virtual void AddToInventory() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.AddToInventory"); }
-        /// <summary>HGame.VendorItem.PrepareForSale</summary>
-        public virtual void PrepareForSale() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.PrepareForSale"); }
-        /// <summary>HGame.VendorItem.PreBeginPlay (overrides HP.Sim)</summary>
-        public override void Global_PreBeginPlay() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.PreBeginPlay"); }
-        /// <summary>HGame.VendorItem.Bump (event) (overrides HP.Sim)</summary>
-        public override void Global_Bump(global::HP.Sim.Engine.Actor Other) { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.Bump"); }
-        /// <summary>HGame.VendorItem.Purchased</summary>
-        public virtual void Purchased() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.Purchased"); }
-        /// <summary>HGame.VendorItem.NotPurchased</summary>
-        public virtual void NotPurchased() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.NotPurchased"); }
-        /// <summary>HGame.VendorItem.Timer (overrides HP.Sim)</summary>
-        public override void Global_Timer() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.Timer"); }
-        /// <summary>HGame.VendorItem.Reload</summary>
-        public virtual void Reload() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.Reload"); }
-        /// <summary>HGame.VendorItem.IsValid</summary>
-        public virtual bool IsValid() { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.IsValid"); return default; }
         /// <summary>state HGame.VendorItem.DoingVendorTransaction (has state code: not generated)</summary>
         [global::HP.Sim.State]
         public partial class DoingVendorTransaction : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.DoingVendorTransaction.BeginState"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.VendorItem.DoingVendorTransaction ignores Bump
         }
         /// <summary>state HGame.VendorItem.PostTransaction</summary>
         [global::HP.Sim.State]
         public partial class PostTransaction : global::HP.Sim.Engine.Actor.ActorState
         {
-            public override void BeginState(global::HP.Sim.Engine.Actor self) { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.PostTransaction.BeginState"); }
-            public override void Tick(global::HP.Sim.Engine.Actor self, float DeltaTime) { global::HP.Game.HP3.Unported.Call("HGame.VendorItem.PostTransaction.Tick"); }
             public override void Bump(global::HP.Sim.Engine.Actor self, global::HP.Sim.Engine.Actor Other) { } // HGame.VendorItem.PostTransaction ignores Bump
         }
     }

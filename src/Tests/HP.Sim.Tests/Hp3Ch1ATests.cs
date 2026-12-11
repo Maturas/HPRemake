@@ -141,7 +141,10 @@ public class Hp3Ch1ATests
     /// travel), then the B map to the win, the bean bonus round and the Inside Hub door (no staging).
     /// </summary>
     [SkippableFact]
-    public void Ch1_PlaysAThenBByInputToTheStory()
+    public void Ch1_PlaysAThenBByInputToTheStory() => PlayCh1Whole();
+
+    /// <summary>The test's play; returns the B map's world at its end (H3.28: <see cref="Hp3LongRouteTests"/>).</summary>
+    internal World PlayCh1Whole()
     {
         var r = Start(_o);
         IntroToSecondBlock(r);
@@ -155,5 +158,6 @@ public class Hp3Ch1ATests
         var b = Hp3Ch1BTests.Start(_o, carried);
         Assert.Equal(6, Hp3Game.ChallengeStarManagerOf(b.w).NumFound());
         Hp3Ch1BTests.PlayWholeMap(b);
+        return b.w;
     }
 }

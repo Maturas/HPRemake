@@ -10,6 +10,14 @@ using HP.Sim.Engine;
 
 namespace HP.Sim
 {
+    /// <summary>Optional runtime objects owned by an actor, outside its fixed field layout.</summary>
+    public interface ISnapshotActorExtension
+    {
+        bool HasSnapshotExtension { get; }
+        void WriteSnapshotExtension(Snapshot.SnapWriter writer);
+        void ReadSnapshotExtension(Snapshot.SnapReader reader);
+    }
+
     /// <summary>
     /// Full world snapshots: binary, versioned, every instance field of every actor (class chain in declaration order;
     /// [NonSnapshot] fields excluded) plus the state frame and the world globals. Floats are stored as raw bits, so
@@ -25,6 +33,8 @@ namespace HP.Sim
     {
         public const uint Magic = 0x4E535048; // "HPSN"
         public const int Version = 2;
+        const uint MaterialSwitchMagic = 0x5354414D; // "MATS"
+        const uint ActorExtensionMagic = 0x58544341; // "ACTX"
 
         /// <summary>Use compiled per-class codecs (default); false forces the reflection codec (tests compare both).</summary>
         public static bool UseCompiledCodecs = true;
@@ -55,6 +65,27 @@ namespace HP.Sim
             {
                 Codec.For(a.GetType()).Write(a, wr);
                 SaveFrame(wr, a);
+            }
+            // Optional extension keeps the actor schemas and older HP3 saves readable.
+            if (w.Ue2MaterialStates.Count > 0)
+            {
+                wr.U32(MaterialSwitchMagic);
+                wr.I32(w.Ue2MaterialStates.Count);
+                foreach (var material in w.Ue2MaterialStates) { wr.Str(material.Key); wr.I32(material.Value); }
+            }
+            if (w.IsUE2)
+            {
+                var extended = actors.Where(a => a is ISnapshotActorExtension { HasSnapshotExtension: true }).ToArray();
+                if (extended.Length > 0)
+                {
+                    wr.U32(ActorExtensionMagic);
+                    wr.I32(extended.Length);
+                    foreach (var actor in extended)
+                    {
+                        wr.ActorRef(actor);
+                        ((ISnapshotActorExtension)actor).WriteSnapshotExtension(wr);
+                    }
+                }
             }
 
             // Output: magic, version, string table, body.
@@ -118,6 +149,43 @@ namespace HP.Sim
             {
                 Codec.For(a.GetType()).Read(a, rd);
                 LoadFrame(rd, a);
+            }
+            if (w.IsUE2)
+            {
+                w.Ue2MaterialStates.Clear();
+                while (rd.Pos < data.Length)
+                {
+                    if (data.Length - rd.Pos < 8) throw new InvalidDataException("incomplete HP3 snapshot extension");
+                    uint kind = rd.U32();
+                    int entries = rd.I32();
+                    if (entries <= 0) throw new InvalidDataException("invalid HP3 snapshot extension count");
+                    if (kind == MaterialSwitchMagic && (long)entries * 8 <= data.Length - rd.Pos)
+                    {
+                        for (int i = 0; i < entries; i++) w.Ue2MaterialStates.Add(rd.Str(), rd.I32());
+                    }
+                    else if (kind == ActorExtensionMagic && entries <= actors.Count)
+                    {
+                        for (int i = 0; i < entries; i++)
+                        {
+                            if (rd.ActorRef() is not ISnapshotActorExtension extension)
+                                throw new InvalidDataException("invalid HP3 snapshot extension actor");
+                            extension.ReadSnapshotExtension(rd);
+                        }
+                    }
+                    else throw new InvalidDataException("invalid HP3 snapshot extension");
+                }
+                w.MaterialSwitchRevision++;
+            }
+            if (w.IsUE2 && actors.Any(a => a is Mover { MoveTimes: { Length: 8 } }))
+            {
+                // Older UE2 snapshots had eight empty times because the map loader skipped the property.
+                var placedMovers = new Dictionary<Name, Mover>();
+                foreach (var a in w.Actors)
+                    if (a is Mover { MoveTimes: { Length: 24 } } mover && !mover.ObjectName.IsNone)
+                        placedMovers[mover.ObjectName] = mover;
+                foreach (var a in actors)
+                    if (a is Mover { MoveTimes: { Length: 8 } } mover && placedMovers.TryGetValue(mover.ObjectName, out var placed))
+                        mover.MoveTimes = (float[])placed.MoveTimes.Clone();
             }
             w.Actors.Clear();
             w.Actors.AddRange(actors);
@@ -267,6 +335,7 @@ namespace HP.Sim
             internal List<Actor> Actors;
 
             public SnapReader(byte[] d) { _d = d; }
+            public int Remaining => _d.Length - Pos;
 
             public byte U8() => _d[Pos++];
             public bool Bool() => _d[Pos++] != 0;

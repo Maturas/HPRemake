@@ -106,10 +106,6 @@ namespace HP.Game.HP3.HGame
         public void PlayerTick() => ((ImpState)StateNode).PlayerTick(this);
         /// <summary>HGame.Imp.OnGoActive</summary>
         public virtual void OnGoActive() { global::HP.Game.HP3.Unported.Call("HGame.Imp.OnGoActive"); }
-        /// <summary>HGame.Imp.PlayOuchSound</summary>
-        public virtual void PlayOuchSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayOuchSound"); }
-        /// <summary>HGame.Imp.PlayDieSound</summary>
-        public virtual void PlayDieSound() { global::HP.Game.HP3.Unported.Call("HGame.Imp.PlayDieSound"); }
         /// <summary>HGame.Imp.IsOnBack</summary>
         public virtual bool IsOnBack() { global::HP.Game.HP3.Unported.Call("HGame.Imp.IsOnBack"); return default; }
         /// <summary>HGame.Imp.CheckForLastImp</summary>

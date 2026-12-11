@@ -35,13 +35,21 @@ namespace HPRemake.Game
 
         void LateUpdate()
         {
-            if (_session == null || _session.Locals == null || !(_session.Sim is Hp3Simulation sim)) return;
-            LastSubtitle = sim.ReadSubtitle(0);
+            if (_session == null || _session.Locals == null) return;
+            var sim = _session.Hp3Sim;
+            var remote = _session.Remote;
+            LastSubtitle = sim?.ReadSubtitle(0) ?? remote?.Current.Slots[0].Subtitle;
             foreach (var p in _session.Locals.Players)
             {
                 if (p.Slot < 0 || p.View == null) continue;
-                float fov = sim.ReadFov(p.Slot, out bool changed);
-                if (changed && fov > 0f) p.View.FovAngle = fov;
+                int slot = p.View.FollowSlot >= 0 ? p.View.FollowSlot : p.Slot;
+                float fov = remote?.ScriptFov(slot) ?? 0f;
+                if (sim != null)
+                {
+                    float liveFov = sim.ReadFov(slot, out bool changed);
+                    if (changed) fov = liveFov;
+                }
+                if (fov > 0f) p.View.FovAngle = fov;
                 else if (SettingsService.Instance != null) p.View.FovAngle = SettingsService.Instance.Current.FieldOfView;
             }
         }

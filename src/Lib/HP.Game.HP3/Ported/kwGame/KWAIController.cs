@@ -2,6 +2,7 @@ using System;
 using HP.Sim;
 using HP.Sim.Engine;
 using static HP.Sim.UStr;
+using static HP.Sim.UScript;
 
 namespace HP.Game.HP3.kwGame
 {
@@ -42,6 +43,88 @@ namespace HP.Game.HP3.kwGame
         }
 
         public virtual void Global_NotifyOnFlyToDone() { }
+
+        // hp3content11 (H3.20): the scripted moves the charmed skeletons use (KWAIController.uc DoMoveTo … stateDoTurnToDone).
+
+        /// <summary>KWAIController.DoMoveTo: the goal point/actor and focus; stateDoMoveTo.</summary>
+        public virtual void DoMoveTo(Actor A, Vector V = default, Actor FocusActor = default)
+        {
+            GoalPoint = V;
+            GoalTarget = A;
+            Focus = FocusActor;
+            GotoState("stateDoMoveTo");
+        }
+
+        /// <summary>KWAIController.MoveToDone: true (stateDoMoveTo: false until its move ends).</summary>
+        public virtual bool Global_MoveToDone() => true;
+
+        /// <summary>KWAIController.DoTurnTo: turn to the actor (else the point); stateDoTurnTo.</summary>
+        public virtual void DoTurnTo(Actor A, Vector V = default)
+        {
+            if (A != null) TurnToActor(A);
+            else TurnToPoint(V);
+            GotoState("stateDoTurnTo");
+        }
+
+        /// <summary>KWAIController.TurnToDone: true (stateDoTurnTo: false until the rotation is finished).</summary>
+        public virtual bool Global_TurnToDone() => true;
+
+        static readonly string[] _doBegin = { "Begin" };
+
+        public partial class stateDoMoveTo
+        {
+            public override bool MoveToDone(KWAIController self) => false;
+            public override string[] Labels => _doBegin;
+
+            /// <summary>Begin: MoveToward the goal actor (else MoveTo the goal point) with the focus; stateDoMoveToDone.</summary>
+            public override int Code(Actor a, int pc)
+            {
+                var self = (KWAIController)a;
+                switch (pc)
+                {
+                    case 0:
+                        if (self.GoalTarget != null) self.MoveToward(self.GoalTarget, self.Focus);
+                        else self.MoveTo(self.GoalPoint, self.Focus);
+                        return 1;
+                    case 1:
+                        self.GotoState("stateDoMoveToDone");
+                        return Stop;
+                }
+                return Stop;
+            }
+        }
+
+        public partial class stateDoMoveToDone
+        {
+            public override bool MoveToDone(KWAIController self) => true;
+        }
+
+        public partial class stateDoTurnTo
+        {
+            public override bool TurnToDone(KWAIController self) => false;
+            public override string[] Labels => _doBegin;
+
+            /// <summary>Begin: FinishRotation; stateDoTurnToDone.</summary>
+            public override int Code(Actor a, int pc)
+            {
+                var self = (KWAIController)a;
+                switch (pc)
+                {
+                    case 0:
+                        self.FinishRotation();
+                        return 1;
+                    case 1:
+                        self.GotoState("stateDoTurnToDone");
+                        return Stop;
+                }
+                return Stop;
+            }
+        }
+
+        public partial class stateDoTurnToDone
+        {
+            public override bool TurnToDone(KWAIController self) => true;
+        }
     }
 
     public partial class KWPawn

@@ -147,8 +147,6 @@ namespace HP.Game.HP3.HGame
         public void finalizeSpell() => ((HPCharacterState)StateNode).finalizeSpell(this);
         /// <summary>HGame.HPCharacter.PostPersistentDataRestored (event) (overrides kwGame.KWPawn.PostPersistentDataRestored)</summary>
         public override void PostPersistentDataRestored() { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.PostPersistentDataRestored"); }
-        /// <summary>HGame.HPCharacter.EndSliding (overrides kwGame.KWPawn.EndSliding)</summary>
-        public override void EndSliding() { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.EndSliding"); }
         /// <summary>HGame.HPCharacter.Destroyed (overrides HP.Sim)</summary>
         public override void Global_Destroyed() { global::HP.Game.HP3.Unported.Call("HGame.HPCharacter.Destroyed"); }
         /// <summary>HGame.HPCharacter.TickCurrentEnemies</summary>

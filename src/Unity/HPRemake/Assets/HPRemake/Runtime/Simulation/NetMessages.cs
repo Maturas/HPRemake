@@ -9,8 +9,8 @@ namespace HPRemake.Simulation
     /// </summary>
     public static class NetProtocol
     {
-        /// <summary>Bumped when any payload layout changes; checked during connection approval.</summary>
-        public const ushort Version = 9; // 9: lobby mode (story co-op / experimental PvP duel, H2.11). 8: 32-bit input button masks (co-op teleport, coop-rules.md §8). 7: level/load epochs in input, game in lobby, live mesh materials in actor state.
+        /// <summary>Bumped for incompatible payload changes; checked during connection approval.</summary>
+        public const ushort Version = 10; // 10: actor-state v8 (HP3 spawned static meshes, bone attachments) and the HP3 creature slot (FB1210 C7/C10). 9: lobby mode (story co-op / experimental PvP duel, H2.11). 8: 32-bit input button masks (co-op teleport, coop-rules.md §8). 7: level/load epochs in input, game in lobby, live mesh materials in actor state.
 
         public const string InputMessage = "hp.input";
         public const string SnapshotMessage = "hp.snapshot";
@@ -34,13 +34,15 @@ namespace HPRemake.Simulation
         /// <summary>Frames repeated in every input message (covers 3 consecutive lost packets).</summary>
         public const int InputRedundancy = 4;
 
-        // ---- connection approval payload: [u16 version][u8 local players requested][str machine name (optional)]
+        // Approval: [u16 version][u8 local players][str machine name (optional)][u8 capabilities (optional)].
+        const byte Hp3Capability = 1;
         public static byte[] EncodeApproval(int localPlayers, string name = null, ushort? version = null)
         {
             var w = new ByteWriter(8);
             w.U16(version ?? Version);
             w.U8((byte)localPlayers);
             w.Str(name ?? "");
+            w.U8(Hp3Capability);
             return w.ToArray();
         }
 
@@ -50,6 +52,19 @@ namespace HPRemake.Simulation
             if (payload == null || payload.Length <= 3) return "";
             try { var r = new ByteReader(payload); r.U16(); r.U8(); return r.Str() ?? ""; }
             catch (FormatException) { return ""; }
+        }
+
+        /// <summary>Whether the joining build understands HP3 lobby and presentation data.</summary>
+        public static bool ApprovalSupportsHp3(byte[] payload)
+        {
+            if (payload == null || payload.Length <= 3) return false;
+            try
+            {
+                var r = new ByteReader(payload);
+                r.U16(); r.U8(); r.Str();
+                return r.Remaining > 0 && (r.U8() & Hp3Capability) != 0;
+            }
+            catch (FormatException) { return false; }
         }
 
         public static bool TryDecodeApproval(byte[] payload, out ushort version, out int localPlayers)
@@ -392,7 +407,7 @@ namespace HPRemake.Simulation
         public bool IsHost => ClientId == HostId;
     }
 
-    public enum LobbyGame : byte { HP1 = 1, HP2 = 2 }
+    public enum LobbyGame : byte { HP1 = 1, HP2 = 2, HP3 = 3 }
 
     /// <summary>Host → clients: the whole lobby. **Not the original** (the original has no network play).</summary>
     public sealed class LobbyStateMessage
@@ -421,7 +436,7 @@ namespace HPRemake.Simulation
         public static LobbyStateMessage Read(ByteReader r)
         {
             var m = new LobbyStateMessage { InGame = r.Bool(), Game = (LobbyGame)r.U8(), Map = r.Str(), Notice = r.Str() };
-            if (m.Game != LobbyGame.HP1 && m.Game != LobbyGame.HP2) throw new FormatException("unknown lobby game");
+            if (m.Game != LobbyGame.HP1 && m.Game != LobbyGame.HP2 && m.Game != LobbyGame.HP3) throw new FormatException("unknown lobby game");
             int n = r.U8();
             m.Members = new LobbyMember[n];
             for (int i = 0; i < n; i++)
@@ -568,6 +583,7 @@ namespace HPRemake.Simulation
             w.I32(tick);
             w.U8(epoch);
             w.VarU((uint)events.Count);
+            bool hasSoundFlags = false;
             foreach (var e in events)
             {
                 w.I32(e.Tick); w.I32(e.ActorId); w.Str(e.Type); w.Str(e.Data);
@@ -576,7 +592,10 @@ namespace HPRemake.Simulation
                 w.F32(e.X); w.F32(e.Y); w.F32(e.Z);
                 w.F32(e.Duration); w.I32(e.SoundId); w.I32(e.SourcePlayer);
                 w.F32(e.A); w.F32(e.B); w.F32(e.C);
+                hasSoundFlags |= e.Flags != 0;
             }
+            if (hasSoundFlags)
+                foreach (var e in events) w.I32(e.Flags);
         }
 
         public static int Read(ByteReader r, out byte epoch, List<SimEvent> into)
@@ -584,7 +603,8 @@ namespace HPRemake.Simulation
             int tick = r.I32();
             epoch = r.U8();
             int n = (int)r.VarU();
-            if (n > 4096) throw new FormatException("too many events");
+            if (n < 0 || n > 4096) throw new FormatException("too many events");
+            int offset = into.Count;
             for (int i = 0; i < n; i++)
             {
                 into.Add(new SimEvent
@@ -596,6 +616,16 @@ namespace HPRemake.Simulation
                     Duration = r.F32(), SoundId = r.I32(), SourcePlayer = r.I32(),
                     A = r.F32(), B = r.F32(), C = r.F32(),
                 });
+            }
+            if (r.Remaining > 0)
+            {
+                if (r.Remaining != n * sizeof(int)) throw new FormatException("invalid event flags length");
+                for (int i = offset; i < into.Count; i++)
+                {
+                    var e = into[i];
+                    e.Flags = r.I32();
+                    into[i] = e;
+                }
             }
             return tick;
         }

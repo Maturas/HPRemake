@@ -234,7 +234,8 @@ namespace HP.Sim.Engine
     {
         [KwV79] public Vector HitNormal;
         [KwV79] public Vector HitPosition;
-        [KwV79] public float[] MoveTimes = new float[8];
+        // Also serialized by UE2, whose movers have 24 entries.
+        public float[] MoveTimes = new float[24];
         [KwV79] public byte MoverFluctuations = 1;      // Engine.Mover.default.MoverFluctuations
         [KwV79] public float MoverMaxAmplitude = 0.1f;  // Engine.Mover.default.MoverMaxAmplitude
         [KwV79] public byte MoverPitch = 64;            // Engine.Mover.default.MoverPitch
